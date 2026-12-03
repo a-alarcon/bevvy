@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -52,6 +52,25 @@ export default function LogScreen() {
   const [orderMethod, setOrderMethod] = useState<OrderMethod | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { placeId } = useLocalSearchParams<{ placeId?: string }>();
+
+  // "Log a sip" on a cafe page opens this tab with that spot already picked.
+  useEffect(() => {
+    if (!placeId) return;
+    let cancelled = false;
+    supabase
+      .from('places')
+      .select('id, name, area, google_place_id')
+      .eq('id', placeId)
+      .single()
+      .then(({ data }) => {
+        // Google spots have no stored name; leave those for the picker.
+        if (!cancelled && data?.name) setPlace({ id: data.id, name: data.name, area: data.area, fromGoogle: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [placeId]);
 
   const canPost = !!place && !!drinkName.trim() && !!drinkType && taste !== null && value !== null && !busy;
 
@@ -86,6 +105,7 @@ export default function LogScreen() {
     setBusy(false);
     if (error) return setError(error.message);
     reset();
+    router.setParams({ placeId: undefined }); // so the same cafe can prefill again next time
     router.navigate('/profile');
   }
 

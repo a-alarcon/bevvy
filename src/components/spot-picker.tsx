@@ -13,7 +13,7 @@ export type Place = { id: string; name: string; area: string | null; fromGoogle:
 type BevvyPlace = { id: string; name: string; area: string | null; osm_id: string | null };
 
 // Treat % and _ in what people type as plain characters, not search wildcards.
-const escapeLike = (s: string) => s.replace(/[%_\\]/g, '\\$&');
+export const escapeLike = (s: string) => s.replace(/[%_\\]/g, '\\$&');
 
 export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
   const theme = useTheme();

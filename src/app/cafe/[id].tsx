@@ -1,0 +1,166 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { supabase } from '@/lib/supabase';
+import { fonts, useTheme } from '@/theme';
+
+type Cafe = { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null; osm_id: string | null };
+type Review = {
+  id: string;
+  drink_name: string;
+  taste: number;
+  notes: string | null;
+  sipped_on: string;
+  profiles: { username: string | null; display_name: string | null } | null;
+};
+
+// shortcut: no hours, phone, menu, photos, review tags, events or branches yet: the schema has none of them.
+export default function CafeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [cafe, setCafe] = useState<Cafe | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [count, setCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [c, r] = await Promise.all([
+        supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
+        // RLS already hides other people's private and non-mutual sips.
+        supabase
+          .from('sips')
+          .select('id, drink_name, taste, notes, sipped_on, profiles(username, display_name)', { count: 'exact' })
+          .eq('place_id', id)
+          .order('created_at', { ascending: false })
+          .limit(50),
+      ]);
+      if (cancelled) return;
+      setError(c.error?.message ?? r.error?.message ?? null);
+      setCafe(c.data);
+      setReviews((r.data as Review[] | null) ?? []);
+      setCount(r.count ?? 0);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  // shortcut: average taste of the latest 50 sips, computed here; move to a database view when cafes get busy.
+  const rating = reviews.length ? reviews.reduce((sum, s) => sum + Number(s.taste), 0) / reviews.length : null;
+
+  function directions() {
+    if (!cafe) return;
+    const label = encodeURIComponent([cafe.name, cafe.area].filter(Boolean).join(', '));
+    const at = cafe.lat !== null && cafe.lng !== null ? `${cafe.lat},${cafe.lng}` : null;
+    const url = Platform.select({
+      ios: `https://maps.apple.com/?q=${label}${at ? `&ll=${at}` : ''}`,
+      default: `https://www.google.com/maps/search/?api=1&query=${at ?? label}`,
+    });
+    Linking.openURL(url);
+  }
+
+  return (
+    <ThemedView style={styles.flex}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+          style={[styles.circle, { backgroundColor: theme.card }]}>
+          <ThemedText style={styles.chevron}>‹</ThemedText>
+        </Pressable>
+
+        {error && (
+          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
+            {error}
+          </ThemedText>
+        )}
+
+        {cafe && (
+          <>
+            {cafe.area && (
+              <View style={[styles.pill, { backgroundColor: theme.card }]}>
+                <ThemedText type="small" style={styles.caps}>
+                  {cafe.area}
+                </ThemedText>
+              </View>
+            )}
+            <ThemedText type="title">{cafe.name}</ThemedText>
+            <ThemedText type="small">
+              {rating !== null && (
+                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                  ★ {rating.toFixed(1)} ·{' '}
+                </ThemedText>
+              )}
+              {count} {count === 1 ? 'sip' : 'sips'}
+            </ThemedText>
+
+            <Pressable
+              onPress={directions}
+              accessibilityRole="button"
+              style={[styles.chip, { backgroundColor: theme.card }]}>
+              <ThemedText type="small" style={{ opacity: 1 }}>
+                Directions
+              </ThemedText>
+            </Pressable>
+
+            <ThemedText style={styles.heading}>Reviews</ThemedText>
+            {reviews.length === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
+            {reviews.map((s) => (
+              <View key={s.id} style={[styles.card, { backgroundColor: theme.card }]}>
+                <ThemedText style={{ fontWeight: '600' }}>
+                  {s.profiles?.display_name || (s.profiles?.username ? `@${s.profiles.username}` : 'Someone')}
+                </ThemedText>
+                <ThemedText type="small">
+                  {s.drink_name} · {s.sipped_on}
+                </ThemedText>
+                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                  ★ {s.taste}
+                </ThemedText>
+                {s.notes && <ThemedText>{s.notes}</ThemedText>}
+              </View>
+            ))}
+
+            {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
+            {cafe.osm_id && (
+              <ThemedText type="small" style={styles.attribution}>
+                © OpenStreetMap contributors
+              </ThemedText>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      {cafe && (
+        <Pressable
+          onPress={() => router.navigate({ pathname: '/log', params: { placeId: cafe.id } })}
+          accessibilityRole="button"
+          style={[styles.fab, { backgroundColor: theme.primary, bottom: insets.bottom + 20 }]}>
+          <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>+ Log a sip</ThemedText>
+        </Pressable>
+      )}
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  container: { gap: 12, padding: 20, paddingBottom: 140 },
+  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  chevron: { fontSize: 28, lineHeight: 30 },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14 },
+  caps: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
+  chip: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
+  heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 12 },
+  card: { gap: 4, padding: 14, borderRadius: 16 },
+  attribution: { textAlign: 'right', fontSize: 12 },
+  fab: { position: 'absolute', right: 20, paddingHorizontal: 22, minHeight: 50, borderRadius: 25, justifyContent: 'center' },
+});

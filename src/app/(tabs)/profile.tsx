@@ -1,6 +1,6 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoogleAttribution } from '@/components/google-attribution';
@@ -15,6 +15,7 @@ type SipRow = {
   drink_name: string;
   taste: number;
   sipped_on: string;
+  place_id: string;
   places: { name: string | null; area: string | null; google_place_id: string | null } | null;
 };
 
@@ -34,7 +35,7 @@ export default function ProfileScreen() {
         const { data: auth } = await supabase.auth.getSession();
         const { data, error } = await supabase
           .from('sips')
-          .select('id, drink_name, taste, sipped_on, places(name, area, google_place_id)')
+          .select('id, drink_name, taste, sipped_on, place_id, places(name, area, google_place_id)')
           .eq('user_id', auth.session?.user.id ?? '')
           .order('created_at', { ascending: false })
           .limit(50);
@@ -79,13 +80,17 @@ export default function ProfileScreen() {
         )}
         {sips?.length === 0 && <ThemedText type="small">No sips yet. Tap Log to add your first.</ThemedText>}
         {sips?.map((s) => (
-          <View key={s.id} style={[styles.card, { backgroundColor: theme.card }]}>
+          <Pressable
+            key={s.id}
+            onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: s.place_id } })}
+            accessibilityRole="button"
+            style={[styles.card, { backgroundColor: theme.card }]}>
             <ThemedText style={{ fontWeight: '600' }}>{s.drink_name}</ThemedText>
             <ThemedText type="small">{spotOf(s).filter(Boolean).join(' · ')}</ThemedText>
             <ThemedText type="small">
               <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>★ {s.taste}</ThemedText> · {s.sipped_on}
             </ThemedText>
-          </View>
+          </Pressable>
         ))}
         {anyGoogle && <GoogleAttribution />}
 
