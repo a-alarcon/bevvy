@@ -60,7 +60,7 @@ const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(
 export default function ExploreScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { userId } = useProfile();
+  const { userId, profile } = useProfile();
   const [mode, setMode] = useState<'map' | 'search'>('map');
   const [pins, setPins] = useState<Spot[]>([]);
   const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
@@ -85,8 +85,9 @@ export default function ExploreScreen() {
   }
   const [soon, setSoon] = useState<BevvyEvent[]>([]);
   const [events, setEvents] = useState<BevvyEvent[]>([]);
+  const taste = myTypes.length ? myTypes : (profile?.loves ?? []); // before your first sips, what you picked in onboarding
   const drinkChips = [...DRINK_TYPES].sort(
-    (a, b) => rank(myTypes, a.value) - rank(myTypes, b.value) || rank(DRINK_ORDER, a.value) - rank(DRINK_ORDER, b.value),
+    (a, b) => rank(taste, a.value) - rank(taste, b.value) || rank(DRINK_ORDER, a.value) - rank(DRINK_ORDER, b.value),
   );
 
   useEffect(() => {
@@ -440,7 +441,11 @@ export default function ExploreScreen() {
         {q &&
           !nothing && [
             section('cafes', 'Spots', cafes.map(cafeRow)),
-            section('events', 'Events', events.map((e) => <EventRow key={e.id} event={e} />)),
+            section(
+              'events',
+              'Events',
+              events.map((e) => <EventRow key={e.id} event={e} />),
+            ),
             section(
               'drinks',
               'Drinks',

@@ -40,6 +40,7 @@ export default function RootLayout() {
   const profileLoading = !!sessionUserId && userId !== sessionUserId;
   const loading = session === undefined || profileLoading || (!fontsLoaded && !fontError);
   const needsSetup = !!session && !profile?.username;
+  const needsOnboarding = !!session && !needsSetup && profile?.onboarded === false;
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -50,7 +51,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? navDark : navLight}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session && !needsSetup}>
+        <Stack.Protected guard={!!session && !needsSetup && !needsOnboarding}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
@@ -60,6 +61,9 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
           <Stack.Screen name="setup-profile" />
+        </Stack.Protected>
+        <Stack.Protected guard={needsOnboarding}>
+          <Stack.Screen name="onboarding" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />

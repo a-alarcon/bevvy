@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
@@ -13,6 +14,8 @@ const MAX_CODE = 10;
 
 export default function SignInScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [started, setStarted] = useState(false); // the welcome screen (design p.3) comes first
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -40,9 +43,58 @@ export default function SignInScreen() {
   const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
   const canSubmit = !busy && (codeSent ? code.length >= MIN_CODE : email.includes('@'));
 
+  if (!started) {
+    // Email codes sign you in or up, so both buttons lead to the same form.
+    const dots: [string, number, number, number][] = [
+      [theme.drink.matcha, 58, 6, 18],
+      [theme.drink.ube, 40, 75, 12],
+      [theme.pink, 84, -8, 38],
+      [theme.drink.hojicha, 74, 82, 31],
+    ];
+    return (
+      <ThemedView style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>
+        {dots.map(([color, size, left, top]) => (
+          <View
+            key={color}
+            style={[
+              styles.dot,
+              { backgroundColor: color, width: size, height: size, borderRadius: size / 2, left: `${left}%`, top: `${top}%` },
+            ]}
+          />
+        ))}
+        <View style={[styles.flex, styles.welcome]}>
+          <ThemedText style={[styles.logo, { color: theme.pink }]}>bevvy</ThemedText>
+          <ThemedText style={styles.tagline}>Remember every sip</ThemedText>
+          <ThemedText type="small" style={styles.centerText}>
+            Log matcha, ube, hojicha and coffee.{'\n'}Collect stamps. Find where to sip next.
+          </ThemedText>
+        </View>
+        <View style={styles.welcomeButtons}>
+          <Pressable
+            onPress={() => setStarted(true)}
+            accessibilityRole="button"
+            style={[styles.button, { backgroundColor: theme.primary }]}>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Get started</ThemedText>
+          </Pressable>
+          <Pressable onPress={() => setStarted(true)} accessibilityRole="button" style={styles.link}>
+            <ThemedText type="small" style={{ opacity: 1 }}>
+              I already have an account ·{' '}
+              <ThemedText type="small" style={{ opacity: 1, color: theme.star, fontWeight: '600' }}>
+                Log in
+              </ThemedText>
+            </ThemedText>
+          </Pressable>
+        </View>
+      </ThemedView>
+    );
+  }
+
   return (
     <ThemedView style={styles.flex}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Pressable onPress={() => setStarted(false)} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.back}>
+          <ThemedText style={{ fontSize: 28, lineHeight: 30 }}>‹</ThemedText>
+        </Pressable>
         <ThemedText type="title">Bevvy</ThemedText>
         <ThemedText type="small">
           {codeSent ? `Enter the code we sent to ${email.trim()}.` : 'Sign in or sign up with your email.'}
@@ -95,9 +147,7 @@ export default function SignInScreen() {
           {busy ? (
             <ActivityIndicator color={theme.onPrimary} />
           ) : (
-            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>
-              {codeSent ? 'Sign in' : 'Send code'}
-            </ThemedText>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>{codeSent ? 'Sign in' : 'Send code'}</ThemedText>
           )}
         </Pressable>
 
@@ -124,4 +174,11 @@ const styles = StyleSheet.create({
   input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
+  back: { alignSelf: 'flex-start' },
+  dot: { position: 'absolute' },
+  welcome: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  logo: { fontFamily: fonts.serif, fontSize: 88, lineHeight: 100, fontWeight: '700' },
+  tagline: { fontSize: 20, fontWeight: '500' },
+  centerText: { textAlign: 'center' },
+  welcomeButtons: { gap: 8, paddingHorizontal: 20 },
 });

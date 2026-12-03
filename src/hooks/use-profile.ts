@@ -12,6 +12,10 @@ export type Profile = {
   instagram?: string | null;
   activity_read_at?: string; // from 20261204010000_activity_read_at.sql
   hidden_sections?: string[]; // from 20261205000000_profile_hidden_sections.sql
+  loves?: string[]; // these four come from 20261211000000_onboarding.sql
+  go_to_drinks?: string[];
+  sweetness?: number | null;
+  onboarded?: boolean;
 };
 
 // One shared copy so any screen can refresh it (e.g. after saving a username) and the root layout sees it.
