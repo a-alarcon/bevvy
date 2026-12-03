@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChipRow } from '@/components/chip-row';
+import { DateField, toDay } from '@/components/date-field';
 import { PhotoPicker } from '@/components/photo-picker';
 import { StarRating } from '@/components/star-rating';
+import { TagPicker } from '@/components/tag-picker';
 import { ThemedText } from '@/components/themed-text';
 import type { PhotoDraft } from '@/lib/photos';
 import { fonts, useTheme } from '@/theme';
@@ -29,6 +31,13 @@ export const ORDER_METHODS = [
   { value: 'delivery', label: 'Delivery' },
 ] as const;
 
+// Shown as chips; saved as plain text in sips.flavors (max 8, checked by the database).
+export const FLAVORS = [
+  'Creamy', 'Milky', 'Not too sweet', 'Sweet', 'Bitter', 'Earthy', 'Grassy', 'Nutty',
+  'Toasty', 'Fruity', 'Floral', 'Smooth', 'Strong', 'Rich', 'Refreshing',
+] as const;
+const MAX_FLAVORS = 8;
+
 type DrinkType = (typeof DRINK_TYPES)[number]['value'];
 type Visibility = (typeof VISIBILITY)[number]['value'];
 type OrderMethod = (typeof ORDER_METHODS)[number]['value'];
@@ -43,6 +52,9 @@ export type SipFields = {
   notes: string | null;
   visibility: Visibility;
   order_method: OrderMethod | null;
+  flavors: string[];
+  price: number | null;
+  sipped_on: string; // 'YYYY-MM-DD'
 };
 
 /**
@@ -71,10 +83,15 @@ export function SipForm({
   const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? 'public');
   const [orderMethod, setOrderMethod] = useState<OrderMethod | null>(initial?.order_method ?? null);
   const [photos, setPhotos] = useState(initialPhotos);
+  const [flavors, setFlavors] = useState<string[]>(initial?.flavors ?? []);
+  const [price, setPrice] = useState(initial?.price != null ? String(Number(initial.price)) : '');
+  const [day, setDay] = useState(initial?.sipped_on ?? toDay(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = !!drinkName.trim() && !!drinkType && taste !== null && value !== null && !busy;
+  const priceValue = price.trim() ? Number(price.replace(/,/g, '')) : null;
+  const priceOk = priceValue === null || (Number.isFinite(priceValue) && priceValue >= 0 && priceValue < 100000);
+  const canSubmit = !!drinkName.trim() && !!drinkType && taste !== null && value !== null && priceOk && !busy;
 
   async function submit() {
     // Real checks, not `x!`: the React Compiler can read those while rendering.
@@ -90,6 +107,9 @@ export function SipForm({
       notes: notes.trim() || null,
       visibility,
       order_method: orderMethod,
+      flavors,
+      price: priceValue === null ? null : Math.round(priceValue * 100) / 100,
+      sipped_on: day,
     }, photos);
     setBusy(false);
     setError(message);
@@ -118,6 +138,7 @@ export function SipForm({
       <StarRating label="Taste" value={taste} onChange={setTaste} />
       <StarRating label="Value" value={value} onChange={setValue} />
       <StarRating label="Ambiance (optional)" value={ambiance} onChange={setAmbiance} />
+      <TagPicker label="Flavor" options={FLAVORS} value={flavors} onChange={setFlavors} max={MAX_FLAVORS} />
 
       <View style={styles.field}>
         <ThemedText style={{ fontWeight: '600' }}>Notes</ThemedText>
@@ -132,6 +153,31 @@ export function SipForm({
           accessibilityLabel="Notes"
         />
       </View>
+
+      <View style={styles.field}>
+        <ThemedText style={{ fontWeight: '600' }}>
+          Price <ThemedText type="small">(optional)</ThemedText>
+        </ThemedText>
+        <View style={[input, styles.priceRow]}>
+          <ThemedText style={{ opacity: 0.6 }}>₱</ThemedText>
+          <TextInput
+            style={[styles.priceInput, { color: theme.text }]}
+            value={price}
+            onChangeText={(t) => setPrice(t.replace(/[^0-9.,]/g, ''))}
+            placeholder="185"
+            placeholderTextColor={theme.text + '66'}
+            keyboardType="decimal-pad"
+            accessibilityLabel="Price in pesos"
+          />
+        </View>
+        {!priceOk && (
+          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
+            Enter a price like 185 or 185.50.
+          </ThemedText>
+        )}
+      </View>
+
+      <DateField label="When" value={day} onChange={setDay} />
 
       <ChipRow label="Order" options={ORDER_METHODS} value={orderMethod} onChange={setOrderMethod} optional />
       <ChipRow label="Who can see this" options={VISIBILITY} value={visibility} onChange={(v) => v && setVisibility(v)} />
@@ -162,5 +208,7 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
   notes: { minHeight: 100, textAlignVertical: 'top' },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0 },
+  priceInput: { flex: 1, fontFamily: fonts.sans, fontSize: 17, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

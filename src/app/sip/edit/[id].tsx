@@ -24,7 +24,7 @@ export default function EditSipScreen() {
   useEffect(() => {
     supabase
       .from('sips')
-      .select('drink_name, drink_type, taste, value, ambiance, notes, visibility, order_method, places(name, area), sip_photos(path, created_at)')
+      .select('drink_name, drink_type, taste, value, ambiance, notes, visibility, order_method, flavors, price, sipped_on, places(name, area), sip_photos(path, created_at)')
       .order('created_at', { referencedTable: 'sip_photos' })
       .eq('id', id)
       .single()

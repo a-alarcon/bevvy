@@ -13,7 +13,7 @@ import { savePhotos } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
-// shortcut: no flavor tags, events, vendors or date picker yet (date = today); add with later build steps.
+// shortcut: no drink modifiers, menu items, events or vendors yet; add with later build steps.
 export default function LogScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();

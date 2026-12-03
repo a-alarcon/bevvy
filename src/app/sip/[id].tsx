@@ -16,7 +16,14 @@ import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
-type Sip = FeedSip & { value: number; ambiance: number | null; visibility: string; order_method: string | null };
+type Sip = FeedSip & {
+  value: number;
+  ambiance: number | null;
+  visibility: string;
+  order_method: string | null;
+  flavors: string[];
+  price: number | null;
+};
 
 const labelOf = (options: readonly { value: string; label: string }[], v: string | null) =>
   options.find((o) => o.value === v)?.label;
@@ -41,7 +48,7 @@ export default function SipScreen() {
       (async () => {
         const { data, error } = await supabase
           .from('sips')
-          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method`)
+          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method, flavors, price`)
           .order('created_at', { referencedTable: 'sip_photos' })
           .eq('id', id)
           .maybeSingle();
@@ -105,7 +112,12 @@ export default function SipScreen() {
       <ThemedText style={styles.ratingValue}>{v != null ? `★ ${Number(v)}` : '–'}</ThemedText>
     </View>
   );
-  const meta = [labelOf(VISIBILITY, sip.visibility), labelOf(ORDER_METHODS, sip.order_method), sip.sipped_on].filter(Boolean);
+  const meta = [
+    sip.price != null && `₱${Number(sip.price)}`,
+    labelOf(VISIBILITY, sip.visibility),
+    labelOf(ORDER_METHODS, sip.order_method),
+    sip.sipped_on,
+  ].filter(Boolean);
 
   return (
     <ThemedView style={styles.flex}>
@@ -183,6 +195,17 @@ export default function SipScreen() {
           {rating('Value', sip.value)}
           {rating('Ambiance', sip.ambiance)}
         </View>
+        {sip.flavors.length > 0 && (
+          <View style={styles.tags}>
+            {sip.flavors.map((f) => (
+              <View key={f} style={[styles.tag, { backgroundColor: theme.card }]}>
+                <ThemedText type="small" style={{ opacity: 1 }}>
+                  {f}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        )}
         {sip.notes && <ThemedText>{sip.notes}</ThemedText>}
         <ThemedText type="small">{meta.join(' · ')}</ThemedText>
 
@@ -216,6 +239,8 @@ const styles = StyleSheet.create({
   counter: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   placePill: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   ratings: { flexDirection: 'row', gap: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   rating: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16 },
   ratingValue: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 24, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
