@@ -1,0 +1,259 @@
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+
+import { Avatar } from '@/components/avatar';
+import { BackHeader } from '@/components/back-header';
+import { ListMosaic } from '@/components/list-mosaic';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
+import { loadCafeStats, type CafeStats } from '@/lib/explore';
+import { LIST_COLUMNS, spotColor, spotsOf, spotsText, VISIBILITY_LABEL, type List } from '@/lib/lists';
+import { supabase } from '@/lib/supabase';
+import { fonts, useTheme } from '@/theme';
+
+const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
+
+// shortcut: no Follow list, save counts, per-spot notes, sharing or drag-to-reorder (Edit has up/down instead).
+export default function ListScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const { userId } = useProfile();
+  const [list, setList] = useState<List | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [visited, setVisited] = useState<Set<string>>(new Set());
+  const [bookmarked, setBookmarked] = useState<Set<string>>(new Set());
+  const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
+  const [view, setView] = useState<'list' | 'map'>('list');
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        const { data, error } = await supabase.from('lists').select(LIST_COLUMNS).eq('id', id).maybeSingle();
+        const l = data as unknown as List | null;
+        const ids = l ? l.list_spots.map((s) => s.place_id) : [];
+        const [v, b, s] = await Promise.all([
+          supabase
+            .from('sips')
+            .select('place_id')
+            .eq('user_id', userId ?? '')
+            .in('place_id', ids),
+          supabase.from('bookmarks').select('place_id').in('place_id', ids),
+          loadCafeStats(),
+        ]);
+        if (cancelled) return;
+        setList(l);
+        setError(error?.message ?? (l ? null : 'This list is private or was deleted.'));
+        setVisited(new Set((v.data ?? []).map((r) => r.place_id as string)));
+        setBookmarked(new Set((b.data ?? []).map((r) => r.place_id as string)));
+        setStats(s.stats);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [id, userId]),
+  );
+
+  const spots = list ? spotsOf(list) : [];
+  const mine = list?.user_id === userId;
+  const author = list?.profiles?.display_name || list?.profiles?.username || '';
+  const beenTo = spots.filter((s) => visited.has(s.id)).length;
+
+  async function toggleBookmark(placeId: string) {
+    const on = !bookmarked.has(placeId);
+    const flip = (add: boolean) =>
+      setBookmarked((prev) => {
+        const next = new Set(prev);
+        if (add) next.add(placeId);
+        else next.delete(placeId);
+        return next;
+      });
+    flip(on);
+    const { error } = on
+      ? await supabase.from('bookmarks').insert({ place_id: placeId })
+      : await supabase
+          .from('bookmarks')
+          .delete()
+          .eq('place_id', placeId)
+          .eq('user_id', userId ?? '');
+    if (error && error.code !== '23505') flip(!on);
+  }
+
+  async function saveAll() {
+    const missing = spots.filter((s) => !bookmarked.has(s.id) && !visited.has(s.id));
+    if (!missing.length) return;
+    const { error } = await supabase.from('bookmarks').upsert(
+      missing.map((s) => ({ place_id: s.id })),
+      { ignoreDuplicates: true },
+    );
+    if (!error) setBookmarked((prev) => new Set([...prev, ...missing.map((s) => s.id)]));
+  }
+
+  const segment = (value: 'list' | 'map', label: string) => (
+    <Pressable
+      key={value}
+      onPress={() => setView(value)}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: view === value }}
+      style={[styles.segment, view === value && { backgroundColor: theme.paper }]}>
+      <ThemedText type="small" style={{ opacity: 1, fontWeight: view === value ? '600' : '400' }}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+
+  const pinned = spots.filter((s) => s.lat != null && s.lng != null);
+
+  return (
+    <ThemedView style={styles.flex}>
+      <BackHeader title="List" />
+      <ScrollView contentContainerStyle={styles.container}>
+        {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
+        {list && (
+          <>
+            <ListMosaic placeIds={spots.map((s) => s.id)} style={styles.hero} radius={22} />
+            <ThemedText style={styles.title}>{list.name}</ThemedText>
+            {list.description && <ThemedText>{list.description}</ThemedText>}
+            <Pressable
+              onPress={() => router.push({ pathname: '/user/[id]', params: { id: list.user_id } })}
+              accessibilityRole="link"
+              style={styles.row}>
+              <Avatar name={author} size={32} />
+              <View style={styles.flex}>
+                <ThemedText type="small" style={{ opacity: 1 }}>
+                  <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>
+                    {mine ? 'You' : author}
+                  </ThemedText>{' '}
+                  · {spotsText(spots.length)} · {VISIBILITY_LABEL[list.visibility]}
+                </ThemedText>
+                {spots.length > 0 && (
+                  <ThemedText type="small">
+                    You have been to {beenTo} of {spots.length}
+                  </ThemedText>
+                )}
+              </View>
+            </Pressable>
+
+            <View style={styles.row}>
+              {mine ? (
+                <Pressable
+                  onPress={() => router.push({ pathname: '/list/edit', params: { id: list.id } })}
+                  accessibilityRole="button"
+                  style={[styles.button, styles.flex, { backgroundColor: theme.primary }]}>
+                  <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Edit list</ThemedText>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={saveAll}
+                  accessibilityRole="button"
+                  style={[styles.button, styles.flex, { backgroundColor: theme.primary }]}>
+                  <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Save all to Want to try</ThemedText>
+                </Pressable>
+              )}
+            </View>
+
+            <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
+              {segment('list', 'List')}
+              {segment('map', 'Map')}
+            </View>
+
+            {spots.length === 0 && (
+              <ThemedText type="small" style={styles.center}>
+                {mine ? 'No spots yet. Tap Edit list to add some.' : 'No spots on this list yet.'}
+              </ThemedText>
+            )}
+
+            {view === 'map' ? (
+              <View style={styles.map}>
+                <MapView
+                  style={StyleSheet.absoluteFill}
+                  initialRegion={
+                    pinned[0]
+                      ? { latitude: pinned[0].lat as number, longitude: pinned[0].lng as number, latitudeDelta: 0.12, longitudeDelta: 0.12 }
+                      : MANILA
+                  }>
+                  {pinned.map((s, i) => (
+                    <Marker
+                      key={s.id}
+                      coordinate={{ latitude: s.lat as number, longitude: s.lng as number }}
+                      title={list.ranked ? `${i + 1}. ${s.name}` : (s.name ?? undefined)}
+                      description={s.area ?? undefined}
+                      pinColor={spotColor(theme, s.id)}
+                      onCalloutPress={() => router.push({ pathname: '/cafe/[id]', params: { id: s.id } })}
+                    />
+                  ))}
+                </MapView>
+              </View>
+            ) : (
+              spots.length > 0 && (
+                <View style={[styles.card, { backgroundColor: theme.card }]}>
+                  {spots.map((s, i) => {
+                    const st = stats.get(s.id);
+                    const been = visited.has(s.id);
+                    const saved = bookmarked.has(s.id);
+                    return (
+                      <Pressable
+                        key={s.id}
+                        onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: s.id } })}
+                        accessibilityRole="button"
+                        style={[styles.spot, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                        {list.ranked && <ThemedText style={[styles.rank, { color: theme.pink }]}>{i + 1}</ThemedText>}
+                        <View style={[styles.square, { backgroundColor: spotColor(theme, s.id) }]} />
+                        <View style={styles.flex}>
+                          <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                            {s.name}
+                          </ThemedText>
+                          <ThemedText type="small" numberOfLines={1}>
+                            {[s.area?.split(',')[0], st && `★ ${st.avg.toFixed(1)}`].filter(Boolean).join(' · ')}
+                          </ThemedText>
+                        </View>
+                        {been ? (
+                          <View
+                            style={[styles.check, { backgroundColor: theme.drink.matcha }]}
+                            accessible
+                            accessibilityLabel="You've been here">
+                            <ThemedText style={{ color: theme.paper, fontWeight: '700' }}>✓</ThemedText>
+                          </View>
+                        ) : (
+                          <Pressable
+                            onPress={() => toggleBookmark(s.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={saved ? 'Remove from Want to try' : 'Add to Want to try'}
+                            accessibilityState={{ selected: saved }}
+                            hitSlop={10}>
+                            <ThemedText style={{ color: theme.star, fontSize: 20 }}>{saved ? '★' : '☆'}</ThemedText>
+                          </Pressable>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )
+            )}
+          </>
+        )}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
+  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  hero: { width: '100%', aspectRatio: 2 },
+  title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  button: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  toggle: { flexDirection: 'row', alignSelf: 'center', padding: 4, borderRadius: 22 },
+  segment: { paddingHorizontal: 28, paddingVertical: 8, borderRadius: 18 },
+  card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
+  spot: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rank: { fontFamily: fonts.serif, fontSize: 20, width: 22, textAlign: 'center' },
+  square: { width: 48, height: 48, borderRadius: 12 },
+  check: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  map: { height: 380, borderRadius: 20, overflow: 'hidden' },
+});

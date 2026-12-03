@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
+import { ListMosaic } from '@/components/list-mosaic';
 import { drinkColor } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
@@ -25,12 +26,13 @@ import {
   type CafeStats,
   type DrinkStat,
 } from '@/lib/explore';
+import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
 type Person = { id: string; username: string | null; display_name: string | null };
-type Tab = 'all' | 'cafes' | 'drinks' | 'people';
+type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists';
 
 // Same default center as cafe search in src/lib/places.ts.
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.15, longitudeDelta: 0.15 };
@@ -39,9 +41,10 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'cafes', label: 'Cafes' },
   { value: 'drinks', label: 'Drinks' },
   { value: 'people', label: 'People' },
+  { value: 'lists', label: 'Lists' },
 ];
 
-// shortcut: no Lists tab (plan step 17), Happening soon (step 19), Browse by city, opening hours or Suggest a spot (step 16).
+// shortcut: no Happening soon (step 19), Browse by city, opening hours or Suggest a spot (step 16).
 // Distances are from the middle of the map, so no location permission is needed.
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -57,6 +60,7 @@ export default function ExploreScreen() {
   const [cafes, setCafes] = useState<Spot[]>([]);
   const [drinks, setDrinks] = useState<DrinkStat[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
+  const [lists, setLists] = useState<List[]>([]);
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [recent, setRecent] = useState(recentSearches);
 
@@ -99,11 +103,13 @@ export default function ExploreScreen() {
       // Two simple queries instead of one .or() filter, so commas or brackets in what people type can't break it.
       const person = (column: string) =>
         supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
-      const [byName, d, byUsername, byDisplay] = await Promise.all([
+      const [byName, d, byUsername, byDisplay, ls] = await Promise.all([
         supabase.from('places').select('id, name, area, lat, lng').eq('kind', 'venue').ilike('name', like).order('name').limit(30),
         searchDrinks(like),
         person('username'),
         person('display_name'),
+        // Lists you're allowed to see whose name matches (RLS hides private and non-mutual ones).
+        supabase.from('lists').select(LIST_COLUMNS).ilike('name', like).order('created_at', { ascending: false }).limit(20),
       ]);
       // Cafes where a matching drink was logged, after the ones whose name matches.
       const named = new Set((byName.data ?? []).map((c) => c.id));
@@ -114,6 +120,7 @@ export default function ExploreScreen() {
       setDrinks(d.drinks);
       const found = new Map([...(byUsername.data ?? []), ...(byDisplay.data ?? [])].map((p) => [p.id, p]));
       setPeople([...found.values()]);
+      setLists((ls.data as unknown as List[] | null) ?? []);
     }, 300);
     return () => {
       cancelled = true;
@@ -260,8 +267,8 @@ export default function ExploreScreen() {
     );
   }
 
-  const count = { cafes: cafes.length, drinks: drinks.length, people: people.length };
-  const nothing = q && cafes.length + drinks.length + people.length === 0;
+  const count = { cafes: cafes.length, drinks: drinks.length, people: people.length, lists: lists.length };
+  const nothing = q && cafes.length + drinks.length + people.length + lists.length === 0;
   const section = (key: Exclude<Tab, 'all'>, title: string, rows: ReactNode[]) =>
     (tab === 'all' || tab === key) &&
     rows.length > 0 && (
@@ -417,6 +424,31 @@ export default function ExploreScreen() {
                       }
                     />
                   )}
+                </Pressable>
+              )),
+            ),
+            section(
+              'lists',
+              'Lists',
+              lists.map((l, i) => (
+                <Pressable
+                  key={l.id}
+                  onPress={() => {
+                    remember();
+                    router.push({ pathname: '/list/[id]', params: { id: l.id } });
+                  }}
+                  accessibilityRole="button"
+                  style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <ListMosaic placeIds={spotsOf(l).map((p) => p.id)} style={styles.square} radius={12} />
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                      {l.name}
+                    </ThemedText>
+                    <ThemedText type="small" numberOfLines={1}>
+                      {spotsText(l.list_spots.length)} · by {l.profiles?.display_name || l.profiles?.username}
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="small">›</ThemedText>
                 </Pressable>
               )),
             ),

@@ -4,8 +4,10 @@ import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ActionChip } from '@/components/action-chip';
 import { ReviewCard } from '@/components/review-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -40,13 +42,15 @@ export default function CafeScreen() {
   const { userId } = useProfile();
   const [favorite, setFavorite] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
+  const [bookmark, setBookmark] = useState(false);
+  const [markBusy, setMarkBusy] = useState(false);
 
   // Reload on focus so likes and new sips show after you come back.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       (async () => {
-        const [c, r, p, f] = await Promise.all([
+        const [c, r, p, f, b] = await Promise.all([
           supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
@@ -62,6 +66,12 @@ export default function CafeScreen() {
             .eq('place_id', id)
             .eq('user_id', userId ?? '')
             .maybeSingle(),
+          supabase
+            .from('bookmarks')
+            .select('place_id')
+            .eq('place_id', id)
+            .eq('user_id', userId ?? '')
+            .maybeSingle(),
         ]);
         const mine = await loadMine(userId, id);
         if (cancelled) return;
@@ -72,6 +82,7 @@ export default function CafeScreen() {
         setLoads((n) => n + 1);
         setPhotos(p.data ?? []);
         setFavorite(!!f.data);
+        setBookmark(!!b.data);
       })();
       return () => {
         cancelled = true;
@@ -86,6 +97,19 @@ export default function CafeScreen() {
   // The carousel: the most relevant review first, then the newest others.
   const top = [...reviews].sort(byRelevance)[0];
   const carousel = top ? [top, ...reviews.filter((r) => r.id !== top.id).slice(0, 4)] : [];
+
+  // Want to try: flips at once and flips back if the database says no.
+  async function toggleBookmark() {
+    if (!userId) return;
+    const next = !bookmark;
+    setMarkBusy(true);
+    setBookmark(next);
+    const { error } = next
+      ? await supabase.from('bookmarks').insert({ place_id: id })
+      : await supabase.from('bookmarks').delete().eq('user_id', userId).eq('place_id', id);
+    if (error && error.code !== '23505') setBookmark(!next);
+    setMarkBusy(false);
+  }
 
   // Flips at once and flips back if the database says no.
   async function toggleFavorite() {
@@ -113,12 +137,24 @@ export default function CafeScreen() {
 
   const at = cafe && cafe.lat !== null && cafe.lng !== null ? { latitude: cafe.lat, longitude: cafe.lng } : null;
   const mapHeight = insets.top + 250;
+  // Pulling the page down past the top stretches the map instead of showing its bottom edge.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const stretch = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(scrollY.value, [-mapHeight, 0], [2, 1], Extrapolation.CLAMP) }],
+  }));
 
   return (
     <ThemedView style={styles.flex}>
       {/* The spot on a quiet map, pinned behind the page: the page scrolls up over it (design p.96). */}
       {at && (
-        <View pointerEvents="none" style={[styles.map, { height: mapHeight }]} accessible accessibilityLabel={`Map showing ${cafe?.name}`}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.map, { height: mapHeight, transformOrigin: 'top' }, stretch]}
+          accessible
+          accessibilityLabel={`Map showing ${cafe?.name}`}>
           <MapView
             style={StyleSheet.absoluteFill}
             // Street level (altitude on iOS, zoom on Android), centered a little south so the pin sits above the fade.
@@ -147,10 +183,10 @@ export default function CafeScreen() {
               </View>
             </Marker>
           </MapView>
-        </View>
+        </Animated.View>
       )}
 
-      <ScrollView contentContainerStyle={styles.grow}>
+      <Animated.ScrollView contentContainerStyle={styles.grow} onScroll={onScroll} scrollEventThrottle={16}>
         {/* See-through top so the map shows, then a fade into the solid page that slides up over it. */}
         {at && <View style={{ height: mapHeight - 110 }} />}
         {at && <View style={{ height: 80, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}00, ${theme.bg})` }} />}
@@ -180,31 +216,36 @@ export default function CafeScreen() {
                 {count} {count === 1 ? 'sip' : 'sips'}
               </ThemedText>
 
-              <View style={styles.chips}>
-                <Pressable onPress={directions} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.card }]}>
-                  <ThemedText type="small" style={{ opacity: 1 }}>
-                    Directions
-                  </ThemedText>
-                </Pressable>
-                <Pressable
+              {/* One row that scrolls sideways when the chips don't fit. */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+                <ActionChip
+                  icon={{ ios: 'arrow.triangle.turn.up.right.diamond', android: 'directions' }}
+                  label="Directions"
+                  onPress={directions}
+                />
+                <ActionChip
+                  icon={{ ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }}
+                  label={favorite ? 'Favorited' : 'Favorite'}
                   onPress={toggleFavorite}
                   disabled={favBusy}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: favorite, busy: favBusy }}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: favorite ? theme.pink + '40' : theme.card,
-                    },
-                  ]}>
-                  <ThemedText type="small" style={{ opacity: 1 }}>
-                    <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>
-                      {favorite ? '♥' : '♡'}
-                    </ThemedText>{' '}
-                    {favorite ? 'Favorited' : 'Favorite'}
-                  </ThemedText>
-                </Pressable>
-              </View>
+                  active={favorite}
+                  activeColor={theme.pink}
+                />
+                <ActionChip
+                  icon={{ ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }}
+                  label={bookmark ? 'Saved' : 'Save'}
+                  onPress={toggleBookmark}
+                  disabled={markBusy}
+                  active={bookmark}
+                  activeColor={theme.star}
+                  accessibilityLabel={bookmark ? 'Remove from Want to try' : 'Save to Want to try'}
+                />
+                <ActionChip
+                  icon={{ ios: 'text.badge.plus', android: 'playlist_add' }}
+                  label="Add to list"
+                  onPress={() => router.push({ pathname: '/save/[id]', params: { id } })}
+                />
+              </ScrollView>
 
               {photos.length > 0 && (
                 <>
@@ -342,7 +383,7 @@ export default function CafeScreen() {
             </>
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Keeps the status bar readable over the map and over content scrolling under it. */}
       <View
@@ -407,8 +448,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   caps: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
-  chips: { flexDirection: 'row', gap: 10 },
-  chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 2 },
   heading: {
     fontFamily: fonts.serif,
     fontSize: 22,

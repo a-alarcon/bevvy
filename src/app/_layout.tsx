@@ -60,6 +60,14 @@ export default function RootLayout() {
           <Stack.Screen name="visits/[id]" />
           <Stack.Screen name="taste/[id]" />
           <Stack.Screen name="suggest" />
+          <Stack.Screen name="lists/[id]" />
+          <Stack.Screen name="list/[id]" />
+          <Stack.Screen name="list/edit" />
+          <Stack.Screen name="bookmarks" />
+          <Stack.Screen
+            name="save/[id]"
+            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
+          />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
