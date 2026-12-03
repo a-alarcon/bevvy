@@ -342,6 +342,23 @@ export default function ExploreScreen() {
             </ThemedText>
           </Surface>
         )}
+        {/* Also under results, since the cafe someone wants may simply not be on Bevvy yet. */}
+        {q && (
+          <Surface style={[styles.card, styles.empty]}>
+            <ThemedText style={{ fontWeight: '700' }}>Can&apos;t find a cafe?</ThemedText>
+            <ThemedText type="small" style={styles.center}>
+              Suggest it and we&apos;ll add it to the map.
+            </ThemedText>
+            <Pressable
+              onPress={() => router.push({ pathname: '/suggest', params: { name: q } })}
+              accessibilityRole="button"
+              style={[styles.suggestButton, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: theme.onPrimary, opacity: 1, fontWeight: '600' }}>
+                Suggest a new spot
+              </ThemedText>
+            </Pressable>
+          </Surface>
+        )}
 
         {q &&
           !nothing && [
@@ -435,5 +452,6 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
   recent: { paddingVertical: 6 },
+  suggestButton: { marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 28 },
 });

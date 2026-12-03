@@ -324,6 +324,15 @@ export default function CafeScreen() {
                 </>
               )}
 
+              <Pressable
+                onPress={() => router.push({ pathname: '/suggest', params: { placeId: id } })}
+                accessibilityRole="button"
+                style={[styles.suggest, { borderColor: theme.text + '22' }]}>
+                <ThemedText type="small" style={{ opacity: 1 }}>
+                  ✎ Suggest an edit
+                </ThemedText>
+              </Pressable>
+
               {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
               {cafe.osm_id && (
                 <ThemedText type="small" style={styles.attribution}>
@@ -425,6 +434,7 @@ const styles = StyleSheet.create({
   },
   photos: { gap: 10 },
   photo: { width: 140, height: 180, borderRadius: 18 },
+  suggest: { alignSelf: 'center', marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, borderWidth: 1 },
   attribution: { textAlign: 'right', fontSize: 12 },
   fab: {
     position: 'absolute',
