@@ -28,7 +28,7 @@ export default function CommentsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { userId } = useProfile();
+  const { userId, profile } = useProfile();
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [sipAuthor, setSipAuthor] = useState<string | null>(null);
   const [body, setBody] = useState('');
@@ -155,6 +155,7 @@ export default function CommentsScreen() {
             </ThemedText>
           )}
           <View style={[styles.inputRow, { backgroundColor: theme.card }]}>
+            <Avatar name={profile?.display_name || profile?.username || '?'} size={30} />
             <TextInput
               style={[styles.input, { color: theme.text }]}
               value={body}
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', gap: 16, marginTop: 2 },
   composer: { gap: 8, paddingHorizontal: 16, paddingTop: 8 },
   replyChip: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingLeft: 16, paddingRight: 6, paddingVertical: 6 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingLeft: 6, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: fonts.sans, fontSize: 16, maxHeight: 120, paddingVertical: 8 },
   send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

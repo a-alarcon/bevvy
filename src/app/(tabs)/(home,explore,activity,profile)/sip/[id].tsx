@@ -17,6 +17,7 @@ import { photoUrl } from '@/lib/photos';
 import { showConfirm, showSheet } from '@/components/dialogs';
 import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
+import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
 
 type Sip = FeedSip & {
@@ -155,7 +156,9 @@ export default function SipScreen() {
             <View style={styles.flex}>
               <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText>
               <ThemedText type="small" numberOfLines={1}>
-                {[sip.places?.name, sip.places?.area].filter(Boolean).join(', ')}
+                {[[sip.places?.name, sip.places?.area?.split(',')[0]].filter(Boolean).join(', '), sip.created_at && timeAgo(sip.created_at)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </ThemedText>
             </View>
           </Pressable>
@@ -197,13 +200,29 @@ export default function SipScreen() {
             </ThemedText>
           </Pressable>
         </View>
+        {sip.sip_photos.length > 1 && (
+          <View style={styles.dotsRow} accessible={false}>
+            {sip.sip_photos.map((p, i) => (
+              <View key={p.path} style={[styles.dot, { backgroundColor: theme.text, opacity: i === page ? 0.8 : 0.2 }]} />
+            ))}
+          </View>
+        )}
 
-        <Pressable
-          onPress={() => router.push({ pathname: '/drink/[name]', params: { name: sip.drink_name.trim() } })}
-          accessibilityRole="link"
-          accessibilityHint="Opens the drink's page">
-          <ThemedText type="title">{sip.drink_name}</ThemedText>
-        </Pressable>
+        <View style={styles.titleRow}>
+          <Pressable
+            onPress={() => router.push({ pathname: '/drink/[name]', params: { name: sip.drink_name.trim() } })}
+            accessibilityRole="link"
+            accessibilityHint="Opens the drink's page"
+            style={styles.flex}>
+            <ThemedText style={styles.title}>
+              {sip.drink_name}
+              <ThemedText style={styles.chevron}> ›</ThemedText>
+            </ThemedText>
+          </Pressable>
+          <ThemedText style={{ color: theme.star, fontSize: 18, letterSpacing: 1 }} accessibilityLabel={`${sip.taste} stars`}>
+            {'★'.repeat(Math.round(Number(sip.taste)))}
+          </ThemedText>
+        </View>
         <View style={styles.ratings}>
           {rating('Taste', sip.taste)}
           {rating('Value', sip.value)}
@@ -212,7 +231,7 @@ export default function SipScreen() {
         {sip.flavors.length > 0 && (
           <View style={styles.tags}>
             {sip.flavors.map((f) => (
-              <View key={f} style={[styles.tag, { backgroundColor: theme.card }]}>
+              <View key={f} style={[styles.tag, { backgroundColor: theme.text + '10' }]}>
                 <ThemedText type="small" style={{ opacity: 1 }}>
                   {f}
                 </ThemedText>
@@ -253,6 +272,11 @@ const styles = StyleSheet.create({
   counter: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   placePill: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   ratings: { flexDirection: 'row', gap: 10 },
+  dotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: -4 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  chevron: { fontFamily: fonts.serif, fontSize: 24, opacity: 0.4 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   rating: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16 },
