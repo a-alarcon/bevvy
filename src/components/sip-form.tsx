@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
@@ -24,9 +26,9 @@ export const DRINK_TYPES = [
   { value: 'tea', label: 'Tea' },
 ] as const;
 export const VISIBILITY = [
-  { value: 'public', label: 'Public', hint: 'Anyone can see this on Feed' },
-  { value: 'mutuals', label: 'Mutuals', hint: 'Only people you follow back' },
-  { value: 'private', label: 'Only me', hint: 'Only you' },
+  { value: 'public', label: 'Public', hint: 'Anyone can see this on Feed', icon: { ios: 'globe', android: 'public' } },
+  { value: 'mutuals', label: 'Mutuals', hint: 'Only people you follow back', icon: { ios: 'person.2', android: 'group' } },
+  { value: 'private', label: 'Only me', hint: 'Only you', icon: { ios: 'lock', android: 'lock' } },
 ] as const;
 export const ORDER_METHODS = [
   { value: 'dine_in', label: 'Dine-in' },
@@ -84,6 +86,8 @@ export function SipForm({
   prefill,
   submitLabel,
   onSubmit,
+  header,
+  children,
 }: {
   initial?: SipFields;
   initialPhotos?: PhotoDraft[];
@@ -91,6 +95,10 @@ export function SipForm({
   prefill?: { drink_name: string; drink_type: string | null };
   submitLabel: string;
   onSubmit: (fields: SipFields, photos: PhotoDraft[]) => Promise<string | null>;
+  /** Drawn first, with a way to post from it (Log a sip's Cancel/Post bar). */
+  header?: (post: { submit: () => void; ready: boolean; busy: boolean }) => ReactNode;
+  /** Drawn after the header, before the fields (Log a sip's spot and event). */
+  children?: ReactNode;
 }) {
   const theme = useTheme();
   const [drinkName, setDrinkName] = useState(initial?.drink_name ?? prefill?.drink_name ?? '');
@@ -146,6 +154,8 @@ export function SipForm({
 
   return (
     <>
+      {header?.({ submit, ready: canSubmit, busy })}
+      {children}
       <View style={styles.field}>
         <FieldLabel>Drink</FieldLabel>
         <TextInput
@@ -251,6 +261,7 @@ export function SipForm({
                   styles.radioRow,
                   i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
                 ]}>
+                <SymbolView name={o.icon} size={20} tintColor={theme.text} />
                 <View style={styles.flex}>
                   <ThemedText style={{ fontWeight: '600' }}>{o.label}</ThemedText>
                   <ThemedText type="small">{o.hint}</ThemedText>

@@ -44,7 +44,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Bevvy lets you add photos of your drinks to your sips.",
-          "cameraPermission": false,
+          "cameraPermission": "Bevvy lets you take photos of your drinks for your sips.",
           "microphonePermission": false
         }
       ],

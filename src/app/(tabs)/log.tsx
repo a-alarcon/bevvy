@@ -3,14 +3,14 @@ import * as Network from 'expo-network';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { showConfirm } from '@/components/dialogs';
 import { Pressable } from '@/components/pressable';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { SipForm, type SipFields } from '@/components/sip-form';
 import { SpotPicker, type Place } from '@/components/spot-picker';
-import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -184,47 +184,113 @@ export default function LogScreen() {
 
   const photoCount = myDraft?.photos.length ?? 0;
 
+  /** Cancel clears the sip and goes Home; asks first once a spot is picked. */
+  function cancel() {
+    const leave = () => {
+      resetForm();
+      router.setParams({ placeId: undefined, drinkName: undefined, drinkType: undefined, eventId: undefined });
+      router.navigate('/');
+    };
+    if (!place) return leave();
+    showConfirm({
+      title: 'Discard this sip?',
+      message: "What you've filled in won't be saved.",
+      confirmLabel: 'Discard',
+      destructive: true,
+      onConfirm: leave,
+    });
+  }
+
+  const draftCard = myDraft && !sheet && opened !== myDraft && (
+    <View style={[styles.card, { backgroundColor: theme.card }]}>
+      <View style={styles.flex}>
+        <ThemedText style={{ fontWeight: '600' }}>{myDraft.auto ? 'Waiting to post' : 'Draft'}</ThemedText>
+        <ThemedText type="small" numberOfLines={1}>
+          {myDraft.fields.drink_name} at {myDraft.place.name}
+        </ThemedText>
+      </View>
+      <Pressable
+        onPress={() => {
+          setPlace(myDraft.place);
+          setAtEvent(myDraft.eventId);
+          setOpened(myDraft);
+        }}
+        accessibilityRole="button"
+        hitSlop={8}>
+        <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+          Open
+        </ThemedText>
+      </Pressable>
+      <Pressable onPress={() => setDraft(null)} accessibilityRole="button" hitSlop={8}>
+        <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
+          Discard
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+
+  // Cancel · Log a sip · Post (design p.31). Post shows once there's a form to post.
+  const header = (post?: { submit: () => void; ready: boolean; busy: boolean }) => (
+    <View style={styles.header}>
+      <View style={styles.side}>
+        <Pressable onPress={cancel} accessibilityRole="button" style={[styles.pill, { backgroundColor: theme.card }]}>
+          <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+            Cancel
+          </ThemedText>
+        </Pressable>
+      </View>
+      <ThemedText style={styles.headerTitle} accessibilityRole="header">
+        Log a sip
+      </ThemedText>
+      <View style={[styles.side, styles.right]}>
+        {post && (
+          <Pressable
+            onPress={post.submit}
+            disabled={!post.ready}
+            accessibilityRole="button"
+            accessibilityLabel="Post sip"
+            accessibilityState={{ disabled: !post.ready, busy: post.busy }}
+            style={[styles.pill, { backgroundColor: theme.primary, opacity: post.ready || post.busy ? 1 : 0.4 }]}>
+            {post.busy ? (
+              <ActivityIndicator size="small" color={theme.onPrimary} />
+            ) : (
+              <ThemedText type="small" style={{ color: theme.onPrimary, opacity: 1, fontWeight: '600' }}>
+                Post
+              </ThemedText>
+            )}
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+
   return (
     <ThemedView style={styles.flex}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]} keyboardShouldPersistTaps="handled">
-          <TabHeader title="Log a sip" />
-
-          {myDraft && !sheet && opened !== myDraft && (
-            <View style={[styles.card, { backgroundColor: theme.card }]}>
-              <View style={styles.flex}>
-                <ThemedText style={{ fontWeight: '600' }}>{myDraft.auto ? 'Waiting to post' : 'Draft'}</ThemedText>
-                <ThemedText type="small" numberOfLines={1}>
-                  {myDraft.fields.drink_name} at {myDraft.place.name}
-                </ThemedText>
-              </View>
-              <Pressable
-                onPress={() => {
-                  setPlace(myDraft.place);
-                  setAtEvent(myDraft.eventId);
-                  setOpened(myDraft);
-                }}
-                accessibilityRole="button"
-                hitSlop={8}>
-                <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
-                  Open
-                </ThemedText>
-              </Pressable>
-              <Pressable onPress={() => setDraft(null)} accessibilityRole="button" hitSlop={8}>
-                <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
-                  Discard
-                </ThemedText>
-              </Pressable>
-            </View>
-          )}
-
           {!place ? (
             <>
-              <ThemedText type="small">Where did you get it?</ThemedText>
+              {header()}
+              {draftCard}
+              <View style={styles.titleBlock}>
+                <ThemedText style={styles.bigTitle}>Where did you sip?</ThemedText>
+                <ThemedText type="small">Search cafes or pop-up vendors by name.</ThemedText>
+              </View>
               <SpotPicker onPick={setPlace} />
             </>
           ) : (
-            <>
+            <SipForm
+              key={`${formKey}-${drinkName ?? ''}-${opened ? 'draft' : ''}`}
+              initial={opened?.fields}
+              initialPhotos={opened?.photos}
+              prefill={drinkName ? { drink_name: drinkName, drink_type: drinkType ?? null } : undefined}
+              submitLabel="Post sip"
+              header={header}
+              onSubmit={(fields, photos) => {
+                if (!place || !userId) return Promise.resolve('Pick a spot first.'); // a real check, not `place!`: the React Compiler can run that during render
+                return post({ userId, place, eventId: atEvent, fields, photos, auto: true });
+              }}>
+              {draftCard}
               <View style={[styles.card, { backgroundColor: theme.card }]}>
                 <View style={styles.flex}>
                   <ThemedText style={{ fontWeight: '600' }}>{place.name}</ThemedText>
@@ -255,19 +321,7 @@ export default function LogScreen() {
                   })}
                 </View>
               )}
-
-              <SipForm
-                key={`${formKey}-${drinkName ?? ''}-${opened ? 'draft' : ''}`}
-                initial={opened?.fields}
-                initialPhotos={opened?.photos}
-                prefill={drinkName ? { drink_name: drinkName, drink_type: drinkType ?? null } : undefined}
-                submitLabel="Post sip"
-                onSubmit={(fields, photos) => {
-                  if (!place || !userId) return Promise.resolve('Pick a spot first.'); // a real check, not `place!`: the React Compiler can run that during render
-                  return post({ userId, place, eventId: atEvent, fields, photos, auto: true });
-                }}
-              />
-            </>
+            </SipForm>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -331,4 +385,11 @@ const styles = StyleSheet.create({
   sheetTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '700', textAlign: 'center' },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  side: { flex: 1, alignItems: 'flex-start' },
+  right: { alignItems: 'flex-end' },
+  pill: { minHeight: 36, minWidth: 64, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  titleBlock: { gap: 4 },
+  bigTitle: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
 });
