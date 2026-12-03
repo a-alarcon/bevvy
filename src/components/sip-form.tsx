@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChipRow } from '@/components/chip-row';
+import { PhotoPicker } from '@/components/photo-picker';
 import { StarRating } from '@/components/star-rating';
 import { ThemedText } from '@/components/themed-text';
+import type { PhotoDraft } from '@/lib/photos';
 import { fonts, useTheme } from '@/theme';
 
 // Values match the database enums in supabase/migrations.
@@ -49,12 +51,14 @@ export type SipFields = {
  */
 export function SipForm({
   initial,
+  initialPhotos = [],
   submitLabel,
   onSubmit,
 }: {
   initial?: SipFields;
+  initialPhotos?: PhotoDraft[];
   submitLabel: string;
-  onSubmit: (fields: SipFields) => Promise<string | null>;
+  onSubmit: (fields: SipFields, photos: PhotoDraft[]) => Promise<string | null>;
 }) {
   const theme = useTheme();
   const [drinkName, setDrinkName] = useState(initial?.drink_name ?? '');
@@ -66,6 +70,7 @@ export function SipForm({
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? 'public');
   const [orderMethod, setOrderMethod] = useState<OrderMethod | null>(initial?.order_method ?? null);
+  const [photos, setPhotos] = useState(initialPhotos);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,7 +90,7 @@ export function SipForm({
       notes: notes.trim() || null,
       visibility,
       order_method: orderMethod,
-    });
+    }, photos);
     setBusy(false);
     setError(message);
   }
@@ -106,6 +111,8 @@ export function SipForm({
           accessibilityLabel="Drink name"
         />
       </View>
+
+      <PhotoPicker photos={photos} onChange={setPhotos} />
 
       <ChipRow label="Type" options={DRINK_TYPES} value={drinkType} onChange={setDrinkType} />
       <StarRating label="Taste" value={taste} onChange={setTaste} />

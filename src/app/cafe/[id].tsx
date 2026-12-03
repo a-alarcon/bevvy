@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -5,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -19,7 +21,7 @@ type Review = {
   profiles: { username: string | null; display_name: string | null } | null;
 };
 
-// shortcut: no hours, phone, menu, photos, review tags, events or branches yet: the schema has none of them.
+// shortcut: no hours, phone, menu, review tags, events or branches yet: the schema has none of them.
 export default function CafeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -27,12 +29,13 @@ export default function CafeScreen() {
   const [cafe, setCafe] = useState<Cafe | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [count, setCount] = useState(0);
+  const [photos, setPhotos] = useState<{ path: string; sip_id: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [c, r] = await Promise.all([
+      const [c, r, p] = await Promise.all([
         supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
         // RLS already hides other people's private and non-mutual sips.
         supabase
@@ -41,12 +44,20 @@ export default function CafeScreen() {
           .eq('place_id', id)
           .order('created_at', { ascending: false })
           .limit(50),
+        // Latest photos from sips here that you're allowed to see.
+        supabase
+          .from('sip_photos')
+          .select('path, sip_id, sip:sips!inner(place_id)')
+          .eq('sip.place_id', id)
+          .order('created_at', { ascending: false })
+          .limit(12),
       ]);
       if (cancelled) return;
       setError(c.error?.message ?? r.error?.message ?? null);
       setCafe(c.data);
       setReviews((r.data as Review[] | null) ?? []);
       setCount(r.count ?? 0);
+      setPhotos(p.data ?? []);
     })();
     return () => {
       cancelled = true;
@@ -113,6 +124,23 @@ export default function CafeScreen() {
               </ThemedText>
             </Pressable>
 
+            {photos.length > 0 && (
+              <>
+                <ThemedText style={styles.heading}>Photos</ThemedText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
+                  {photos.map((ph) => (
+                    <Pressable
+                      key={ph.path}
+                      onPress={() => router.push({ pathname: '/sip/[id]', params: { id: ph.sip_id } })}
+                      accessibilityRole="button"
+                      accessibilityLabel="Open this photo's sip">
+                      <Image source={{ uri: photoUrl(ph.path) }} style={styles.photo} contentFit="cover" transition={150} />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </>
+            )}
+
             <ThemedText style={styles.heading}>Reviews</ThemedText>
             {reviews.length === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
             {reviews.map((s) => (
@@ -171,6 +199,8 @@ const styles = StyleSheet.create({
   chip: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 12 },
   card: { gap: 4, padding: 14, borderRadius: 16 },
+  photos: { gap: 10 },
+  photo: { width: 140, height: 180, borderRadius: 18 },
   attribution: { textAlign: 'right', fontSize: 12 },
   fab: { position: 'absolute', right: 20, paddingHorizontal: 22, minHeight: 50, borderRadius: 25, justifyContent: 'center' },
 });

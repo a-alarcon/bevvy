@@ -27,7 +27,10 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     if (!userId) return;
-    let query = supabase.from('sips').select(FEED_SIP_COLUMNS).order('created_at', { ascending: false }).limit(30);
+    let query = supabase.from('sips').select(FEED_SIP_COLUMNS)
+      .order('created_at', { ascending: false })
+      .order('created_at', { referencedTable: 'sip_photos' })
+      .limit(30);
     if (tab === 'following') {
       // shortcut: sends the whole followee list in the URL; fine for a few hundred follows, use a database view beyond that.
       const { data } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);

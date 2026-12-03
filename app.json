@@ -39,6 +39,14 @@
         {
           "locationWhenInUsePermission": "Bevvy uses your location to show cafes near you when you log a drink."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Bevvy lets you add photos of your drinks to your sips.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

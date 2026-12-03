@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
@@ -11,6 +12,7 @@ import { ORDER_METHODS, VISIBILITY } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -19,7 +21,7 @@ type Sip = FeedSip & { value: number; ambiance: number | null; visibility: strin
 const labelOf = (options: readonly { value: string; label: string }[], v: string | null) =>
   options.find((o) => o.value === v)?.label;
 
-// shortcut: no photos, save, share, mute or report yet (plan steps 9, 11, 20, 21).
+// shortcut: no save, share, mute or report yet (plan steps 9, 11, 20, 21).
 export default function SipScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -27,6 +29,8 @@ export default function SipScreen() {
   const [sip, setSip] = useState<Sip | null>(null);
   const [following, setFollowing] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [page, setPage] = useState(0);
+  const heroWidth = useWindowDimensions().width - 40; // screen minus the 20pt side padding
   const [error, setError] = useState<string | null>(null);
 
   // Reload on focus so changes from Edit sip show up.
@@ -38,6 +42,7 @@ export default function SipScreen() {
         const { data, error } = await supabase
           .from('sips')
           .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method`)
+          .order('created_at', { referencedTable: 'sip_photos' })
           .eq('id', id)
           .maybeSingle();
         if (cancelled) return;
@@ -137,6 +142,31 @@ export default function SipScreen() {
         </View>
 
         <View style={[styles.hero, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
+          {sip.sip_photos.length > 0 && (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / heroWidth))}
+              style={StyleSheet.absoluteFill}>
+              {sip.sip_photos.map((p, i) => (
+                <Image
+                  key={p.path}
+                  source={{ uri: photoUrl(p.path) }}
+                  style={{ width: heroWidth, height: '100%' }}
+                  contentFit="cover"
+                  accessibilityLabel={`Photo ${i + 1} of ${sip.sip_photos.length}`}
+                />
+              ))}
+            </ScrollView>
+          )}
+          {sip.sip_photos.length > 1 && (
+            <View style={[styles.counter, { backgroundColor: theme.card + 'EE' }]}>
+              <ThemedText type="small" style={{ opacity: 1 }}>
+                {page + 1} / {sip.sip_photos.length}
+              </ThemedText>
+            </View>
+          )}
           <Pressable
             onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: sip.place_id } })}
             accessibilityRole="link"
@@ -182,7 +212,8 @@ const styles = StyleSheet.create({
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dots: { fontSize: 12, letterSpacing: 1 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  hero: { height: 280, borderRadius: 24, padding: 12, justifyContent: 'flex-end' },
+  hero: { height: 340, borderRadius: 24, padding: 12, justifyContent: 'flex-end', overflow: 'hidden' },
+  counter: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   placePill: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   ratings: { flexDirection: 'row', gap: 10 },
   rating: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16 },

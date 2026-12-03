@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoogleAttribution } from '@/components/google-attribution';
@@ -8,14 +8,17 @@ import { SipForm } from '@/components/sip-form';
 import { SpotPicker, type Place } from '@/components/spot-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
+import { savePhotos } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
-// shortcut: no photos, flavor tags, events, vendors or date picker yet (date = today); add with later build steps.
+// shortcut: no flavor tags, events, vendors or date picker yet (date = today); add with later build steps.
 export default function LogScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [place, setPlace] = useState<Place | null>(null);
+  const { userId } = useProfile();
   const [formKey, setFormKey] = useState(0); // bumping it gives a fresh, empty form
   const { placeId } = useLocalSearchParams<{ placeId?: string }>();
 
@@ -66,10 +69,14 @@ export default function LogScreen() {
               <SipForm
                 key={formKey}
                 submitLabel="Post sip"
-                onSubmit={async (fields) => {
-                  if (!place) return 'Pick a spot first.'; // a real check, not `place!`: the React Compiler can run that during render
-                  const { error } = await supabase.from('sips').insert({ ...fields, place_id: place.id });
+                onSubmit={async (fields, photos) => {
+                  if (!place || !userId) return 'Pick a spot first.'; // a real check, not `place!`: the React Compiler can run that during render
+                  const { data, error } = await supabase.from('sips').insert({ ...fields, place_id: place.id }).select('id').single();
                   if (error) return error.message;
+                  // The sip is saved either way; don't leave the form up, or posting again would duplicate it.
+                  await savePhotos(userId, data.id, photos).catch((e: Error) =>
+                    Alert.alert('Sip posted, photos did not upload', `${e.message}\n\nYou can add them with Edit sip.`),
+                  );
                   setPlace(null);
                   setFormKey((k) => k + 1);
                   router.setParams({ placeId: undefined }); // so the same cafe can prefill again next time

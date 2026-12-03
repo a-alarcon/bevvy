@@ -47,7 +47,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
 
 ## Phase C: richer sips and places
 
-9. **Photos** (PDF 32–33, 96). Add up to 4 photos to a sip using Supabase Storage (free 1 GB) and expo-image-picker. They show on the sip, the feed and the cafe page.
+9. ✅ **Photos** (PDF 32–33, 96). Add up to 4 photos to a sip using Supabase Storage (free 1 GB) and expo-image-picker. They show on the sip, the feed and the cafe page.
    *Test:* post with 2 photos and see them on the cafe page.
 10. **Log upgrades** (PDF 33–35). Date picker, flavor tags (the `flavors` column already exists) and price.
     *Test:* log a sip for yesterday with tags.

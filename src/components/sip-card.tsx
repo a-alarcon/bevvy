@@ -1,9 +1,11 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { LikeButton } from '@/components/like-button';
 import { ThemedText } from '@/components/themed-text';
+import { photoUrl } from '@/lib/photos';
 import { useTheme, type Theme } from '@/theme';
 
 export type FeedSip = {
@@ -19,11 +21,12 @@ export type FeedSip = {
   places: { name: string | null; area: string | null } | null;
   likes: { count: number }[];
   comments: { count: number }[];
+  sip_photos: { path: string }[];
 };
 
 /** Columns a FeedSip needs, for .select(). */
 export const FEED_SIP_COLUMNS =
-  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count)';
+  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count), sip_photos(path, created_at)';
 
 /** Embedded counts arrive as [{ count }]. */
 export const countOf = (rows: { count: number }[] | undefined) => rows?.[0]?.count ?? 0;
@@ -38,11 +41,12 @@ export const drinkColor = (t: Theme, type: string) =>
     fruit_tea: t.drink.fruitTea,
   })[type] ?? t.pink;
 
-// shortcut: a drink-colored block stands in for the photo (plan step 9).
+// Sips without photos get a drink-colored card with their notes instead.
 export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const theme = useTheme();
   const who = sip.profiles?.display_name || sip.profiles?.username || 'Someone';
   const where = sip.places?.name ?? 'a cafe';
+  const photo = sip.sip_photos?.[0]?.path;
 
   return (
     <Pressable
@@ -50,7 +54,8 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
       accessibilityRole="button"
       accessibilityLabel={`${sip.drink_name}, ${who} at ${where}, rated ${sip.taste} stars`}
       style={[styles.card, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
-      {sip.notes && (
+      {photo && <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
+      {!photo && sip.notes && (
         <ThemedText style={styles.notes} numberOfLines={3}>
           “{sip.notes}”
         </ThemedText>
@@ -82,7 +87,7 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { height: 240, borderRadius: 24, padding: 10, justifyContent: 'flex-end' },
+  card: { height: 240, borderRadius: 24, padding: 10, justifyContent: 'flex-end', overflow: 'hidden' },
   notes: { color: '#FFFDF7', fontSize: 18, lineHeight: 24, padding: 10, marginBottom: 'auto' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },
 });
