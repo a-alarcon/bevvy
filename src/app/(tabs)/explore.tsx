@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/avatar';
 import { escapeLike } from '@/components/spot-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -11,6 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
+type Person = { id: string; username: string | null; display_name: string | null };
 
 // Same default center as cafe search in src/lib/places.ts.
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.15, longitudeDelta: 0.15 };
@@ -24,6 +26,7 @@ export default function ExploreScreen() {
   const [pins, setPins] = useState<Spot[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Spot[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
 
   const q = query.trim();
 
@@ -42,14 +45,19 @@ export default function ExploreScreen() {
     if (!q) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const { data } = await supabase
-        .from('places')
-        .select('id, name, area, lat, lng')
-        .eq('kind', 'venue')
-        .ilike('name', `%${escapeLike(q)}%`)
-        .order('name')
-        .limit(30);
-      if (!cancelled) setResults(data ?? []);
+      const like = `%${escapeLike(q.replace(/^@/, ''))}%`;
+      // Two simple queries instead of one .or() filter, so commas or brackets in what people type can't break it.
+      const person = (column: string) =>
+        supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(5);
+      const [cafes, byUsername, byName] = await Promise.all([
+        supabase.from('places').select('id, name, area, lat, lng').eq('kind', 'venue').ilike('name', `%${escapeLike(q)}%`).order('name').limit(30),
+        person('username'),
+        person('display_name'),
+      ]);
+      if (cancelled) return;
+      setResults(cafes.data ?? []);
+      const found = new Map([...(byUsername.data ?? []), ...(byName.data ?? [])].map((p) => [p.id, p]));
+      setPeople([...found.values()].slice(0, 5));
     }, 300);
     return () => {
       cancelled = true;
@@ -107,14 +115,40 @@ export default function ExploreScreen() {
           style={[styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }]}
           value={query}
           onChangeText={setQuery}
-          placeholder="Find a cafe"
+          placeholder="Find a cafe or person"
           placeholderTextColor={theme.text + '66'}
           autoCorrect={false}
           autoFocus
-          accessibilityLabel="Find a cafe"
+          accessibilityLabel="Find a cafe or person"
         />
-        {!q && <ThemedText type="small">Search cafes already on Bevvy.</ThemedText>}
-        {q && results.length === 0 && <ThemedText type="small">No cafes match &quot;{q}&quot; yet.</ThemedText>}
+        {!q && <ThemedText type="small">Search cafes and people on Bevvy.</ThemedText>}
+        {q && results.length === 0 && people.length === 0 && (
+          <ThemedText type="small">Nothing matches &quot;{q}&quot; yet.</ThemedText>
+        )}
+        {q && people.length > 0 && (
+          <ThemedText type="small" style={styles.section}>
+            People
+          </ThemedText>
+        )}
+        {q &&
+          people.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
+              accessibilityRole="button"
+              style={[styles.row, styles.person, { backgroundColor: theme.card }]}>
+              <Avatar name={p.display_name || p.username || ''} size={40} />
+              <View style={styles.flex}>
+                <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
+                <ThemedText type="small">@{p.username}</ThemedText>
+              </View>
+            </Pressable>
+          ))}
+        {q && results.length > 0 && (
+          <ThemedText type="small" style={styles.section}>
+            Cafes
+          </ThemedText>
+        )}
         {q &&
           results.map((p) => (
             <Pressable
@@ -139,4 +173,6 @@ const styles = StyleSheet.create({
   segment: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18 },
   input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
   row: { gap: 2, padding: 14, borderRadius: 14 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, marginTop: 6 },
 });

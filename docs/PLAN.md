@@ -29,9 +29,9 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
    *Test:* sign in, get asked for a username, see "taken" on a duplicate, then land in the app. Cafe reviews show your name.
 2. ✅ **Your profile page and edit profile** (PDF 59, 63, 84). Header (name, @username, sip, spot and follower counts) and your sips. Edit your name and username.
    *Test:* edit your username and see it change everywhere.
-3. **Settings basics** (PDF 90–91, 47, 93). Log out with a confirm, Appearance (System/Light/Dark), and edit profile entry.
+3. ✅ **Settings basics** (PDF 90–91, 47, 93). Log out with a confirm, Appearance (System/Light/Dark), and edit profile entry.
    *Test:* switch to Dark and back. Log out and log in again.
-4. **Other people's profiles and follow** (PDF 85–89, 81–83). Open a profile from a review, Follow/Unfollow, and follower and following lists.
+4. ✅ **Other people's profiles and follow** (plus people search in Explore, pulled forward from step 15) (PDF 85–89, 81–83). Open a profile from a review, Follow/Unfollow, and follower and following lists.
    *Test:* with a second email account, follow each other and see the counts change.
 
 ## Phase B: the social loop

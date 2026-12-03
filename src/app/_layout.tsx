@@ -50,6 +50,8 @@ export default function RootLayout() {
           <Stack.Screen name="edit-profile" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="preferences" />
+          <Stack.Screen name="user/[id]" />
+          <Stack.Screen name="follows/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
           <Stack.Screen name="setup-profile" />

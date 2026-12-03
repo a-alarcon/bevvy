@@ -11,6 +11,7 @@ import { fonts, useTheme } from '@/theme';
 type Cafe = { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null; osm_id: string | null };
 type Review = {
   id: string;
+  user_id: string;
   drink_name: string;
   taste: number;
   notes: string | null;
@@ -36,7 +37,7 @@ export default function CafeScreen() {
         // RLS already hides other people's private and non-mutual sips.
         supabase
           .from('sips')
-          .select('id, drink_name, taste, notes, sipped_on, profiles(username, display_name)', { count: 'exact' })
+          .select('id, user_id, drink_name, taste, notes, sipped_on, profiles(username, display_name)', { count: 'exact' })
           .eq('place_id', id)
           .order('created_at', { ascending: false })
           .limit(50),
@@ -116,9 +117,14 @@ export default function CafeScreen() {
             {reviews.length === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
             {reviews.map((s) => (
               <View key={s.id} style={[styles.card, { backgroundColor: theme.card }]}>
-                <ThemedText style={{ fontWeight: '600' }}>
-                  {s.profiles?.display_name || (s.profiles?.username ? `@${s.profiles.username}` : 'Someone')}
-                </ThemedText>
+                <Pressable
+                  onPress={() => router.push({ pathname: '/user/[id]', params: { id: s.user_id } })}
+                  accessibilityRole="link"
+                  hitSlop={6}>
+                  <ThemedText style={{ fontWeight: '600' }}>
+                    {s.profiles?.display_name || (s.profiles?.username ? `@${s.profiles.username}` : 'Someone')}
+                  </ThemedText>
+                </Pressable>
                 <ThemedText type="small">
                   {s.drink_name} · {s.sipped_on}
                 </ThemedText>
