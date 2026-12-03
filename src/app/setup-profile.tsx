@@ -3,14 +3,11 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import { cleanUsername, UsernameField, useUsernameStatus } from '@/components/username-field';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
-
-// Same rule as the profiles.username check in supabase/migrations.
-const USERNAME = /^[a-z0-9_]{3,20}$/;
-const cleanUsername = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
 
 // shortcut: no profile photo yet (needs Storage, plan step 9) and no onboarding progress bar (plan step 22).
 export default function SetupProfileScreen() {
@@ -19,11 +16,10 @@ export default function SetupProfileScreen() {
   const { userId } = useProfile();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
-  const [taken, setTaken] = useState<boolean | null>(null); // null = not checked yet
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const valid = USERNAME.test(username);
+  const { valid, taken } = useUsernameStatus(username, userId);
 
   // Suggest a username from the email address.
   useEffect(() => {
@@ -32,20 +28,6 @@ export default function SetupProfileScreen() {
       setUsername((current) => current || suggestion);
     });
   }, []);
-
-  // Live "Available" check while typing; the database's unique rule is still the real check on save.
-  useEffect(() => {
-    if (!valid || !userId) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      const { data } = await supabase.from('profiles').select('id').eq('username', username).neq('id', userId).maybeSingle();
-      if (!cancelled) setTaken(!!data);
-    }, 400);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [username, valid, userId]);
 
   async function save() {
     if (!userId) return;
@@ -57,8 +39,7 @@ export default function SetupProfileScreen() {
       .eq('id', userId);
     if (error) {
       setBusy(false);
-      if (error.code === '23505') setTaken(true);
-      else setError(error.message);
+      setError(error.code === '23505' ? 'That username was just taken. Try another.' : error.message);
       return;
     }
     await refreshProfile(); // the root layout then swaps this screen for the tabs
@@ -66,15 +47,6 @@ export default function SetupProfileScreen() {
 
   const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
   const canSave = valid && taken === false && !busy;
-  const status = !username
-    ? null
-    : !valid
-      ? { text: '3–20 letters, numbers or _', color: theme.text }
-      : taken === true
-        ? { text: 'Taken', color: theme.error }
-        : taken === false
-          ? { text: '✓ Available', color: theme.drink.matcha }
-          : null;
 
   return (
     <ThemedView style={styles.flex}>
@@ -101,28 +73,7 @@ export default function SetupProfileScreen() {
             textContentType="name"
             accessibilityLabel="Name"
           />
-          <View style={[input, styles.row]}>
-            <ThemedText style={{ opacity: 0.5 }}>@</ThemedText>
-            <TextInput
-              style={[styles.flex, styles.bare, { color: theme.text }]}
-              value={username}
-              onChangeText={(t) => {
-                setUsername(cleanUsername(t));
-                setTaken(null);
-              }}
-              placeholder="username"
-              placeholderTextColor={theme.text + '66'}
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="username"
-              accessibilityLabel="Username"
-            />
-            {status && (
-              <ThemedText type="small" style={{ color: status.color, opacity: 1 }} accessibilityLiveRegion="polite">
-                {status.text}
-              </ThemedText>
-            )}
-          </View>
+          <UsernameField value={username} onChange={setUsername} valid={valid} taken={taken} />
           <ThemedText type="small">You can change these later.</ThemedText>
 
           {error && (
@@ -156,7 +107,5 @@ const styles = StyleSheet.create({
   avatar: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginVertical: 12 },
   initial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '600' },
   input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0 },
-  bare: { fontFamily: fonts.sans, fontSize: 17, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });
