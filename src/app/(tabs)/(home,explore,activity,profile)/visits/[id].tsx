@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { MapPin } from '@/components/map-pin';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { PAGE_SIZE, passportItems, StampGrid } from '@/components/stamp-grid';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
@@ -164,9 +164,17 @@ export default function VisitsScreen() {
             {segment('passport', 'Passport')}
             {tab === 'map' && pinned.length > 0 && (
               // Back to the starting view with every spot in frame.
-              <Pressable onPress={() => fitAll(true)} accessibilityRole="button" accessibilityLabel="Show all my spots" style={styles.pushRight}>
+              <Pressable
+                onPress={() => fitAll(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Show all my spots"
+                style={styles.pushRight}>
                 <Surface style={[styles.chip, styles.iconChip]}>
-                  <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'zoom_out_map' }} size={14} tintColor={theme.text} />
+                  <SymbolView
+                    name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'zoom_out_map' }}
+                    size={14}
+                    tintColor={theme.text}
+                  />
                   <ThemedText type="small" style={{ opacity: 1 }}>
                     All spots
                   </ThemedText>
@@ -204,7 +212,7 @@ export default function VisitsScreen() {
                       <View
                         style={[
                           styles.spotImage,
-                          { backgroundColor: drinkColor(theme, s.latest.drink_type), borderColor: on ? theme.text : 'transparent' },
+                          { ...tileFill(drinkColor(theme, s.latest.drink_type)), borderColor: on ? theme.text : 'transparent' },
                         ]}>
                         {photo && <Image source={{ uri: photoUrl(photo.path) }} style={StyleSheet.absoluteFill} contentFit="cover" />}
                         <View style={[styles.visitsBadge, { backgroundColor: theme.paper }]}>
@@ -254,7 +262,7 @@ export default function VisitsScreen() {
                       onPress={() => router.push({ pathname: '/sip/[id]', params: { id: v.id } })}
                       accessibilityRole="button"
                       style={styles.row}>
-                      <View style={[styles.thumb, { backgroundColor: drinkColor(theme, v.drink_type) }]}>
+                      <View style={[styles.thumb, { ...tileFill(drinkColor(theme, v.drink_type)) }]}>
                         {v.sip_photos[0] && (
                           <Image source={{ uri: photoUrl(v.sip_photos[0].path) }} style={StyleSheet.absoluteFill} contentFit="cover" />
                         )}

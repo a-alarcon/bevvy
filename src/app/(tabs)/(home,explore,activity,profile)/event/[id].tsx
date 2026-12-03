@@ -6,7 +6,7 @@ import { ActionChip } from '@/components/action-chip';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { Pressable } from '@/components/pressable';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -125,7 +125,7 @@ export default function EventScreen() {
     <ThemedView style={styles.flex}>
       <BackHeader title="" />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={[styles.hero, { backgroundColor: tint }]}>
+        <View style={[styles.hero, tileFill(tint)]}>
           <ThemedText style={[styles.kind, { color: theme.onDrink }]}>{KIND_LABEL[event.kind].toUpperCase()}</ThemedText>
           <ThemedText style={[styles.title, { color: theme.onDrink }]}>{event.name}</ThemedText>
           <ThemedText style={[styles.heroText, { color: theme.onDrink }]}>{whenText(event)}</ThemedText>

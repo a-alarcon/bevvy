@@ -6,8 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
 /** 'YYYY-MM-DD' in the phone's own time zone (toISOString would shift it to UTC). */
-export const toDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const toDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromDay = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -18,7 +17,10 @@ export function DateField({ label, value, onChange }: { label: string; value: st
   const theme = useTheme();
   const date = fromDay(value);
   const today = new Date();
-  const pretty = value === toDay(today) ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const pretty =
+    value === toDay(today)
+      ? 'Today'
+      : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
   return (
     <View style={styles.row}>

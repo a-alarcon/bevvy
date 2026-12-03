@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { LikeButton } from '@/components/like-button';
-import { countOf, drinkColor } from '@/components/sip-card';
+import { countOf, drinkColor, tileFill } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { photoUrl } from '@/lib/photos';
 import { authorOf, likesOf, type Review } from '@/lib/reviews';
@@ -27,7 +27,7 @@ export function ReviewCard({ review: r, liked, label, compact }: { review: Revie
   const photo = r.sip_photos[0];
 
   const image = (style: object) => (
-    <View style={[style, { backgroundColor: drinkColor(theme, r.drink_type) }]}>
+    <View style={[style, { ...tileFill(drinkColor(theme, r.drink_type)) }]}>
       {photo && <Image source={{ uri: photoUrl(photo.path) }} style={StyleSheet.absoluteFill} contentFit="cover" />}
     </View>
   );
@@ -54,7 +54,9 @@ export function ReviewCard({ review: r, liked, label, compact }: { review: Revie
               {name}
             </ThemedText>
             <ThemedText type="small" numberOfLines={1}>
-              {compact ? `${r.drink_name} · ${timeAgo(r.created_at)}` : timeAgo(r.created_at) + (r.visibility === 'mutuals' ? ' · Mutuals' : '')}
+              {compact
+                ? `${r.drink_name} · ${timeAgo(r.created_at)}`
+                : timeAgo(r.created_at) + (r.visibility === 'mutuals' ? ' · Mutuals' : '')}
             </ThemedText>
           </View>
         </Pressable>

@@ -7,15 +7,7 @@ import { useTheme } from '@/theme';
 const SIZE = 40;
 
 /** 0.5-5 in half steps. Tap the left half of a star for a half, the right half for a full star. */
-export function StarRating({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-}) {
+export function StarRating({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
   const theme = useTheme();
   const v = value ?? 0;
   const step = (delta: number) => onChange(Math.min(5, Math.max(0.5, v + delta)));

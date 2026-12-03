@@ -1,5 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { tileFill } from '@/components/sip-card';
 import { spotColor } from '@/lib/lists';
 import { useTheme } from '@/theme';
 
@@ -7,7 +8,7 @@ import { useTheme } from '@/theme';
 export function ListMosaic({ placeIds, style, radius = 18 }: { placeIds: string[]; style?: StyleProp<ViewStyle>; radius?: number }) {
   const theme = useTheme();
   const cell = (i: number) => (
-    <View key={i} style={[styles.cell, { backgroundColor: placeIds[i] ? spotColor(theme, placeIds[i]) : theme.text + '14' }]} />
+    <View key={i} style={[styles.cell, placeIds[i] ? tileFill(spotColor(theme, placeIds[i])) : { backgroundColor: theme.text + '14' }]} />
   );
   return (
     <View style={[styles.grid, { borderRadius: radius }, style]}>

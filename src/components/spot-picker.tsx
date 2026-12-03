@@ -35,8 +35,7 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
       const { granted } = await Location.requestForegroundPermissionsAsync();
       if (!granted) return;
       const pos =
-        (await Location.getLastKnownPositionAsync()) ??
-        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
       if (!cancelled) setNear({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     })().catch(() => {});
     return () => {

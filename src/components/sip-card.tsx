@@ -42,6 +42,20 @@ export const drinkColor = (t: Theme, type: string) =>
     fruit_tea: t.drink.fruitTea,
   })[type] ?? t.pink;
 
+/** Mixes a #RRGGBB color toward another by amount (0–1). */
+const mix = (a: string, b: string, amount: number) =>
+  '#' +
+  [1, 3, 5]
+    .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - amount) + parseInt(b.slice(i, i + 2), 16) * amount))
+    .map((n) => n.toString(16).padStart(2, '0'))
+    .join('');
+
+/** Colored tiles in the design are soft gradients: lighter at the top left, deeper at the bottom right. Spread into a style. */
+export const tileFill = (color: string) => ({
+  backgroundColor: color,
+  experimental_backgroundImage: `linear-gradient(135deg, ${mix(color, '#FFFFFF', 0.22)}, ${color} 55%, ${mix(color, '#000000', 0.12)})`,
+});
+
 // Sips without photos get a drink-colored card with their notes instead.
 export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const theme = useTheme();
@@ -54,7 +68,7 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
       onPress={() => router.push({ pathname: '/sip/[id]', params: { id: sip.id } })}
       accessibilityRole="button"
       accessibilityLabel={`${sip.drink_name}, ${who} at ${where}, rated ${sip.taste} stars`}
-      style={[styles.card, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
+      style={[styles.card, { ...tileFill(drinkColor(theme, sip.drink_type)) }]}>
       {photo && <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
       {!photo && sip.notes && (
         <ThemedText style={[styles.notes, { color: theme.onDrink }]} numberOfLines={3}>

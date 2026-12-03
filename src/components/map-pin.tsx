@@ -27,6 +27,17 @@ const styles = StyleSheet.create({
   pin: { alignItems: 'center', padding: 6 },
   head: { borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 8px rgba(58, 22, 18, 0.3)' },
   tip: { width: 10, height: 10, marginTop: -6, transform: [{ rotate: '45deg' }], borderRadius: 2 },
-  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 1.5, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   count: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
 });

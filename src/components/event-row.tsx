@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { counts, KIND_LABEL, whenText, whereText, type BevvyEvent } from '@/lib/events';
 import { useTheme } from '@/theme';
@@ -19,7 +19,7 @@ export function EventRow({ event, note }: { event: BevvyEvent; note?: string }) 
       onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
       accessibilityRole="button"
       style={styles.row}>
-      <View style={[styles.tile, { backgroundColor: tile }]}>
+      <View style={[styles.tile, tileFill(tile)]}>
         <ThemedText style={[styles.month, { color: theme.onDrink }]}>
           {start.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
         </ThemedText>

@@ -8,7 +8,7 @@ import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
 import { LikeButton } from '@/components/like-button';
-import { FEED_SIP_COLUMNS, countOf, drinkColor, type FeedSip } from '@/components/sip-card';
+import { FEED_SIP_COLUMNS, countOf, drinkColor, tileFill, type FeedSip } from '@/components/sip-card';
 import { ORDER_METHODS, VISIBILITY } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -164,7 +164,7 @@ export default function SipScreen() {
           <FollowButton targetId={sip.user_id} following={following} onChange={setFollowing} />
         </View>
 
-        <View style={[styles.hero, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
+        <View style={[styles.hero, { ...tileFill(drinkColor(theme, sip.drink_type)) }]}>
           {sip.sip_photos.length > 0 && (
             <ScrollView
               horizontal

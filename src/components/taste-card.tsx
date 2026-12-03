@@ -60,7 +60,14 @@ export function TasteCard({ taste, title, isMe, onOpen }: { taste: Taste; title:
           </ThemedText>
           <View style={styles.row}>
             <View style={[styles.track, { backgroundColor: theme.text + '18' }]}>
-              <View style={{ width: `${(taste.total / TASTE_UNLOCK) * 100}%`, height: '100%', borderRadius: 4, backgroundColor: theme.drink.matcha }} />
+              <View
+                style={{
+                  width: `${(taste.total / TASTE_UNLOCK) * 100}%`,
+                  height: '100%',
+                  borderRadius: 4,
+                  backgroundColor: theme.drink.matcha,
+                }}
+              />
             </View>
             <ThemedText type="small" style={{ opacity: 1 }}>
               {taste.total} / {TASTE_UNLOCK} sips

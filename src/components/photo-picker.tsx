@@ -32,7 +32,12 @@ export function PhotoPicker({ photos, onChange }: { photos: PhotoDraft[]; onChan
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {photos.map((p, i) => (
           <View key={p.path ?? p.uri}>
-            <Image source={{ uri: p.path ? photoUrl(p.path) : p.uri }} style={styles.thumb} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} />
+            <Image
+              source={{ uri: p.path ? photoUrl(p.path) : p.uri }}
+              style={styles.thumb}
+              contentFit="cover"
+              accessibilityLabel={`Photo ${i + 1}`}
+            />
             <Pressable
               onPress={() => onChange(photos.filter((_, j) => j !== i))}
               accessibilityRole="button"
@@ -63,5 +68,14 @@ const styles = StyleSheet.create({
   row: { gap: 10, paddingTop: 6, paddingRight: 6 },
   thumb: { width: 96, height: 96, borderRadius: 14 },
   add: { borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  remove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  remove: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -32,10 +32,7 @@ export function ChipRow<T extends string>({
               onPress={() => onChange(selected && optional ? null : o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={[
-                styles.chip,
-                { borderColor: theme.text + '33', backgroundColor: selected ? theme.primary : theme.card },
-              ]}>
+              style={[styles.chip, { borderColor: theme.text + '33', backgroundColor: selected ? theme.primary : theme.card }]}>
               <ThemedText type="small" style={{ opacity: 1, color: selected ? theme.onPrimary : theme.text }}>
                 {o.label}
               </ThemedText>

@@ -7,9 +7,7 @@ import { fonts, useTheme } from '@/theme';
 export function Avatar({ name, size }: { name: string; size: number }) {
   const theme = useTheme();
   return (
-    <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.pink }]}
-      accessible={false}>
+    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.pink }]} accessible={false}>
       <ThemedText style={[styles.initial, { color: theme.onPrimary, fontSize: size * 0.42, lineHeight: size * 0.52 }]}>
         {(name.trim() || '?')[0].toUpperCase()}
       </ThemedText>

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { Pressable } from '@/components/pressable';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -168,7 +168,7 @@ export default function OnboardingScreen() {
                 accessibilityState={{ checked: on }}
                 style={[
                   styles.tile,
-                  { backgroundColor: drinkColor(theme, TILE_SWAP[d.value] ?? d.value), borderColor: on ? theme.primary : 'transparent' },
+                  { ...tileFill(drinkColor(theme, TILE_SWAP[d.value] ?? d.value)), borderColor: on ? theme.primary : 'transparent' },
                 ]}>
                 {on && (
                   <View style={[styles.check, { backgroundColor: theme.paper }]}>

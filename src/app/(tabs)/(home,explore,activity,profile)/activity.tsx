@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -160,7 +160,7 @@ export default function ActivityScreen() {
             }
           />
         ) : (
-          i.sip && <View style={[styles.thumb, { backgroundColor: drinkColor(theme, i.sip.drink_type) }]} />
+          i.sip && <View style={[styles.thumb, { ...tileFill(drinkColor(theme, i.sip.drink_type)) }]} />
         )}
       </Pressable>
     );

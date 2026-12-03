@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { SpotTile, type Spot } from '@/components/spot-tile';
 import { TasteCard } from '@/components/taste-card';
 import { ThemedText } from '@/components/themed-text';
@@ -255,7 +255,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
                       accessibilityRole="button"
                       accessibilityLabel={`${s.drink_name}, ${spotOf(s)[0] ?? ''}, ${s.taste} stars`}
                       style={styles.visit}>
-                      <View style={[styles.visitImage, { backgroundColor: drinkColor(theme, s.drink_type) }]}>
+                      <View style={[styles.visitImage, { ...tileFill(drinkColor(theme, s.drink_type)) }]}>
                         {s.sip_photos[0] && (
                           <Image source={{ uri: photoUrl(s.sip_photos[0].path) }} style={StyleSheet.absoluteFill} contentFit="cover" />
                         )}

@@ -34,8 +34,21 @@ export const ORDER_METHODS = [
 
 // Shown as chips; saved as plain text in sips.flavors (max 8, checked by the database).
 export const FLAVORS = [
-  'Creamy', 'Milky', 'Not too sweet', 'Sweet', 'Bitter', 'Earthy', 'Grassy', 'Nutty',
-  'Toasty', 'Fruity', 'Floral', 'Smooth', 'Strong', 'Rich', 'Refreshing',
+  'Creamy',
+  'Milky',
+  'Not too sweet',
+  'Sweet',
+  'Bitter',
+  'Earthy',
+  'Grassy',
+  'Nutty',
+  'Toasty',
+  'Fruity',
+  'Floral',
+  'Smooth',
+  'Strong',
+  'Rich',
+  'Refreshing',
 ] as const;
 const MAX_FLAVORS = 8;
 
@@ -104,19 +117,22 @@ export function SipForm({
     if (!drinkType || taste === null || value === null) return;
     setBusy(true);
     setError(null);
-    const message = await onSubmit({
-      drink_name: drinkName.trim(),
-      drink_type: drinkType,
-      taste,
-      value,
-      ambiance,
-      notes: notes.trim() || null,
-      visibility,
-      order_method: orderMethod,
-      flavors,
-      price: priceValue === null ? null : Math.round(priceValue * 100) / 100,
-      sipped_on: day,
-    }, photos);
+    const message = await onSubmit(
+      {
+        drink_name: drinkName.trim(),
+        drink_type: drinkType,
+        taste,
+        value,
+        ambiance,
+        notes: notes.trim() || null,
+        visibility,
+        order_method: orderMethod,
+        flavors,
+        price: priceValue === null ? null : Math.round(priceValue * 100) / 100,
+        sipped_on: day,
+      },
+      photos,
+    );
     setBusy(false);
     setError(message);
   }

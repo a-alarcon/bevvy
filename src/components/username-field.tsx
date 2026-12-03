@@ -7,7 +7,11 @@ import { fonts, useTheme } from '@/theme';
 
 // Same rule as the profiles.username check in supabase/migrations.
 const USERNAME = /^[a-z0-9_]{3,20}$/;
-export const cleanUsername = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+export const cleanUsername = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 20);
 
 /** taken is null until checked. The database's unique rule is still the real check on save. */
 export function useUsernameStatus(username: string, userId: string | null) {
