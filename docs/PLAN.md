@@ -60,7 +60,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
 16. **Suggest a spot or an edit** (PDF 27–30). Needs a `suggestions` table. You review suggestions in the Supabase dashboard for now.
 17. **Lists** (PDF 74–80). Create a list of cafes, view it as a list or map, and see community lists.
 18. **Drink pages** (PDF 107–109). "Ube Latte served at N cafes", based on drink names.
-19. **Pop-ups, vendors and events** (PDF 28, 37, 40, 75, 105–106, 110–116). Vendor places exist already. This adds an `events` table, the event pages and logging at an event. This is the biggest step and may split in two.
+19. **Pop-ups, vendors and events** (PDF 28, 37, 40, 75, 105–106, 110–116). Vendor places exist already. This adds an `events` table, the event pages and logging at an event. Split in two. 19a ✅: events table, events list, event page with Interested / I'm going, Happening soon and Events search in Explore, Events here on cafe pages. 19b: logging at an event with its sticker, the pop-up vendor page with appearances, and an Events tab in Bookmarks.
 20. **Share cards** (PDF 44–46). Share a stamp, the passport or a monthly recap as an image (react-native-view-shot plus the share sheet).
 21. **Safety and account** (PDF 48–49, 94–95). Block, report, delete account (needs an Edge Function) and report a bug.
 22. **Rest of onboarding** (PDF 1–3, 7–10). Welcome slides, taste picks, location ask, suggested people and "passport ready".

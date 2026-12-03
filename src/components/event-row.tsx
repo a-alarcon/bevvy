@@ -1,0 +1,50 @@
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Pressable } from '@/components/pressable';
+import { drinkColor } from '@/components/sip-card';
+import { ThemedText } from '@/components/themed-text';
+import { counts, KIND_LABEL, whenText, whereText, type BevvyEvent } from '@/lib/events';
+import { useTheme } from '@/theme';
+
+/** One event: a colored date tile, then name, place, time and how many are going (design p.110). */
+export function EventRow({ event, note }: { event: BevvyEvent; note?: string }) {
+  const theme = useTheme();
+  const start = new Date(event.starts_at);
+  const c = counts(event);
+  const tile = event.drink_type ? drinkColor(theme, event.drink_type) : theme.pink;
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+      accessibilityRole="button"
+      style={styles.row}>
+      <View style={[styles.tile, { backgroundColor: tile }]}>
+        <ThemedText style={styles.month}>{start.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}</ThemedText>
+        <ThemedText style={styles.day}>{start.getDate()}</ThemedText>
+      </View>
+      <View style={styles.flex}>
+        <ThemedText type="small" style={{ fontWeight: '700', letterSpacing: 0.5 }}>
+          {KIND_LABEL[event.kind].toUpperCase()}
+        </ThemedText>
+        <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+          {event.name}
+        </ThemedText>
+        <ThemedText type="small" numberOfLines={1}>
+          {whereText(event)}
+        </ThemedText>
+        <ThemedText type="small" numberOfLines={1}>
+          {note ?? `${whenText(event)}${c.going || c.interested ? ` · ${c.going} going · ${c.interested} interested` : ''}`}
+        </ThemedText>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, gap: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  tile: { width: 58, alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  month: { color: '#FFFDF7', fontSize: 12, fontWeight: '700', lineHeight: 14 },
+  day: { color: '#FFFDF7', fontSize: 24, fontWeight: '700', lineHeight: 28 },
+});

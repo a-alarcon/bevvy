@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
+import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
 import { ListMosaic } from '@/components/list-mosaic';
 import { drinkColor } from '@/components/sip-card';
@@ -27,6 +28,7 @@ import {
   type CafeStats,
   type DrinkStat,
 } from '@/lib/explore';
+import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
@@ -34,13 +36,14 @@ import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
 type Person = { id: string; username: string | null; display_name: string | null };
-type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists';
+type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists' | 'events';
 
 // Same default center as cafe search in src/lib/places.ts.
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.15, longitudeDelta: 0.15 };
 const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'cafes', label: 'Cafes' },
+  { value: 'cafes', label: 'Spots' },
+  { value: 'events', label: 'Events' },
   { value: 'drinks', label: 'Drinks' },
   { value: 'people', label: 'People' },
   { value: 'lists', label: 'Lists' },
@@ -70,9 +73,15 @@ export default function ExploreScreen() {
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [recent, setRecent] = useState(recentSearches);
   const [myTypes, setMyTypes] = useState<string[]>([]);
+  const [soon, setSoon] = useState<BevvyEvent[]>([]);
+  const [events, setEvents] = useState<BevvyEvent[]>([]);
   const drinkChips = [...DRINK_TYPES].sort(
     (a, b) => rank(myTypes, a.value) - rank(myTypes, b.value) || rank(DRINK_ORDER, a.value) - rank(DRINK_ORDER, b.value),
   );
+
+  useEffect(() => {
+    loadUpcoming(3).then(({ events }) => setSoon(events));
+  }, []);
 
   useEffect(() => {
     if (userId) loadTaste(userId).then(({ taste }) => setMyTypes(taste.types.map((t) => t.type)));
@@ -117,13 +126,15 @@ export default function ExploreScreen() {
       // Two simple queries instead of one .or() filter, so commas or brackets in what people type can't break it.
       const person = (column: string) =>
         supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
-      const [byName, d, byUsername, byDisplay, ls] = await Promise.all([
-        supabase.from('places').select('id, name, area, lat, lng').eq('kind', 'venue').ilike('name', like).order('name').limit(30),
+      const [byName, d, byUsername, byDisplay, ls, ev] = await Promise.all([
+        supabase.from('places').select('id, name, area, lat, lng').ilike('name', like).order('name').limit(30),
         searchDrinks(like),
         person('username'),
         person('display_name'),
         // Lists you're allowed to see whose name matches (RLS hides private and non-mutual ones).
         supabase.from('lists').select(LIST_COLUMNS).ilike('name', like).order('created_at', { ascending: false }).limit(20),
+        // Newest first, so upcoming events come before old ones.
+        supabase.from('events').select(EVENT_COLUMNS).ilike('name', like).order('starts_at', { ascending: false }).limit(20),
       ]);
       // Cafes where a matching drink was logged, after the ones whose name matches.
       const named = new Set((byName.data ?? []).map((c) => c.id));
@@ -135,6 +146,7 @@ export default function ExploreScreen() {
       const found = new Map([...(byUsername.data ?? []), ...(byDisplay.data ?? [])].map((p) => [p.id, p]));
       setPeople([...found.values()]);
       setLists((ls.data as unknown as List[] | null) ?? []);
+      setEvents((ev.data as unknown as BevvyEvent[] | null) ?? []);
     }, 300);
     return () => {
       cancelled = true;
@@ -282,8 +294,8 @@ export default function ExploreScreen() {
     );
   }
 
-  const count = { cafes: cafes.length, drinks: drinks.length, people: people.length, lists: lists.length };
-  const nothing = q && cafes.length + drinks.length + people.length + lists.length === 0;
+  const count = { cafes: cafes.length, drinks: drinks.length, people: people.length, lists: lists.length, events: events.length };
+  const nothing = q && cafes.length + drinks.length + people.length + lists.length + events.length === 0;
   const section = (key: Exclude<Tab, 'all'>, title: string, rows: ReactNode[]) =>
     (tab === 'all' || tab === key) &&
     rows.length > 0 && (
@@ -329,6 +341,24 @@ export default function ExploreScreen() {
           {TABS.map((t) => chip(t.value, t.label, tab === t.value, () => setTab(t.value)))}
         </ScrollView>
 
+        {!q && soon.length > 0 && (
+          <View style={styles.gap}>
+            <View style={styles.headingRow}>
+              <ThemedText style={styles.heading}>Happening soon</ThemedText>
+              <Pressable onPress={() => router.push('/events')} accessibilityRole="button" hitSlop={8}>
+                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                  See all
+                </ThemedText>
+              </Pressable>
+            </View>
+            <Surface style={styles.card}>
+              {soon.map((e) => (
+                <EventRow key={e.id} event={e} />
+              ))}
+            </Surface>
+          </View>
+        )}
+
         {!q &&
           (recent.length ? (
             <View style={styles.gap}>
@@ -353,7 +383,7 @@ export default function ExploreScreen() {
               ))}
             </View>
           ) : (
-            <ThemedText type="small">Search cafes, drinks and people on Bevvy.</ThemedText>
+            <ThemedText type="small">Search spots, drinks, people and events on Bevvy.</ThemedText>
           ))}
 
         {nothing && (
@@ -384,7 +414,8 @@ export default function ExploreScreen() {
 
         {q &&
           !nothing && [
-            section('cafes', 'Cafes', cafes.map(cafeRow)),
+            section('cafes', 'Spots', cafes.map(cafeRow)),
+            section('events', 'Events', events.map((e) => <EventRow key={e.id} event={e} />)),
             section(
               'drinks',
               'Drinks',

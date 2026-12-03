@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { ActionChip } from '@/components/action-chip';
+import { EventRow } from '@/components/event-row';
 import { ReviewCard } from '@/components/review-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -16,6 +17,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
+import { EVENT_COLUMNS, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -28,7 +30,7 @@ type Cafe = {
   osm_id: string | null;
 };
 
-// shortcut: no hours, phone, events or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
+// shortcut: no hours, phone or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
 export default function CafeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -39,6 +41,7 @@ export default function CafeScreen() {
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [loads, setLoads] = useState(0);
   const [photos, setPhotos] = useState<{ path: string; sip_id: string }[]>([]);
+  const [events, setEvents] = useState<BevvyEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { userId } = useProfile();
   const [favorite, setFavorite] = useState(false);
@@ -90,6 +93,26 @@ export default function CafeScreen() {
       };
     }, [id, userId]),
   );
+
+  // Upcoming events held here, or that this cafe or pop-up takes part in.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: joins } = await supabase.from('event_vendors').select('event_id').eq('place_id', id);
+      const ids = (joins ?? []).map((j) => j.event_id);
+      const { data } = await supabase
+        .from('events')
+        .select(EVENT_COLUMNS)
+        .or(ids.length ? `venue_id.eq.${id},id.in.(${ids.join(',')})` : `venue_id.eq.${id}`)
+        .gte('ends_at', new Date().toISOString())
+        .order('starts_at')
+        .limit(5);
+      if (!cancelled) setEvents((data as unknown as BevvyEvent[] | null) ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const count = reviews.length;
   const rating = summaryOf(reviews).taste;
@@ -247,6 +270,17 @@ export default function CafeScreen() {
                   onPress={() => router.push({ pathname: '/save/[id]', params: { id } })}
                 />
               </ScrollView>
+
+              {events.length > 0 && (
+                <>
+                  <ThemedText style={styles.heading}>Events here</ThemedText>
+                  <View style={[styles.eventsCard, { backgroundColor: theme.card }]}>
+                    {events.map((e) => (
+                      <EventRow key={e.id} event={e} />
+                    ))}
+                  </View>
+                </>
+              )}
 
               {photos.length > 0 && (
                 <>
@@ -451,6 +485,7 @@ const styles = StyleSheet.create({
   },
   caps: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 2 },
+  eventsCard: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   heading: {
     fontFamily: fonts.serif,
     fontSize: 22,
