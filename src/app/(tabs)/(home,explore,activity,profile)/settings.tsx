@@ -99,8 +99,25 @@ export default function SettingsScreen() {
           </ThemedText>
         </View>
 
+        <View style={[styles.card, { backgroundColor: theme.card, paddingVertical: 6 }]}>
+          {[
+            { label: 'Blocked accounts', href: '/blocked' as const },
+            { label: 'Report a bug', href: '/bug-report' as const },
+          ].map((r) => (
+            <Pressable key={r.href} onPress={() => router.push(r.href)} accessibilityRole="button" style={[styles.row, styles.switchRow]}>
+              <ThemedText style={styles.flex}>{r.label}</ThemedText>
+              <ThemedText type="small">›</ThemedText>
+            </Pressable>
+          ))}
+        </View>
+
         <Pressable onPress={logOut} accessibilityRole="button" style={[styles.card, { backgroundColor: theme.card }]}>
           <ThemedText style={{ color: theme.error }}>Log out</ThemedText>
+        </Pressable>
+        <Pressable onPress={() => router.push('/delete-account')} accessibilityRole="button" style={styles.deleteRow}>
+          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
+            Delete account
+          </ThemedText>
         </Pressable>
 
         <ThemedText type="small" style={styles.version}>
@@ -121,5 +138,6 @@ const styles = StyleSheet.create({
   label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, paddingTop: 8 },
   switchRow: { minHeight: 48 },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
+  deleteRow: { alignSelf: 'center', padding: 8 },
   version: { textAlign: 'center', fontSize: 12 },
 });

@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -96,6 +97,16 @@ export default function SipScreen() {
     ]);
   }
 
+  function othersMenu() {
+    if (!sip) return;
+    const name = sip.profiles?.display_name || sip.profiles?.username || 'this person';
+    Alert.alert('Sip', undefined, [
+      { text: 'Report sip', onPress: () => openReport('sip', sip.id, `${sip.drink_name} by ${name}`) },
+      { text: `Block ${name}`, style: 'destructive', onPress: () => confirmBlock(sip.user_id, name, () => router.back()) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
   if (!sip) {
     return (
       <ThemedView style={styles.flex}>
@@ -124,9 +135,9 @@ export default function SipScreen() {
       <BackHeader
         title="Sip"
         right={
-          mine ? (
+          sip ? (
             <Pressable
-              onPress={menu}
+              onPress={mine ? menu : othersMenu}
               accessibilityRole="button"
               accessibilityLabel="Sip options"
               hitSlop={8}

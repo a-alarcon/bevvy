@@ -12,8 +12,14 @@ import { savedAppearance } from '@/lib/appearance';
 import { dark, light } from '@/theme';
 
 // Navigation backgrounds use the Bevvy bg so screen transitions don't flash white or black.
-const navLight = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: light.bg, card: light.card, text: light.text, primary: light.primary } };
-const navDark = { ...DarkTheme, colors: { ...DarkTheme.colors, background: dark.bg, card: dark.card, text: dark.text, primary: dark.primary } };
+const navLight = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: light.bg, card: light.card, text: light.text, primary: light.primary },
+};
+const navDark = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: dark.bg, card: dark.card, text: dark.text, primary: dark.primary },
+};
 
 // Keep the splash up until we know whether a saved session exists, so sign-in doesn't flash.
 SplashScreen.preventAutoHideAsync();
@@ -48,6 +54,9 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="bug-report" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
           <Stack.Screen name="setup-profile" />
