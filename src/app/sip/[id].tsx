@@ -5,7 +5,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
-import { FEED_SIP_COLUMNS, drinkColor, type FeedSip } from '@/components/sip-card';
+import { LikeButton } from '@/components/like-button';
+import { FEED_SIP_COLUMNS, countOf, drinkColor, type FeedSip } from '@/components/sip-card';
 import { ORDER_METHODS, VISIBILITY } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,13 +19,14 @@ type Sip = FeedSip & { value: number; ambiance: number | null; visibility: strin
 const labelOf = (options: readonly { value: string; label: string }[], v: string | null) =>
   options.find((o) => o.value === v)?.label;
 
-// shortcut: no photos, likes, comments, save, share, mute or report yet (plan steps 7, 9, 11, 20, 21).
+// shortcut: no photos, save, share, mute or report yet (plan steps 9, 11, 20, 21).
 export default function SipScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
   const [sip, setSip] = useState<Sip | null>(null);
   const [following, setFollowing] = useState(false);
+  const [liked, setLiked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Reload on focus so changes from Edit sip show up.
@@ -42,8 +44,13 @@ export default function SipScreen() {
         if (error || !data) return setError(error?.message ?? 'This sip was deleted or is private.');
         const s = data as unknown as Sip; // supabase types to-one joins as arrays without generated DB types
         setSip(s);
-        const f = await supabase.from('follows').select('followee_id').eq('follower_id', userId).eq('followee_id', s.user_id).maybeSingle();
-        if (!cancelled) setFollowing(!!f.data);
+        const [f, l] = await Promise.all([
+          supabase.from('follows').select('followee_id').eq('follower_id', userId).eq('followee_id', s.user_id).maybeSingle(),
+          supabase.from('likes').select('sip_id').eq('user_id', userId).eq('sip_id', s.id).maybeSingle(),
+        ]);
+        if (cancelled) return;
+        setFollowing(!!f.data);
+        setLiked(!!l.data);
       })();
       return () => {
         cancelled = true;
@@ -148,6 +155,21 @@ export default function SipScreen() {
         </View>
         {sip.notes && <ThemedText>{sip.notes}</ThemedText>}
         <ThemedText type="small">{meta.join(' · ')}</ThemedText>
+
+        <View style={[styles.actions, { borderColor: theme.text + '1A' }]}>
+          <LikeButton key={`${liked}-${countOf(sip.likes)}`} sipId={sip.id} liked={liked} count={countOf(sip.likes)} />
+          <Pressable
+            onPress={() => router.push({ pathname: '/sip/comments/[id]', params: { id: sip.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Comments, ${countOf(sip.comments)}`}
+            hitSlop={8}
+            style={styles.action}>
+            <ThemedText style={{ fontSize: 16 }}>💬</ThemedText>
+            <ThemedText type="small" style={{ opacity: 1 }}>
+              {countOf(sip.comments)} {countOf(sip.comments) === 1 ? 'comment' : 'comments'}
+            </ThemedText>
+          </Pressable>
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -165,4 +187,6 @@ const styles = StyleSheet.create({
   ratings: { flexDirection: 'row', gap: 10 },
   rating: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16 },
   ratingValue: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 24, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
 });

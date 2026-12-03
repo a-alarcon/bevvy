@@ -37,7 +37,7 @@ export default function CafeScreen() {
         // RLS already hides other people's private and non-mutual sips.
         supabase
           .from('sips')
-          .select('id, user_id, drink_name, taste, notes, sipped_on, profiles(username, display_name)', { count: 'exact' })
+          .select('id, user_id, drink_name, taste, notes, sipped_on, profiles!sips_user_id_fkey(username, display_name)', { count: 'exact' })
           .eq('place_id', id)
           .order('created_at', { ascending: false })
           .limit(50),

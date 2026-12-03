@@ -54,6 +54,7 @@ export default function RootLayout() {
           <Stack.Screen name="follows/[id]" />
           <Stack.Screen name="sip/[id]" />
           <Stack.Screen name="sip/edit/[id]" />
+          <Stack.Screen name="sip/comments/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
           <Stack.Screen name="setup-profile" />

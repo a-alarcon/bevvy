@@ -21,6 +21,7 @@ export default function HomeScreen() {
   const { userId } = useProfile();
   const [tab, setTab] = useState<Tab>('following');
   const [sips, setSips] = useState<FeedSip[] | null>(null);
+  const [liked, setLiked] = useState<Set<string>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +42,11 @@ export default function HomeScreen() {
       query = query.neq('visibility', 'private');
     }
     const { data, error } = await query;
+    const rows = (data as FeedSip[] | null) ?? [];
+    const mine = await supabase.from('likes').select('sip_id').eq('user_id', userId).in('sip_id', rows.map((s) => s.id));
     setError(error?.message ?? null);
-    setSips((data as FeedSip[] | null) ?? []);
+    setLiked(new Set((mine.data ?? []).map((l) => l.sip_id)));
+    setSips(rows);
   }, [tab, userId]);
 
   // Reload when the tab opens or the Following/Feed switch changes.
@@ -126,7 +130,7 @@ export default function HomeScreen() {
             <ThemedText type="small">No sips yet. Be the first: tap Log.</ThemedText>
           ))}
 
-        {sips?.map((s) => <SipCard key={s.id} sip={s} />)}
+        {sips?.map((s) => <SipCard key={s.id} sip={s} liked={liked.has(s.id)} />)}
       </ScrollView>
     </ThemedView>
   );

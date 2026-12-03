@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { LikeButton } from '@/components/like-button';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme, type Theme } from '@/theme';
 
@@ -16,11 +17,16 @@ export type FeedSip = {
   sipped_on: string;
   profiles: { username: string | null; display_name: string | null } | null;
   places: { name: string | null; area: string | null } | null;
+  likes: { count: number }[];
+  comments: { count: number }[];
 };
 
 /** Columns a FeedSip needs, for .select(). */
 export const FEED_SIP_COLUMNS =
-  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles(username, display_name), places(name, area)';
+  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count)';
+
+/** Embedded counts arrive as [{ count }]. */
+export const countOf = (rows: { count: number }[] | undefined) => rows?.[0]?.count ?? 0;
 
 export const drinkColor = (t: Theme, type: string) =>
   ({
@@ -33,7 +39,7 @@ export const drinkColor = (t: Theme, type: string) =>
   })[type] ?? t.pink;
 
 // shortcut: a drink-colored block stands in for the photo (plan step 9).
-export function SipCard({ sip }: { sip: FeedSip }) {
+export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const theme = useTheme();
   const who = sip.profiles?.display_name || sip.profiles?.username || 'Someone';
   const where = sip.places?.name ?? 'a cafe';
@@ -68,6 +74,7 @@ export function SipCard({ sip }: { sip: FeedSip }) {
         <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
           ★ {sip.taste}
         </ThemedText>
+        <LikeButton key={`${liked}-${countOf(sip.likes)}`} sipId={sip.id} liked={liked} count={countOf(sip.likes)} />
       </View>
     </Pressable>
   );
