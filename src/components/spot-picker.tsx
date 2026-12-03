@@ -2,9 +2,10 @@ import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
+import { GoogleAttribution } from '@/components/google-attribution';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
-import { placeRowFor, searchOsm, type OsmPlace } from '@/lib/places';
+import { newSessionToken, placeRowFor, searchGoogle, searchOsm, type GooglePlace, type OsmPlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -16,12 +17,19 @@ type BevvyPlace = { id: string; name: string; area: string | null; osm_id: strin
 // Treat % and _ in what people type as plain characters, not search wildcards.
 export const escapeLike = (s: string) => s.replace(/[%_\\]/g, '\\$&');
 
+// shortcut: Google results are for testing with the free Maps Demo Key, which forbids production use;
+// set EXPO_PUBLIC_GOOGLE_SEARCH to anything but "on" (or remove it) before launch.
+const GOOGLE = process.env.EXPO_PUBLIC_GOOGLE_SEARCH === 'on';
+
 export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
   const theme = useTheme();
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState('');
   const [osm, setOsm] = useState<OsmPlace[]>([]);
   const [bevvy, setBevvy] = useState<BevvyPlace[]>([]);
+  const [google, setGoogle] = useState<GooglePlace[]>([]);
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [sessionToken] = useState(newSessionToken);
   const [area, setArea] = useState<string | null>(null); // null = not adding a spot by hand
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +56,7 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
     let cancelled = false;
     // Wait for a pause in typing: the free OpenStreetMap server asks for light use.
     const timer = setTimeout(async () => {
-      const [o, b] = await Promise.allSettled([
+      const [o, b, g] = await Promise.allSettled([
         q.length >= 3 ? searchOsm(q, near) : Promise.resolve([]),
         supabase
           .from('places')
@@ -58,17 +66,20 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
           .ilike('name', `%${escapeLike(q)}%`)
           .order('name')
           .limit(10),
+        GOOGLE && q.length >= 3 ? searchGoogle(q, sessionToken) : Promise.resolve([]),
       ]);
       if (cancelled) return;
       setOsm(o.status === 'fulfilled' ? o.value : []);
       setBevvy(b.status === 'fulfilled' ? (b.value.data ?? []) : []);
+      setGoogle(g.status === 'fulfilled' ? g.value : []);
+      setGoogleError(g.status === 'rejected' ? `Google search failed: ${g.reason instanceof Error ? g.reason.message : g.reason}` : null);
       setError(o.status === 'rejected' ? 'Map search is unavailable right now. You can still add the spot by hand.' : null);
     }, 400);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q, near]);
+  }, [q, near, sessionToken]);
 
   async function pickOsm(p: OsmPlace) {
     setBusy(true);
@@ -76,6 +87,19 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
     try {
       const id = await placeRowFor({ osm_id: p.osmId }, { name: p.name, area: p.area, lat: p.lat, lng: p.lng });
       onPick({ id, name: p.name, area: p.area, fromGoogle: false });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not pick that spot.');
+      setBusy(false);
+    }
+  }
+
+  // Only the Google place ID is saved; the name and area shown here are never stored (Google's terms).
+  async function pickGoogle(p: GooglePlace) {
+    setBusy(true);
+    setError(null);
+    try {
+      const id = await placeRowFor({ google_place_id: p.placeId });
+      onPick({ id, name: p.name, area: p.area, fromGoogle: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not pick that spot.');
       setBusy(false);
@@ -121,6 +145,26 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
       />
 
       {busy && <ActivityIndicator color={theme.text} />}
+
+      {/* Google first while testing it (see GOOGLE above). */}
+      {GOOGLE && q.length >= 3 && google.length > 0 && (
+        <View style={[styles.group, { backgroundColor: theme.card }]}>
+          {google.map((p) => (
+            <Pressable key={p.placeId} onPress={() => pickGoogle(p)} disabled={busy} accessibilityRole="button" style={styles.row}>
+              <ThemedText>{p.name}</ThemedText>
+              {p.area && <ThemedText type="small">{p.area}</ThemedText>}
+            </Pressable>
+          ))}
+          <View style={styles.googleMark}>
+            <GoogleAttribution />
+          </View>
+        </View>
+      )}
+      {GOOGLE && googleError && q.length >= 3 && (
+        <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
+          {googleError}
+        </ThemedText>
+      )}
 
       {showBevvy.map((p) => (
         <Pressable
@@ -192,6 +236,7 @@ const styles = StyleSheet.create({
   group: { borderRadius: 12, overflow: 'hidden' },
   row: { padding: 14 },
   rounded: { borderRadius: 12 },
+  googleMark: { paddingHorizontal: 14, paddingBottom: 4, alignItems: 'flex-end' },
   attribution: { paddingHorizontal: 14, paddingBottom: 8, textAlign: 'right', fontSize: 12 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

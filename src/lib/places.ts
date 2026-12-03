@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
-// Google search is built but switched off until the Google Cloud billing account works;
-// SpotPicker uses searchOsm instead. Profile still shows names for any Google spots.
+// SpotPicker searches OpenStreetMap (searchOsm). Google results show too only while testing with
+// EXPO_PUBLIC_GOOGLE_SEARCH=on (free Maps Demo Key, no production use). Profile shows names for Google spots.
 
 /** A Google result. Never save name/area to the database: Google's terms only allow storing the place ID. */
 export type GooglePlace = { placeId: string; name: string; area: string | null };
