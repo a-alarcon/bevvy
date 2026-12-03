@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { showConfirm, showSheet } from '@/components/dialogs';
 import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
@@ -74,36 +75,33 @@ export default function SipScreen() {
   const mine = !!sip && sip.user_id === userId;
 
   function remove() {
-    Alert.alert('Delete this sip?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('sips').delete().eq('id', id);
-          if (error) Alert.alert('Could not delete', error.message);
-          else router.back();
-        },
+    showConfirm({
+      title: 'Delete this sip?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete sip',
+      destructive: true,
+      onConfirm: async () => {
+        const { error } = await supabase.from('sips').delete().eq('id', id);
+        if (error) Alert.alert('Could not delete', error.message);
+        else router.back();
       },
-    ]);
+    });
   }
 
   function menu() {
     // Visibility is changed in Edit sip, so the design's separate "Change visibility" item isn't needed yet.
-    Alert.alert('Your sip', undefined, [
-      { text: 'Edit sip', onPress: () => router.push({ pathname: '/sip/edit/[id]', params: { id } }) },
-      { text: 'Delete sip', style: 'destructive', onPress: remove },
-      { text: 'Cancel', style: 'cancel' },
+    showSheet([
+      { label: 'Edit sip', onPress: () => router.push({ pathname: '/sip/edit/[id]', params: { id } }) },
+      { label: 'Delete sip', destructive: true, onPress: remove },
     ]);
   }
 
   function othersMenu() {
     if (!sip) return;
     const name = sip.profiles?.display_name || sip.profiles?.username || 'this person';
-    Alert.alert('Sip', undefined, [
-      { text: 'Report sip', onPress: () => openReport('sip', sip.id, `${sip.drink_name} by ${name}`) },
-      { text: `Block ${name}`, style: 'destructive', onPress: () => confirmBlock(sip.user_id, name, () => router.back()) },
-      { text: 'Cancel', style: 'cancel' },
+    showSheet([
+      { label: `Block ${name}`, destructive: true, onPress: () => confirmBlock(sip.user_id, name, () => router.back()) },
+      { label: 'Report sip', destructive: true, onPress: () => openReport('sip', sip.id, `${sip.drink_name} by ${name}`) },
     ]);
   }
 

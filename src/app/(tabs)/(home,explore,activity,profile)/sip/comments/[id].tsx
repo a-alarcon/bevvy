@@ -9,6 +9,7 @@ import { BackHeader } from '@/components/back-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { showConfirm } from '@/components/dialogs';
 import { supabase } from '@/lib/supabase';
 import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
@@ -72,18 +73,16 @@ export default function CommentsScreen() {
   }
 
   function remove(c: Comment) {
-    Alert.alert('Delete comment?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('comments').delete().eq('id', c.id);
-          if (error) Alert.alert('Could not delete', error.message);
-          else load();
-        },
+    showConfirm({
+      title: 'Delete comment?',
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        const { error } = await supabase.from('comments').delete().eq('id', c.id);
+        if (error) Alert.alert('Could not delete', error.message);
+        else load();
       },
-    ]);
+    });
   }
 
   const nameOf = (c: Comment) => c.profiles?.display_name || c.profiles?.username || 'Someone';

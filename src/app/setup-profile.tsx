@@ -46,7 +46,7 @@ export default function SetupProfileScreen() {
     await refreshProfile(); // the root layout then swaps this screen for the tabs
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
+  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
   const canSave = valid && taken === false && !busy;
 
   return (
@@ -105,8 +105,16 @@ export default function SetupProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flexGrow: 1, gap: 14, padding: 20 },
-  avatar: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginVertical: 12 },
+  avatar: {
+    alignSelf: 'center',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 12,
+  },
   initial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '600' },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

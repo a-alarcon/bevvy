@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,6 +20,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { LIST_COLUMNS, spotColor, spotsOf, type List } from '@/lib/lists';
+import { showConfirm } from '@/components/dialogs';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -172,18 +172,17 @@ export default function EditListScreen() {
 
   function remove() {
     if (!id) return;
-    Alert.alert('Delete this list?', 'The spots stay on Bevvy; only the list goes.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('lists').delete().eq('id', id);
-          if (error) setError(error.message);
-          else router.dismissTo({ pathname: '/lists/[id]', params: { id: userId ?? '' } });
-        },
+    showConfirm({
+      title: 'Delete this list?',
+      message: 'The spots stay on Bevvy; only the list goes.',
+      confirmLabel: 'Delete list',
+      destructive: true,
+      onConfirm: async () => {
+        const { error } = await supabase.from('lists').delete().eq('id', id);
+        if (error) setError(error.message);
+        else router.dismissTo({ pathname: '/lists/[id]', params: { id: userId ?? '' } });
       },
-    ]);
+    });
   }
 
   const input = [styles.input, { color: theme.text, backgroundColor: theme.card }];

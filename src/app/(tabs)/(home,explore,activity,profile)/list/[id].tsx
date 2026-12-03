@@ -7,6 +7,7 @@ import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { ListMosaic } from '@/components/list-mosaic';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -93,19 +94,6 @@ export default function ListScreen() {
     if (!error) setBookmarked((prev) => new Set([...prev, ...missing.map((s) => s.id)]));
   }
 
-  const segment = (value: 'list' | 'map', label: string) => (
-    <Pressable
-      key={value}
-      onPress={() => setView(value)}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: view === value }}
-      style={[styles.segment, view === value && { backgroundColor: theme.paper }]}>
-      <ThemedText type="small" style={{ opacity: 1, fontWeight: view === value ? '600' : '400' }}>
-        {label}
-      </ThemedText>
-    </Pressable>
-  );
-
   const pinned = spots.filter((s) => s.lat != null && s.lng != null);
 
   return (
@@ -156,10 +144,16 @@ export default function ListScreen() {
               )}
             </View>
 
-            <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
-              {segment('list', 'List')}
-              {segment('map', 'Map')}
-            </View>
+            <Segmented
+              hug
+              options={[
+                { value: 'list', label: 'List' },
+                { value: 'map', label: 'Map' },
+              ]}
+              value={view}
+              onChange={(v) => v && setView(v)}
+              style={{ alignSelf: 'center' }}
+            />
 
             {spots.length === 0 && (
               <ThemedText type="small" style={styles.center}>
@@ -249,8 +243,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   button: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', alignSelf: 'center', padding: 4, borderRadius: 22 },
-  segment: { paddingHorizontal: 28, paddingVertical: 8, borderRadius: 18 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   spot: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rank: { fontFamily: fonts.serif, fontSize: 20, width: 22, textAlign: 'center' },

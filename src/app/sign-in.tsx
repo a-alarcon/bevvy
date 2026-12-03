@@ -40,7 +40,7 @@ export default function SignInScreen() {
     if (error) setError(error.message);
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
+  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
   const canSubmit = !busy && (codeSent ? code.length >= MIN_CODE : email.includes('@'));
 
   if (!started) {
@@ -171,7 +171,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'center', gap: 16, padding: 24 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
   back: { alignSelf: 'flex-start' },

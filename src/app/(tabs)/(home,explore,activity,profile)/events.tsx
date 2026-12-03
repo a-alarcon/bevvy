@@ -59,7 +59,12 @@ export default function EventsScreen() {
   );
 
   const drinkFilters = DRINK_TYPES.filter((d) => events?.some((e) => e.drink_type === d.value));
-  const filters = [{ value: 'all', label: 'All' }, { value: 'weekend', label: 'This weekend' }, { value: 'free', label: 'Free' }, ...drinkFilters];
+  const filters = [
+    { value: 'all', label: 'All' },
+    { value: 'weekend', label: 'This weekend' },
+    { value: 'free', label: 'Free' },
+    ...drinkFilters,
+  ];
   const shown = (events ?? []).filter((e) =>
     filter === 'all' ? true : filter === 'weekend' ? thisWeekend(e) : filter === 'free' ? e.free : e.drink_type === filter,
   );

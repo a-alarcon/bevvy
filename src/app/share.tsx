@@ -46,9 +46,20 @@ export default function ShareScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (kind === 'stamp' && id) supabase.from('places').select('name, area').eq('id', id).single().then(({ data }) => setPlace(data));
+    if (kind === 'stamp' && id)
+      supabase
+        .from('places')
+        .select('name, area')
+        .eq('id', id)
+        .single()
+        .then(({ data }) => setPlace(data));
     if (kind === 'sticker' && id)
-      supabase.from('events').select('name, kind, starts_at, ends_at').eq('id', id).single().then(({ data }) => setEv(data));
+      supabase
+        .from('events')
+        .select('name, kind, starts_at, ends_at')
+        .eq('id', id)
+        .single()
+        .then(({ data }) => setEv(data));
     if ((kind === 'passport' || kind === 'recap') && userId) loadVisits(userId).then((v) => setVisits(v.visits));
   }, [kind, id, userId]);
 
@@ -66,9 +77,7 @@ export default function ShareScreen() {
 
   const handle = profile?.username ? `@${profile.username}` : '';
   const ink = { color: theme.text };
-  const caps = (text: string, style?: object) => (
-    <ThemedText style={[styles.caps, { fontFamily: mono }, ink, style]}>{text}</ThemedText>
-  );
+  const caps = (text: string, style?: object) => <ThemedText style={[styles.caps, { fontFamily: mono }, ink, style]}>{text}</ThemedText>;
   const fact = (label: string, value: string | number) => (
     <View key={label} style={[styles.fact, { borderColor: theme.text + '33' }]}>
       {caps(label, styles.left)}
@@ -100,7 +109,9 @@ export default function ShareScreen() {
         <PassportStamp name={ev.name} area={KIND_LABEL[ev.kind]} day={day ?? ''} index={Number(n) || 1} size={170} />
         <ThemedText style={[styles.name, ink]}>Sticker collected!</ThemedText>
         <ThemedText style={[styles.sub, ink]}>{ev.name}</ThemedText>
-        {caps(`Limited · ${shortDay(ev.starts_at.slice(0, 10))}${ev.starts_at.slice(0, 10) !== ev.ends_at.slice(0, 10) ? `–${shortDay(ev.ends_at.slice(0, 10))}` : ''} only`)}
+        {caps(
+          `Limited · ${shortDay(ev.starts_at.slice(0, 10))}${ev.starts_at.slice(0, 10) !== ev.ends_at.slice(0, 10) ? `–${shortDay(ev.ends_at.slice(0, 10))}` : ''} only`,
+        )}
       </>
     );
   } else if (kind === 'passport' && visits) {
@@ -218,7 +229,14 @@ const styles = StyleSheet.create({
   big: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   receipt: { alignSelf: 'stretch' },
   section: { textAlign: 'left', marginTop: 14, marginBottom: 2 },
-  fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  fact: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   factValue: { fontWeight: '700', fontSize: 13 },
   button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },

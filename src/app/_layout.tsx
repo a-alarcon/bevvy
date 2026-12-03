@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Appearance } from 'react-native';
 
+import { DialogHost } from '@/components/dialogs';
 import { OfflineBanner } from '@/components/offline-banner';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
@@ -71,6 +72,7 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
       <OfflineBanner />
+      <DialogHost />
     </ThemeProvider>
   );
 }

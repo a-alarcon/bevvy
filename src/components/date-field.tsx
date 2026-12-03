@@ -2,6 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
+import { FieldLabel } from '@/components/field-label';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
@@ -24,7 +25,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
 
   return (
     <View style={styles.row}>
-      <ThemedText style={{ fontWeight: '600' }}>{label}</ThemedText>
+      <FieldLabel>{label}</FieldLabel>
       {Platform.OS === 'ios' ? (
         <DateTimePicker
           value={date}
@@ -41,7 +42,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
           }
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${pretty}. Tap to change`}
-          style={[styles.button, { backgroundColor: theme.card, borderColor: theme.text + '33' }]}>
+          style={[styles.button, { backgroundColor: theme.card }]}>
           <ThemedText type="small" style={{ opacity: 1 }}>
             {pretty}
           </ThemedText>
@@ -53,5 +54,5 @@ export function DateField({ label, value, onChange }: { label: string; value: st
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  button: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  button: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
 });

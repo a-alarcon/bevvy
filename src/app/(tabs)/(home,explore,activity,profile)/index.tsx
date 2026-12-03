@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { FEED_SIP_COLUMNS, SipCard, type FeedSip } from '@/components/sip-card';
 import { TabHeader } from '@/components/tab-header';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -102,21 +103,6 @@ export default function HomeScreen() {
     setRefreshing(false);
   }
 
-  const segment = (value: Tab, label: string) => (
-    <Pressable
-      onPress={() => {
-        setSips(null);
-        setTab(value);
-      }}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: tab === value }}
-      style={[styles.segment, tab === value && { backgroundColor: theme.paper }]}>
-      <ThemedText type="small" style={{ opacity: 1, fontWeight: tab === value ? '600' : '400' }}>
-        {label}
-      </ThemedText>
-    </Pressable>
-  );
-
   return (
     <ThemedView style={styles.flex}>
       <ScrollView
@@ -137,10 +123,19 @@ export default function HomeScreen() {
           }
         />
 
-        <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
-          {segment('following', 'Following')}
-          {segment('feed', 'Feed')}
-        </View>
+        <Segmented
+          label="Feed"
+          options={[
+            { value: 'following', label: 'Following' },
+            { value: 'feed', label: 'Feed' },
+          ]}
+          value={tab}
+          onChange={(v) => {
+            if (!v || v === tab) return;
+            setSips(null);
+            setTab(v);
+          }}
+        />
 
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
@@ -183,8 +178,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 14, padding: 20, paddingBottom: 120 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', padding: 4, borderRadius: 999 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
   empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 24 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '600' },
   center: { textAlign: 'center' },

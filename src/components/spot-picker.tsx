@@ -99,7 +99,7 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
     }
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
+  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
   const showBevvy = q.length < 2 ? [] : bevvy;
   const onBevvy = new Set(showBevvy.map((p) => p.osm_id));
   const showOsm = q.length < 3 ? [] : osm.filter((p) => !onBevvy.has(p.osmId));
@@ -188,7 +188,7 @@ export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
 
 const styles = StyleSheet.create({
   gap: { gap: 10 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   group: { borderRadius: 12, overflow: 'hidden' },
   row: { padding: 14 },
   rounded: { borderRadius: 12 },

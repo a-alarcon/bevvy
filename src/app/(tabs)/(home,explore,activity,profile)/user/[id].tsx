@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { FollowButton } from '@/components/follow-button';
@@ -8,6 +8,7 @@ import { ProfileView } from '@/components/profile-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile, type Profile } from '@/hooks/use-profile';
+import { showSheet } from '@/components/dialogs';
 import { confirmBlock, openReport, unblock } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
@@ -56,16 +57,15 @@ export default function UserScreen() {
   const name = profile?.display_name || profile?.username || 'this person';
   function menu() {
     if (!profile) return;
-    Alert.alert(name, undefined, [
+    showSheet([
       blocked
-        ? { text: `Unblock ${name}`, onPress: async () => (await unblock(profile.id)) && setBlocked(false) }
+        ? { label: `Unblock ${name}`, onPress: async () => (await unblock(profile.id)) && setBlocked(false) }
         : {
-            text: `Block ${name}`,
-            style: 'destructive',
+            label: `Block ${name}`,
+            destructive: true,
             onPress: () => confirmBlock(profile.id, name, () => (setBlocked(true), setFollowing(false))),
           },
-      { text: 'Report', onPress: () => openReport('user', profile.id, name) },
-      { text: 'Cancel', style: 'cancel' },
+      { label: 'Report', destructive: true, onPress: () => openReport('user', profile.id, name) },
     ]);
   }
 

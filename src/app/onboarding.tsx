@@ -190,7 +190,7 @@ export default function OnboardingScreen() {
                 onPress={() => toggle(goTo, setGoTo, g)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
-                style={[styles.chip, { backgroundColor: on ? theme.primary : theme.card }]}>
+                style={[styles.chip, { backgroundColor: on ? theme.primary : theme.text + '12' }]}>
                 <ThemedText type="small" style={{ opacity: 1, color: on ? theme.onPrimary : theme.text }}>
                   {g}
                 </ThemedText>
@@ -239,7 +239,7 @@ export default function OnboardingScreen() {
         </ThemedText>
         {city !== null && (
           <TextInput
-            style={[styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }]}
+            style={[styles.input, { backgroundColor: theme.paper, color: theme.text }]}
             value={city}
             onChangeText={setCity}
             placeholder="e.g. Makati"
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
   pin: { alignSelf: 'center', width: 110, height: 110, borderRadius: 55, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 8 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginTop: 8 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   cover: {

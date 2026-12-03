@@ -57,7 +57,7 @@ export function UsernameField({
           : null;
 
   return (
-    <View style={[styles.row, { backgroundColor: theme.paper, borderColor: theme.text + '33' }]}>
+    <View style={[styles.row, { backgroundColor: theme.paper }]}>
       <ThemedText style={{ opacity: 0.5 }}>@</ThemedText>
       <TextInput
         style={[styles.input, { color: theme.text }]}
@@ -80,6 +80,6 @@ export function UsernameField({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, paddingHorizontal: 16 },
   input: { flex: 1, fontFamily: fonts.sans, fontSize: 17, paddingVertical: 14 },
 });

@@ -7,6 +7,8 @@ import { DateField, toDay } from '@/components/date-field';
 import { PhotoPicker } from '@/components/photo-picker';
 import { StarRating } from '@/components/star-rating';
 import { TagPicker } from '@/components/tag-picker';
+import { FieldLabel } from '@/components/field-label';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import type { PhotoDraft } from '@/lib/photos';
 import { fonts, useTheme } from '@/theme';
@@ -137,12 +139,12 @@ export function SipForm({
     setError(message);
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
+  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
 
   return (
     <>
       <View style={styles.field}>
-        <ThemedText style={{ fontWeight: '600' }}>Drink</ThemedText>
+        <FieldLabel>Drink</FieldLabel>
         <TextInput
           style={input}
           value={drinkName}
@@ -163,7 +165,7 @@ export function SipForm({
       <TagPicker label="Flavor" options={FLAVORS} value={flavors} onChange={setFlavors} max={MAX_FLAVORS} />
 
       <View style={styles.field}>
-        <ThemedText style={{ fontWeight: '600' }}>Notes</ThemedText>
+        <FieldLabel>Notes</FieldLabel>
         <TextInput
           style={[input, styles.notes]}
           value={notes}
@@ -177,9 +179,7 @@ export function SipForm({
       </View>
 
       <View style={styles.field}>
-        <ThemedText style={{ fontWeight: '600' }}>
-          Price <ThemedText type="small">(optional)</ThemedText>
-        </ThemedText>
+        <FieldLabel>Price · optional</FieldLabel>
         <View style={[input, styles.priceRow]}>
           <ThemedText style={{ opacity: 0.6 }}>₱</ThemedText>
           <TextInput
@@ -201,7 +201,10 @@ export function SipForm({
 
       <DateField label="When" value={day} onChange={setDay} />
 
-      <ChipRow label="Order" options={ORDER_METHODS} value={orderMethod} onChange={setOrderMethod} optional />
+      <View style={styles.field}>
+        <FieldLabel>Order · optional</FieldLabel>
+        <Segmented label="Order" options={ORDER_METHODS} value={orderMethod} onChange={setOrderMethod} optional />
+      </View>
       <ChipRow label="Who can see this" options={VISIBILITY} value={visibility} onChange={(v) => v && setVisibility(v)} />
 
       {error && (
@@ -228,7 +231,7 @@ export function SipForm({
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   notes: { minHeight: 100, textAlignVertical: 'top' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0 },
   priceInput: { flex: 1, fontFamily: fonts.sans, fontSize: 17, paddingVertical: 14 },

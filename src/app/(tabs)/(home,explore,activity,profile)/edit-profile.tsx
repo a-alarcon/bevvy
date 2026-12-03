@@ -12,7 +12,11 @@ import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 // Same rule as the profiles.instagram check in supabase/migrations.
-const cleanInstagram = (s: string) => s.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 30);
+const cleanInstagram = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, '')
+    .slice(0, 30);
 
 // shortcut: no photo (plan step 9) and no 30-day limit on username changes.
 export default function EditProfileScreen() {
@@ -53,7 +57,7 @@ export default function EditProfileScreen() {
     router.back();
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }];
+  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
   const label = (text: string) => (
     <ThemedText type="small" style={styles.label}>
       {text}
@@ -101,7 +105,15 @@ export default function EditProfileScreen() {
           )}
 
           {label('Display name')}
-          <TextInput style={input} value={name} onChangeText={setName} maxLength={50} placeholder="Your name" placeholderTextColor={theme.text + '66'} accessibilityLabel="Display name" />
+          <TextInput
+            style={input}
+            value={name}
+            onChangeText={setName}
+            maxLength={50}
+            placeholder="Your name"
+            placeholderTextColor={theme.text + '66'}
+            accessibilityLabel="Display name"
+          />
 
           {label('Username')}
           <UsernameField value={username} onChange={setUsername} valid={valid} taken={taken} />
@@ -119,7 +131,15 @@ export default function EditProfileScreen() {
           />
 
           {label('Home city')}
-          <TextInput style={input} value={city} onChangeText={setCity} maxLength={60} placeholder="e.g. Makati, Metro Manila" placeholderTextColor={theme.text + '66'} accessibilityLabel="Home city" />
+          <TextInput
+            style={input}
+            value={city}
+            onChangeText={setCity}
+            maxLength={60}
+            placeholder="e.g. Makati, Metro Manila"
+            placeholderTextColor={theme.text + '66'}
+            accessibilityLabel="Home city"
+          />
 
           {label('Instagram')}
           <TextInput
@@ -149,6 +169,6 @@ const styles = StyleSheet.create({
   avatar: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   initial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '600' },
   label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, marginTop: 8 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   bio: { minHeight: 90, textAlignVertical: 'top' },
 });

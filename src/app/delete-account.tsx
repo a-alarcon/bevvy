@@ -41,7 +41,7 @@ export default function DeleteAccountScreen() {
             Type DELETE to confirm.
           </ThemedText>
           <TextInput
-            style={[styles.input, { color: theme.text, borderColor: theme.text + '33' }]}
+            style={[styles.input, { color: theme.text }]}
             value={typed}
             onChangeText={setTyped}
             placeholder="DELETE"
@@ -79,7 +79,15 @@ const styles = StyleSheet.create({
   container: { gap: 14, padding: 24, paddingTop: 40 },
   title: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700', textAlign: 'center' },
   center: { textAlign: 'center' },
-  input: { fontFamily: fonts.sans, fontSize: 20, borderWidth: 1, borderRadius: 12, padding: 14, textAlign: 'center', letterSpacing: 4 },
+  input: {
+    fontFamily: fonts.sans,
+    fontSize: 20,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    textAlign: 'center',
+    letterSpacing: 4,
+  },
   gap: { gap: 6, marginTop: 6 },
   button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   cancel: { alignItems: 'center', padding: 14 },

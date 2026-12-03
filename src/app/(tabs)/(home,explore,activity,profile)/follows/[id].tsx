@@ -6,6 +6,7 @@ import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -29,13 +30,18 @@ export default function FollowsScreen() {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    const count = (column: string) =>
-      supabase.from('follows').select('*', { count: 'exact', head: true }).eq(column, params.id);
+    const count = (column: string) => supabase.from('follows').select('*', { count: 'exact', head: true }).eq(column, params.id);
     // Followers of X = rows where X is the followee; show the follower's profile (and the reverse).
     const list =
       tab === 'followers'
-        ? supabase.from('follows').select('person:profiles!follows_follower_id_fkey(id, username, display_name)').eq('followee_id', params.id)
-        : supabase.from('follows').select('person:profiles!follows_followee_id_fkey(id, username, display_name)').eq('follower_id', params.id);
+        ? supabase
+            .from('follows')
+            .select('person:profiles!follows_follower_id_fkey(id, username, display_name)')
+            .eq('followee_id', params.id)
+        : supabase
+            .from('follows')
+            .select('person:profiles!follows_followee_id_fkey(id, username, display_name)')
+            .eq('follower_id', params.id);
     Promise.all([
       supabase.from('profiles').select('id, username, display_name').eq('id', params.id).single(),
       list.order('created_at', { ascending: false }).limit(200),
@@ -54,26 +60,19 @@ export default function FollowsScreen() {
     };
   }, [params.id, tab, userId]);
 
-  const segment = (value: Tab, label: string) => (
-    <Pressable
-      onPress={() => setTab(value)}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: tab === value }}
-      style={[styles.segment, tab === value && { backgroundColor: theme.paper }]}>
-      <ThemedText type="small" style={{ opacity: 1, fontWeight: tab === value ? '600' : '400' }}>
-        {label}
-      </ThemedText>
-    </Pressable>
-  );
-
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title={owner?.username ? `@${owner.username}` : ''} />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
-          {segment('followers', `${counts.followers} Followers`)}
-          {segment('following', `${counts.following} Following`)}
-        </View>
+        <Segmented
+          options={[
+            { value: 'followers', label: `${counts.followers} Followers` },
+            { value: 'following', label: `${counts.following} Following` },
+          ]}
+          value={tab}
+          onChange={(v) => v && setTab(v)}
+          style={{ marginBottom: 12 }}
+        />
 
         {people?.length === 0 && (
           <ThemedText type="small">{tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</ThemedText>
@@ -111,7 +110,5 @@ export default function FollowsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 4, padding: 20, paddingBottom: 60 },
-  toggle: { flexDirection: 'row', padding: 4, borderRadius: 22, marginBottom: 12 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

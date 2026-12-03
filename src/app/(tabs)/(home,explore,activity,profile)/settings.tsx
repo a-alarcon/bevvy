@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { useAppearanceChoice } from '@/lib/appearance';
+import { showConfirm } from '@/components/dialogs';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -43,11 +44,12 @@ export default function SettingsScreen() {
   }
 
   function logOut() {
-    Alert.alert('Log out?', 'You can log back in any time with your email.', [
-      { text: 'Cancel', style: 'cancel' },
-      // The root layout sends you to sign-in once the session is gone.
-      { text: 'Log out', style: 'destructive', onPress: () => supabase.auth.signOut() },
-    ]);
+    showConfirm({
+      title: 'Log out?',
+      message: 'You can log back in any time with your email.',
+      confirmLabel: 'Log out',
+      onConfirm: () => supabase.auth.signOut(), // the root layout then sends you to sign-in
+    });
   }
 
   return (

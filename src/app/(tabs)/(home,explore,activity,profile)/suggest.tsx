@@ -25,7 +25,11 @@ const REASONS = [
   { value: 'menu', label: 'Menu or prices changed' },
   { value: 'other', label: 'Something else' },
 ] as const;
-const cleanInstagram = (s: string) => s.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 30);
+const cleanInstagram = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, '')
+    .slice(0, 30);
 
 /**
  * Suggest a new spot (design p.27–28), or, with placeId, a fix to one (p.29). Then a thank-you (p.30).
@@ -50,7 +54,13 @@ export default function SuggestScreen() {
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    if (placeId) supabase.from('places').select('name, area').eq('id', placeId).single().then(({ data }) => setPlace(data));
+    if (placeId)
+      supabase
+        .from('places')
+        .select('name, area')
+        .eq('id', placeId)
+        .single()
+        .then(({ data }) => setPlace(data));
   }, [placeId]);
 
   // Pop-ups and online vendors may have no fixed address; then Instagram is how we find them.
@@ -129,7 +139,12 @@ export default function SuggestScreen() {
                     <ThemedText>No fixed location</ThemedText>
                     <ThemedText type="small">Pop-ups and online-only vendors</ThemedText>
                   </View>
-                  <Switch value={noLocation} onValueChange={setNoLocation} trackColor={{ true: theme.drink.matcha }} accessibilityLabel="No fixed location" />
+                  <Switch
+                    value={noLocation}
+                    onValueChange={setNoLocation}
+                    trackColor={{ true: theme.drink.matcha }}
+                    accessibilityLabel="No fixed location"
+                  />
                 </View>
               )}
               {!mobile && (
@@ -184,7 +199,11 @@ export default function SuggestScreen() {
             accessibilityRole="button"
             accessibilityState={{ disabled: !ready, busy }}
             style={[styles.button, { backgroundColor: theme.primary, opacity: ready ? 1 : 0.5 }]}>
-            {busy ? <ActivityIndicator color={theme.onPrimary} /> : <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Send suggestion</ThemedText>}
+            {busy ? (
+              <ActivityIndicator color={theme.onPrimary} />
+            ) : (
+              <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Send suggestion</ThemedText>
+            )}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -197,7 +216,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   container: { gap: 10, padding: 20, paddingTop: 4 },
   label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, marginTop: 8 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   notes: { minHeight: 100, textAlignVertical: 'top' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 12 },

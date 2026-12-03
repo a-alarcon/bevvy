@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
+import { FieldLabel } from '@/components/field-label';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
@@ -22,7 +23,7 @@ export function ChipRow<T extends string>({
 
   return (
     <View style={styles.gap} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      <ThemedText style={{ fontWeight: '600' }}>{label}</ThemedText>
+      <FieldLabel>{label}</FieldLabel>
       <View style={styles.wrap}>
         {options.map((o) => {
           const selected = o.value === value;
@@ -32,7 +33,7 @@ export function ChipRow<T extends string>({
               onPress={() => onChange(selected && optional ? null : o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={[styles.chip, { borderColor: theme.text + '33', backgroundColor: selected ? theme.primary : theme.card }]}>
+              style={[styles.chip, { backgroundColor: selected ? theme.primary : theme.text + '12' }]}>
               <ThemedText type="small" style={{ opacity: 1, color: selected ? theme.onPrimary : theme.text }}>
                 {o.label}
               </ThemedText>
@@ -47,5 +48,5 @@ export function ChipRow<T extends string>({
 const styles = StyleSheet.create({
   gap: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  chip: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
 });

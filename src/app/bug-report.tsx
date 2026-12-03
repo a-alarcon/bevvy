@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, TextInp
 
 import { ChipRow } from '@/components/chip-row';
 import { Pressable } from '@/components/pressable';
+import { FieldLabel } from '@/components/field-label';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/lib/supabase';
@@ -62,9 +63,9 @@ export default function BugReportScreen() {
             <>
               <ThemedText type="small">Tell us what went wrong and we will look into it.</ThemedText>
               <ChipRow label="What kind of problem?" options={KINDS} value={kind} onChange={setKind} />
-              <ThemedText style={{ fontWeight: '600' }}>What happened?</ThemedText>
+              <FieldLabel>What happened?</FieldLabel>
               <TextInput
-                style={[styles.input, styles.area, { color: theme.text, borderColor: theme.text + '33' }]}
+                style={[styles.input, styles.area, { color: theme.text }]}
                 value={details}
                 onChangeText={setDetails}
                 placeholder="The passport stamp didn't show up after I logged…"
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   container: { gap: 14, padding: 20, paddingTop: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
+  input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   area: { minHeight: 130, textAlignVertical: 'top' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16 },
   button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 6 },

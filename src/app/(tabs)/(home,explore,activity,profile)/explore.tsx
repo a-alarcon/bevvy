@@ -16,6 +16,7 @@ import { drinkColor } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
 import { Surface } from '@/components/surface';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
@@ -236,20 +237,16 @@ export default function ExploreScreen() {
   );
 
   const toggle = (
-    <Surface style={styles.toggle}>
-      {(['map', 'search'] as const).map((value) => (
-        <Pressable
-          key={value}
-          onPress={() => setMode(value)}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: mode === value }}
-          style={[styles.segment, mode === value && { backgroundColor: theme.paper }]}>
-          <ThemedText type="small" style={{ opacity: 1, fontWeight: mode === value ? '600' : '400' }}>
-            {value === 'map' ? 'Map' : 'Search'}
-          </ThemedText>
-        </Pressable>
-      ))}
-    </Surface>
+    <Segmented
+      glass
+      hug
+      options={[
+        { value: 'map', label: 'Map' },
+        { value: 'search', label: 'Search' },
+      ]}
+      value={mode}
+      onChange={(v) => v && setMode(v)}
+    />
   );
 
   /** A cafe row: drink-colored square, name, area · distance · matching drink, rating. */
@@ -358,7 +355,7 @@ export default function ExploreScreen() {
             </ThemedText>
             {city !== null && (
               <TextInput
-                style={[styles.cityInput, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }]}
+                style={[styles.cityInput, { backgroundColor: theme.paper, color: theme.text }]}
                 value={city}
                 onChangeText={setCity}
                 onSubmitEditing={goToCity}
@@ -632,8 +629,6 @@ const styles = StyleSheet.create({
   container: { gap: 14, padding: 20, paddingBottom: 140 },
   floating: { position: 'absolute', left: 0, right: 0, gap: 10 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
-  segment: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
   locate: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   fakeInput: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
   inputWrap: { flex: 1, borderRadius: 22 },
@@ -657,5 +652,5 @@ const styles = StyleSheet.create({
   offSheet: { alignItems: 'stretch', gap: 10 },
   offIcon: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   offButton: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  cityInput: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 12 },
+  cityInput: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
 });

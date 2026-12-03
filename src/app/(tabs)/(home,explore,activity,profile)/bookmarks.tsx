@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { EventRow } from '@/components/event-row';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -68,20 +69,14 @@ export default function BookmarksScreen() {
     <ThemedView style={styles.flex}>
       <BackHeader title="Bookmarks" />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
-          {(['spots', 'events'] as const).map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => setTab(t)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t }}
-              style={[styles.segment, tab === t && { backgroundColor: theme.paper }]}>
-              <ThemedText type="small" style={{ opacity: 1, fontWeight: tab === t ? '600' : '400' }}>
-                {t === 'spots' ? 'Want to try' : 'Events'}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented
+          options={[
+            { value: 'spots', label: 'Want to try' },
+            { value: 'events', label: 'Events' },
+          ]}
+          value={tab}
+          onChange={(v) => v && setTab(v)}
+        />
 
         {tab === 'events' && events?.length === 0 && (
           <ThemedText type="small">No events yet. Tap Interested or I&apos;m going on an event to keep it here.</ThemedText>
@@ -94,7 +89,9 @@ export default function BookmarksScreen() {
           </View>
         )}
 
-        {tab === 'spots' && spots?.length === 0 && <ThemedText type="small">Nothing saved yet. Tap Save on a cafe page to add it here.</ThemedText>}
+        {tab === 'spots' && spots?.length === 0 && (
+          <ThemedText type="small">Nothing saved yet. Tap Save on a cafe page to add it here.</ThemedText>
+        )}
         {tab === 'spots' && !!spots?.length && (
           <View style={[styles.card, { backgroundColor: theme.card }]}>
             {spots.map((s, i) => (
@@ -129,8 +126,6 @@ export default function BookmarksScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
-  toggle: { flexDirection: 'row', padding: 4, borderRadius: 999 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   square: { width: 48, height: 48, borderRadius: 12 },
