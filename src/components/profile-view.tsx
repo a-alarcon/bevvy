@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
+import { SpotTile, type Spot } from '@/components/spot-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import type { Profile } from '@/hooks/use-profile';
@@ -42,6 +43,8 @@ export function ProfileView({
   const userId = profile.id;
   const [sips, setSips] = useState<SipRow[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [favorites, setFavorites] = useState<Spot[]>([]);
+  const [favoriteCount, setFavoriteCount] = useState(0);
   const [google, setGoogle] = useState<Map<string, GooglePlace>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export function ProfileView({
       (async () => {
         const count = (column: string) =>
           supabase.from('follows').select('*', { count: 'exact', head: true }).eq(column, userId);
-        const [list, tastes, following, followers] = await Promise.all([
+        const [list, tastes, following, followers, favs] = await Promise.all([
           supabase
             .from('sips')
             .select('id, drink_name, taste, sipped_on, place_id, places(name, area, google_place_id)')
@@ -63,11 +66,20 @@ export function ProfileView({
           supabase.from('sips').select('taste').eq('user_id', userId),
           count('follower_id'),
           count('followee_id'),
+          // The first 4 hearted are the "top 4" (design p. 42).
+          supabase
+            .from('favorites')
+            .select('place:places(id, name, area)', { count: 'exact' })
+            .eq('user_id', userId)
+            .order('created_at')
+            .limit(4),
         ]);
         if (cancelled) return;
         setError(list.error?.message ?? tastes.error?.message ?? null);
         const rows = (list.data as SipRow[] | null) ?? [];
         setSips(rows);
+        setFavorites(((favs.data ?? []) as unknown as { place: Spot | null }[]).flatMap((f) => (f.place ? [f.place] : [])));
+        setFavoriteCount(favs.count ?? 0);
         const all = tastes.data ?? [];
         setStats({
           visits: all.length,
@@ -145,6 +157,30 @@ export function ProfileView({
           {stat(stats?.followers ?? '–', 'Followers', () => openFollows('followers'))}
         </View>
 
+        <View style={styles.headingRow}>
+          <ThemedText style={styles.heading}>Favorites</ThemedText>
+          {favoriteCount > 0 && (
+            <Pressable onPress={() => router.push({ pathname: '/favorites/[id]', params: { id: userId } })} accessibilityRole="button" hitSlop={8}>
+              <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                See all {favoriteCount}
+              </ThemedText>
+            </Pressable>
+          )}
+        </View>
+        {favoriteCount === 0 ? (
+          <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
+            <ThemedText type="small" style={styles.center}>
+              {isMe ? 'Heart a cafe on its page and your top 4 show up here.' : 'No favorites yet.'}
+            </ThemedText>
+          </View>
+        ) : (
+          <View style={styles.favRow}>
+            {favorites.map((f, i) => (
+              <SpotTile key={f.id} spot={f} index={i} style={styles.favTile} />
+            ))}
+          </View>
+        )}
+
         <ThemedText style={styles.heading}>{isMe ? 'Your sips' : 'Sips'}</ThemedText>
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
@@ -182,5 +218,9 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statValue: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
+  headingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  emptyCard: { padding: 18, borderRadius: 18 },
+  favRow: { flexDirection: 'row', gap: 10 },
+  favTile: { width: '22.5%' },
   card: { gap: 2, padding: 14, borderRadius: 14 },
 });

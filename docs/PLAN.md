@@ -51,7 +51,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
    *Test:* post with 2 photos and see them on the cafe page.
 10. ✅ **Log upgrades** (PDF 33–35). Date picker, flavor tags (the `flavors` column already exists) and price.
     *Test:* log a sip for yesterday with tags.
-11. **Favorites** (PDF 42, 60). Heart a cafe on its page and see the list on your profile.
+11. ✅ **Favorites** (PDF 42, 60). Heart a cafe on its page and see the list on your profile.
 12. **Visits and passport** (PDF 10, 39–41, 64–73). Computed from your sips: history, a map of visited spots, stamps per cafe, and the "stamp collected" screen after posting.
     *Test:* log at a new cafe, get a stamp, and see it in the passport.
 13. **Taste profile** (PDF 61–62). Your drink-type mix and averages, computed from your sips.

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
@@ -31,11 +32,14 @@ export default function CafeScreen() {
   const [count, setCount] = useState(0);
   const [photos, setPhotos] = useState<{ path: string; sip_id: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { userId } = useProfile();
+  const [favorite, setFavorite] = useState(false);
+  const [favBusy, setFavBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [c, r, p] = await Promise.all([
+      const [c, r, p, f] = await Promise.all([
         supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
         // RLS already hides other people's private and non-mutual sips.
         supabase
@@ -51,6 +55,7 @@ export default function CafeScreen() {
           .eq('sip.place_id', id)
           .order('created_at', { ascending: false })
           .limit(12),
+        supabase.from('favorites').select('place_id').eq('place_id', id).eq('user_id', userId ?? '').maybeSingle(),
       ]);
       if (cancelled) return;
       setError(c.error?.message ?? r.error?.message ?? null);
@@ -58,14 +63,28 @@ export default function CafeScreen() {
       setReviews((r.data as Review[] | null) ?? []);
       setCount(r.count ?? 0);
       setPhotos(p.data ?? []);
+      setFavorite(!!f.data);
     })();
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, userId]);
 
   // shortcut: average taste of the latest 50 sips, computed here; move to a database view when cafes get busy.
   const rating = reviews.length ? reviews.reduce((sum, s) => sum + Number(s.taste), 0) / reviews.length : null;
+
+  // Flips at once and flips back if the database says no.
+  async function toggleFavorite() {
+    if (!userId) return;
+    const next = !favorite;
+    setFavBusy(true);
+    setFavorite(next);
+    const { error } = next
+      ? await supabase.from('favorites').insert({ user_id: userId, place_id: id })
+      : await supabase.from('favorites').delete().eq('user_id', userId).eq('place_id', id);
+    if (error && error.code !== '23505') setFavorite(!next);
+    setFavBusy(false);
+  }
 
   function directions() {
     if (!cafe) return;
@@ -115,14 +134,24 @@ export default function CafeScreen() {
               {count} {count === 1 ? 'sip' : 'sips'}
             </ThemedText>
 
-            <Pressable
-              onPress={directions}
-              accessibilityRole="button"
-              style={[styles.chip, { backgroundColor: theme.card }]}>
-              <ThemedText type="small" style={{ opacity: 1 }}>
-                Directions
-              </ThemedText>
-            </Pressable>
+            <View style={styles.chips}>
+              <Pressable onPress={directions} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.card }]}>
+                <ThemedText type="small" style={{ opacity: 1 }}>
+                  Directions
+                </ThemedText>
+              </Pressable>
+              <Pressable
+                onPress={toggleFavorite}
+                disabled={favBusy}
+                accessibilityRole="button"
+                accessibilityState={{ selected: favorite, busy: favBusy }}
+                style={[styles.chip, { backgroundColor: favorite ? theme.pink + '40' : theme.card }]}>
+                <ThemedText type="small" style={{ opacity: 1 }}>
+                  <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>{favorite ? '♥' : '♡'}</ThemedText>{' '}
+                  {favorite ? 'Favorited' : 'Favorite'}
+                </ThemedText>
+              </Pressable>
+            </View>
 
             {photos.length > 0 && (
               <>
@@ -196,7 +225,8 @@ const styles = StyleSheet.create({
   chevron: { fontSize: 28, lineHeight: 30 },
   pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14 },
   caps: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
-  chip: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
+  chips: { flexDirection: 'row', gap: 10 },
+  chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 12 },
   card: { gap: 4, padding: 14, borderRadius: 16 },
   photos: { gap: 10 },
