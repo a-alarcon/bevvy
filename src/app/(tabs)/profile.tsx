@@ -21,7 +21,7 @@ type SipRow = {
 };
 type Stats = { visits: number; avg: number | null; following: number; followers: number };
 
-// shortcut: no taste profile, favorites or settings yet (plan steps 3, 11 and 13).
+// shortcut: no taste profile or favorites yet (plan steps 11 and 13).
 export default function ProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -97,7 +97,15 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 24 }]}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}>
+        <Pressable
+          onPress={() => router.push('/settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          hitSlop={8}
+          style={[styles.gear, { backgroundColor: theme.card }]}>
+          <ThemedText style={styles.gearIcon}>⚙︎</ThemedText>
+        </Pressable>
         <View style={styles.header}>
           <View style={[styles.avatar, { backgroundColor: theme.pink }]}>
             <ThemedText style={[styles.initial, { color: theme.onPrimary }]}>{(name || '?')[0].toUpperCase()}</ThemedText>
@@ -154,9 +162,6 @@ export default function ProfileScreen() {
         ))}
         {anyGoogle && <GoogleAttribution />}
 
-        <Pressable onPress={() => supabase.auth.signOut()} accessibilityRole="button" style={styles.signOut}>
-          <ThemedText type="small">Sign out</ThemedText>
-        </Pressable>
       </ScrollView>
     </ThemedView>
   );
@@ -175,5 +180,6 @@ const styles = StyleSheet.create({
   statValue: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   card: { gap: 2, padding: 14, borderRadius: 14 },
-  signOut: { alignSelf: 'center', padding: 12, marginTop: 12 },
+  gear: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  gearIcon: { fontSize: 20, lineHeight: 24 },
 });

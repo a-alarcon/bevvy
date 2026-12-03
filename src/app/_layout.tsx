@@ -3,10 +3,12 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Appearance } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
+import { savedAppearance } from '@/lib/appearance';
 import { dark, light } from '@/theme';
 
 // Navigation backgrounds use the Bevvy bg so screen transitions don't flash white or black.
@@ -15,6 +17,8 @@ const navDark = { ...DarkTheme, colors: { ...DarkTheme.colors, background: dark.
 
 // Keep the splash up until we know whether a saved session exists, so sign-in doesn't flash.
 SplashScreen.preventAutoHideAsync();
+// Apply the Light/Dark/System choice from Settings > Preferences before the first screen draws.
+Appearance.setColorScheme(savedAppearance());
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -44,6 +48,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="cafe/[id]" />
           <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="preferences" />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>
           <Stack.Screen name="setup-profile" />

@@ -27,7 +27,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
 
 1. ✅ **Profile setup** (PDF 6). Ask for a name and a unique @username right after the first sign-in, before the tabs.
    *Test:* sign in, get asked for a username, see "taken" on a duplicate, then land in the app. Cafe reviews show your name.
-2. **Your profile page and edit profile** (PDF 59, 63, 84). Header (name, @username, sip, spot and follower counts) and your sips. Edit your name and username.
+2. ✅ **Your profile page and edit profile** (PDF 59, 63, 84). Header (name, @username, sip, spot and follower counts) and your sips. Edit your name and username.
    *Test:* edit your username and see it change everywhere.
 3. **Settings basics** (PDF 90–91, 47, 93). Log out with a confirm, Appearance (System/Light/Dark), and edit profile entry.
    *Test:* switch to Dark and back. Log out and log in again.
