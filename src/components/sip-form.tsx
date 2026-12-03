@@ -24,9 +24,9 @@ export const DRINK_TYPES = [
   { value: 'tea', label: 'Tea' },
 ] as const;
 export const VISIBILITY = [
-  { value: 'public', label: 'Public' },
-  { value: 'mutuals', label: 'Mutuals' },
-  { value: 'private', label: 'Only me' },
+  { value: 'public', label: 'Public', hint: 'Anyone can see this on Feed' },
+  { value: 'mutuals', label: 'Mutuals', hint: 'Only people you follow back' },
+  { value: 'private', label: 'Only me', hint: 'Only you' },
 ] as const;
 export const ORDER_METHODS = [
   { value: 'dine_in', label: 'Dine-in' },
@@ -53,6 +53,7 @@ export const FLAVORS = [
   'Refreshing',
 ] as const;
 const MAX_FLAVORS = 8;
+const MAX_NOTES = 2000; // shortcut: the design shows 0/500; kept at 2000 so older, longer notes still fit when edited.
 
 type DrinkType = (typeof DRINK_TYPES)[number]['value'];
 type Visibility = (typeof VISIBILITY)[number]['value'];
@@ -140,6 +141,8 @@ export function SipForm({
   }
 
   const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
+  const card = [styles.card, { backgroundColor: theme.paper }];
+  const line = { height: StyleSheet.hairlineWidth, backgroundColor: theme.text + '22' };
 
   return (
     <>
@@ -156,56 +159,114 @@ export function SipForm({
         />
       </View>
 
-      <PhotoPicker photos={photos} onChange={setPhotos} />
-
       <ChipRow label="Type" options={DRINK_TYPES} value={drinkType} onChange={setDrinkType} />
-      <StarRating label="Taste" value={taste} onChange={setTaste} />
-      <StarRating label="Value" value={value} onChange={setValue} />
-      <StarRating label="Ambiance (optional)" value={ambiance} onChange={setAmbiance} />
+
+      <View style={styles.field}>
+        <ThemedText style={styles.heading}>Rating</ThemedText>
+        <View style={card}>
+          <StarRating label="Taste" value={taste} onChange={setTaste} />
+          <View style={line} />
+          <StarRating label="Value for money" value={value} onChange={setValue} />
+          <View style={line} />
+          <StarRating label="Ambiance · optional" value={ambiance} onChange={setAmbiance} />
+        </View>
+      </View>
+
       <TagPicker label="Flavor" options={FLAVORS} value={flavors} onChange={setFlavors} max={MAX_FLAVORS} />
 
       <View style={styles.field}>
-        <FieldLabel>Notes</FieldLabel>
-        <TextInput
-          style={[input, styles.notes]}
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="How was it?"
-          placeholderTextColor={theme.text + '66'}
-          multiline
-          maxLength={2000}
-          accessibilityLabel="Notes"
-        />
-      </View>
-
-      <View style={styles.field}>
-        <FieldLabel>Price · optional</FieldLabel>
-        <View style={[input, styles.priceRow]}>
-          <ThemedText style={{ opacity: 0.6 }}>₱</ThemedText>
+        <ThemedText style={styles.heading}>Review</ThemedText>
+        <View style={[card, styles.review]}>
           <TextInput
-            style={[styles.priceInput, { color: theme.text }]}
-            value={price}
-            onChangeText={(t) => setPrice(t.replace(/[^0-9.,]/g, ''))}
-            placeholder="185"
+            style={[styles.notes, { color: theme.text }]}
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="How was it?"
             placeholderTextColor={theme.text + '66'}
-            keyboardType="decimal-pad"
-            accessibilityLabel="Price in pesos"
+            multiline
+            maxLength={MAX_NOTES}
+            accessibilityLabel="Review"
           />
-        </View>
-        {!priceOk && (
-          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
-            Enter a price like 185 or 185.50.
+          <ThemedText type="small" style={styles.counter}>
+            {notes.length} / {MAX_NOTES}
           </ThemedText>
-        )}
+        </View>
       </View>
 
-      <DateField label="When" value={day} onChange={setDay} />
+      <PhotoPicker photos={photos} onChange={setPhotos} />
 
       <View style={styles.field}>
-        <FieldLabel>Order · optional</FieldLabel>
-        <Segmented label="Order" options={ORDER_METHODS} value={orderMethod} onChange={setOrderMethod} optional />
+        <ThemedText style={styles.heading}>Sip details</ThemedText>
+        <View style={card}>
+          <View style={styles.row}>
+            <DateField label="Date" value={day} onChange={setDay} />
+          </View>
+          <View style={line} />
+          <View style={[styles.row, styles.field]}>
+            <ThemedText>Order method · optional</ThemedText>
+            <Segmented
+              label="Order"
+              options={ORDER_METHODS}
+              value={orderMethod}
+              onChange={setOrderMethod}
+              optional
+              style={{ backgroundColor: theme.text + '0D' }}
+            />
+          </View>
+          <View style={line} />
+          <View style={[styles.row, styles.priceRow]}>
+            <ThemedText style={styles.flex}>Price · optional</ThemedText>
+            <ThemedText style={{ opacity: 0.6 }}>₱</ThemedText>
+            <TextInput
+              style={[styles.priceInput, { color: theme.text }]}
+              value={price}
+              onChangeText={(t) => setPrice(t.replace(/[^0-9.,]/g, ''))}
+              placeholder="185"
+              placeholderTextColor={theme.text + '66'}
+              keyboardType="decimal-pad"
+              accessibilityLabel="Price in pesos"
+            />
+          </View>
+          {!priceOk && (
+            <ThemedText type="small" style={{ color: theme.error, opacity: 1, paddingBottom: 10 }}>
+              Enter a price like 185 or 185.50.
+            </ThemedText>
+          )}
+        </View>
       </View>
-      <ChipRow label="Who can see this" options={VISIBILITY} value={visibility} onChange={(v) => v && setVisibility(v)} />
+
+      <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel="Visibility">
+        <ThemedText style={styles.heading}>Visibility</ThemedText>
+        <View style={card}>
+          {VISIBILITY.map((o, i) => {
+            const on = visibility === o.value;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => setVisibility(o.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                style={[
+                  styles.row,
+                  styles.radioRow,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
+                ]}>
+                <View style={styles.flex}>
+                  <ThemedText style={{ fontWeight: '600' }}>{o.label}</ThemedText>
+                  <ThemedText type="small">{o.hint}</ThemedText>
+                </View>
+                <View
+                  style={[
+                    styles.radio,
+                    on ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.text + '33' },
+                  ]}>
+                  {on && <ThemedText style={{ color: theme.onPrimary, fontSize: 13, lineHeight: 16, fontWeight: '700' }}>✓</ThemedText>}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
       {error && (
         <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
@@ -230,10 +291,18 @@ export function SipForm({
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   field: { gap: 8 },
+  heading: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
-  notes: { minHeight: 100, textAlignVertical: 'top' },
+  card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
+  row: { paddingVertical: 10 },
+  review: { paddingVertical: 12 },
+  notes: { fontFamily: fonts.sans, fontSize: 17, minHeight: 100, textAlignVertical: 'top', padding: 0 },
+  counter: { alignSelf: 'flex-end', opacity: 0.5 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0 },
-  priceInput: { flex: 1, fontFamily: fonts.sans, fontSize: 17, paddingVertical: 14 },
+  priceInput: { minWidth: 70, textAlign: 'right', fontFamily: fonts.sans, fontSize: 17, paddingVertical: 12 },
+  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

@@ -12,7 +12,7 @@ import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
 import { ListMosaic } from '@/components/list-mosaic';
 import { MapPin } from '@/components/map-pin';
-import { drinkColor } from '@/components/sip-card';
+import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
 import { Surface } from '@/components/surface';
@@ -32,7 +32,7 @@ import {
   type DrinkStat,
 } from '@/lib/explore';
 import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
-import { cityRegion, findMe } from '@/lib/location';
+import { cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
@@ -57,7 +57,7 @@ const TABS: { value: Tab; label: string }[] = [
 const DRINK_ORDER = ['coffee', 'matcha', 'hojicha', 'milk_tea', 'tea', 'fruit_tea', 'ube'];
 const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(v) : order.length);
 
-// shortcut: no Browse by city or opening hours (the schema has no hours).
+// shortcut: no opening hours (the schema has no hours).
 // Distances are from the middle of the map, so no location permission is needed.
 export default function ExploreScreen() {
   const theme = useTheme();
@@ -82,6 +82,8 @@ export default function ExploreScreen() {
   const [locationOff, setLocationOff] = useState(false);
   const [city, setCity] = useState<string | null>(null); // null = not typing a city
   const [cityError, setCityError] = useState<string | null>(null);
+  const [here, setHere] = useState<{ latitude: number; longitude: number } | null>(null); // you, if location is already allowed
+  const [allCities, setAllCities] = useState(false);
   const [cityChosen, setCityChosen] = useState(false); // after picking a city, don't ask again this session
   const homeCity = profile?.home_city;
 
@@ -102,6 +104,15 @@ export default function ExploreScreen() {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => sub.remove();
   }, [homeCity]);
+
+  // Orders Browse by city; never asks for permission here.
+  useEffect(() => {
+    Location.getForegroundPermissionsAsync().then(async ({ granted }) => {
+      if (!granted) return;
+      const pos = await Location.getLastKnownPositionAsync().catch(() => null);
+      if (pos) setHere({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+    });
+  }, []);
 
   async function goToCity() {
     const name = city?.trim();
@@ -300,7 +311,7 @@ export default function ExploreScreen() {
         <MapView
           ref={map}
           style={styles.flex}
-          initialRegion={MANILA}
+          initialRegion={region} // opens where you left it, or on a city picked in Search
           showsUserLocation
           onRegionChangeComplete={setRegion}
           // Keeps the map's own compass (the rotate-back button) just under the pills; the map already adds the status bar.
@@ -408,6 +419,22 @@ export default function ExploreScreen() {
     );
   }
 
+  // Browse by city: nearest to you first (or to the map's middle when location is off).
+  // Each spot counts toward its nearest city, if it's within 8 km of one.
+  const from = here ?? center;
+  const cities = [...MANILA_CITIES].sort((a, b) => distanceKm(from, a) - distanceKm(from, b));
+  const spotCount = new Map<string, number>();
+  for (const p of pins) {
+    const where = at(p);
+    if (!where) continue;
+    const near = MANILA_CITIES.reduce((best, c) => (distanceKm(where, c) < distanceKm(where, best) ? c : best));
+    if (distanceKm(where, near) <= 8) spotCount.set(near.name, (spotCount.get(near.name) ?? 0) + 1);
+  }
+  const openCity = (c: (typeof MANILA_CITIES)[number]) => {
+    setRegion({ latitude: c.latitude, longitude: c.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 });
+    setMode('map');
+  };
+
   const count = { cafes: cafes.length, drinks: drinks.length, people: people.length, lists: lists.length, events: events.length };
   const nothing = q && cafes.length + drinks.length + people.length + lists.length + events.length === 0;
   const section = (key: Exclude<Tab, 'all'>, title: string, rows: ReactNode[]) =>
@@ -500,28 +527,64 @@ export default function ExploreScreen() {
             <ThemedText type="small">Search spots, drinks, people and events on Bevvy.</ThemedText>
           ))}
 
+        {!q && tab === 'all' && (
+          <View style={styles.gap}>
+            <View style={styles.headingRow}>
+              <ThemedText style={styles.heading}>Browse by city</ThemedText>
+              <Pressable onPress={() => setAllCities(!allCities)} accessibilityRole="button" hitSlop={8}>
+                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                  {allCities ? 'Show less' : 'See all'}
+                </ThemedText>
+              </Pressable>
+            </View>
+            <View style={styles.cityGrid}>
+              {(allCities ? cities : cities.slice(0, 6)).map((c) => {
+                const n = spotCount.get(c.name) ?? 0;
+                return (
+                  <Pressable
+                    key={c.name}
+                    onPress={() => openCity(c)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${c.name}, ${spotsText(n)}`}
+                    style={[
+                      styles.cityTile,
+                      // Color follows the list order, so each city keeps its color however you're sorted.
+                      tileFill(drinkColor(theme, DRINK_ORDER[(MANILA_CITIES.indexOf(c) + 1) % DRINK_ORDER.length])),
+                    ]}>
+                    <ThemedText style={[styles.cityName, { color: theme.onDrink }]} numberOfLines={1}>
+                      {c.name}
+                    </ThemedText>
+                    <ThemedText type="small" style={{ color: theme.onDrink, opacity: 0.9 }}>
+                      {spotsText(n)}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {nothing && (
-          <Surface style={[styles.card, styles.empty]}>
-            <ThemedText style={{ fontWeight: '700' }}>No results for &quot;{q}&quot;</ThemedText>
+          <View style={styles.empty}>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.text + '12' }]}>
+              <ThemedText style={{ fontSize: 26, lineHeight: 30, color: theme.star, opacity: 1 }}>⌕</ThemedText>
+            </View>
+            <ThemedText style={styles.emptyTitle}>No results for “{q}”</ThemedText>
             <ThemedText type="small" style={styles.center}>
               Check the spelling or try a cafe, drink or @username.
             </ThemedText>
-          </Surface>
+          </View>
         )}
         {/* Also under results, since the cafe someone wants may simply not be on Bevvy yet. */}
         {q && (
-          <Surface style={[styles.card, styles.empty]}>
+          <Surface style={styles.suggestCard}>
             <ThemedText style={{ fontWeight: '700' }}>Can&apos;t find a cafe?</ThemedText>
-            <ThemedText type="small" style={styles.center}>
-              Suggest it and we&apos;ll add it to the map.
-            </ThemedText>
+            <ThemedText type="small">Suggest it and we&apos;ll add it to the map.</ThemedText>
             <Pressable
               onPress={() => router.push({ pathname: '/suggest', params: { name: q } })}
               accessibilityRole="button"
               style={[styles.suggestButton, { backgroundColor: theme.primary }]}>
-              <ThemedText type="small" style={{ color: theme.onPrimary, opacity: 1, fontWeight: '600' }}>
-                Suggest a new spot
-              </ThemedText>
+              <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Suggest a new spot</ThemedText>
             </Pressable>
           </Surface>
         )}
@@ -647,8 +710,14 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
   recent: { paddingVertical: 6 },
-  suggestButton: { marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
-  empty: { alignItems: 'center', gap: 6, paddingVertical: 28 },
+  suggestCard: { borderRadius: 20, padding: 14, gap: 4 },
+  suggestButton: { marginTop: 10, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, // card radius 20 is wider than its 14 padding, so the pill stays round
+  empty: { alignItems: 'center', gap: 8, paddingTop: 40, paddingBottom: 12, paddingHorizontal: 12 },
+  emptyIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  emptyTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '700', textAlign: 'center' },
+  cityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cityTile: { width: '48.4%', height: 84, borderRadius: 18, padding: 12, justifyContent: 'flex-end', overflow: 'hidden' },
+  cityName: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 23, fontWeight: '700' },
   offSheet: { alignItems: 'stretch', gap: 10 },
   offIcon: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   offButton: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

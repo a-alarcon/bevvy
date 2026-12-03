@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
 import { MAX_PHOTOS, photoUrl, type PhotoDraft } from '@/lib/photos';
-import { useTheme } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 /** Thumbnails with a remove button, plus an "Add photo" tile while there is room. */
 export function PhotoPicker({ photos, onChange }: { photos: PhotoDraft[]; onChange: (photos: PhotoDraft[]) => void }) {
@@ -26,8 +26,11 @@ export function PhotoPicker({ photos, onChange }: { photos: PhotoDraft[]; onChan
 
   return (
     <View style={styles.field}>
-      <ThemedText style={{ fontWeight: '600' }}>
-        Photos <ThemedText type="small">(up to {MAX_PHOTOS})</ThemedText>
+      <ThemedText style={{ fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' }}>
+        Photos{' '}
+        <ThemedText type="small" style={{ fontFamily: fonts.sans, fontWeight: '400' }}>
+          up to {MAX_PHOTOS} · optional
+        </ThemedText>
       </ThemedText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {photos.map((p, i) => (

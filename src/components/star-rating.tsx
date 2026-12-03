@@ -4,7 +4,7 @@ import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
-const SIZE = 40;
+const SIZE = 34;
 
 /** 0.5-5 in half steps. Tap the left half of a star for a half, the right half for a full star. */
 export function StarRating({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
@@ -13,9 +13,9 @@ export function StarRating({ label, value, onChange }: { label: string; value: n
   const step = (delta: number) => onChange(Math.min(5, Math.max(0.5, v + delta)));
 
   return (
-    <View style={styles.gap}>
+    <View style={styles.line}>
       <View style={styles.header}>
-        <ThemedText style={{ fontWeight: '600' }}>{label}</ThemedText>
+        <ThemedText>{label}</ThemedText>
         {value !== null && (
           <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={8}>
             <ThemedText type="small">Clear</ThemedText>
@@ -49,11 +49,12 @@ export function StarRating({ label, value, onChange }: { label: string; value: n
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: 6 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // Label (and Clear) on the left, stars on the right, like the design's Rating card.
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 6 },
+  header: { flex: 1, alignItems: 'flex-start', gap: 2 },
   row: { flexDirection: 'row' },
   star: { width: SIZE, height: SIZE },
-  glyph: { width: SIZE, fontSize: 34, lineHeight: SIZE, textAlign: 'center' },
+  glyph: { width: SIZE, fontSize: 28, lineHeight: SIZE, textAlign: 'center' },
   fill: { position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden' },
   half: { position: 'absolute', top: 0, bottom: 0, width: SIZE / 2 },
 });

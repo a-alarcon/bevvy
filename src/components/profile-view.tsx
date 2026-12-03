@@ -13,7 +13,7 @@ import { SpotTile, type Spot } from '@/components/spot-tile';
 import { TasteCard } from '@/components/taste-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import type { Profile } from '@/hooks/use-profile';
+import { useProfile, type Profile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
@@ -48,6 +48,8 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
   const [listCount, setListCount] = useState<number | null>(null);
   const [bookmarkCount, setBookmarkCount] = useState<number | null>(null);
   const [google, setGoogle] = useState<Map<string, GooglePlace>>(new Map());
+  const viewer = useProfile().userId;
+  const [mutuals, setMutuals] = useState<{ names: string[]; count: number } | null>(null); // people you follow who follow them
   const [error, setError] = useState<string | null>(null);
 
   // Reload every time the page shows, so new sips and follows show up.
@@ -89,6 +91,23 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
         setBookmarkCount(bookmarks?.count ?? 0);
         const all = (tastes.data as unknown as TasteSip[] | null) ?? [];
         setTaste(tasteFrom(all));
+
+        // "Followed by Jed, Steven and 12 others" on someone else's profile (design p.85).
+        if (!isMe && viewer) {
+          const { data: mine } = await supabase.from('follows').select('followee_id').eq('follower_id', viewer);
+          const ids = (mine ?? []).map((f) => f.followee_id);
+          const { data: m, count } = ids.length
+            ? await supabase
+                .from('follows')
+                .select('person:profiles!follows_follower_id_fkey(username, display_name)', { count: 'exact' })
+                .eq('followee_id', userId)
+                .in('follower_id', ids)
+                .limit(3)
+            : { data: [], count: 0 };
+          if (cancelled) return;
+          const people = (m ?? []) as unknown as { person: { username: string | null; display_name: string | null } | null }[];
+          setMutuals({ names: people.map((p) => p.person?.display_name || p.person?.username || 'Someone'), count: count ?? 0 });
+        }
         setStats({
           visits: all.length,
           avg: all.length ? all.reduce((sum, s) => sum + Number(s.taste), 0) / all.length : null,
@@ -108,7 +127,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
       return () => {
         cancelled = true;
       };
-    }, [userId, isMe]),
+    }, [userId, isMe, viewer]),
   );
 
   const spotOf = (s: SipRow) => {
@@ -135,14 +154,14 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
     </Pressable>
   );
 
-  const menuRow = (icon: SymbolViewProps['name'], label: string, value: string | number, onPress?: () => void) => (
+  const menuRow = (icon: SymbolViewProps['name'], label: string, value: string | number, onPress?: () => void, first = false) => (
     <Pressable
       key={label}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${value}`}
-      style={styles.menuRow}>
+      style={[styles.menuRow, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
       <SymbolView name={icon} size={20} tintColor={theme.text} />
       <ThemedText style={[styles.flex, { fontWeight: '600' }]}>{label}</ThemedText>
       <ThemedText type="small">{value}</ThemedText>
@@ -172,12 +191,30 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
             )
           )}
           {action}
+          {!!mutuals?.count && (
+            <View style={styles.mutuals}>
+              <View style={styles.stack}>
+                {mutuals.names.map((n, i) => (
+                  <View key={`${n}-${i}`} style={[styles.stackItem, { borderColor: theme.bg, marginLeft: i ? -8 : 0 }]}>
+                    <Avatar name={n} size={22} />
+                  </View>
+                ))}
+              </View>
+              <ThemedText type="small" numberOfLines={1}>
+                Followed by {mutuals.names.slice(0, 2).join(', ')}
+                {mutuals.count > 2 ? ` and ${mutuals.count - 2} ${mutuals.count - 2 === 1 ? 'other' : 'others'}` : ''}
+              </ThemedText>
+            </View>
+          )}
         </View>
 
         <View style={[styles.stats, { backgroundColor: theme.card }]}>
           {stat(stats?.visits ?? '–', 'Visits', openVisits)}
+          <View style={[styles.divider, { backgroundColor: theme.text + '1A' }]} />
           {stat(stats?.avg != null ? stats.avg.toFixed(1) : '–', 'Avg rating')}
+          <View style={[styles.divider, { backgroundColor: theme.text + '1A' }]} />
           {stat(stats?.following ?? '–', 'Following', () => openFollows('following'))}
+          <View style={[styles.divider, { backgroundColor: theme.text + '1A' }]} />
           {stat(stats?.followers ?? '–', 'Followers', () => openFollows('followers'))}
         </View>
 
@@ -278,7 +315,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
         )}
 
         <View style={[styles.menu, { backgroundColor: theme.card }]}>
-          {menuRow({ ios: 'mappin', android: 'location_on' }, 'Visits', stats?.visits ?? '–', openVisits)}
+          {menuRow({ ios: 'mappin', android: 'location_on' }, 'Visits', stats?.visits ?? '–', openVisits, true)}
           {menuRow({ ios: 'list.bullet', android: 'list' }, 'Lists', listCount ?? '–', () =>
             router.push({ pathname: '/lists/[id]', params: { id: userId } }),
           )}
@@ -302,6 +339,10 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   stats: { flexDirection: 'row', paddingVertical: 14, borderRadius: 18 },
   stat: { flex: 1, alignItems: 'center' },
+  divider: { width: StyleSheet.hairlineWidth, marginVertical: 4 },
+  mutuals: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  stack: { flexDirection: 'row' },
+  stackItem: { borderWidth: 2, borderRadius: 13 },
   statValue: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   headingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
