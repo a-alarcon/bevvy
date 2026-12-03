@@ -1,5 +1,148 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FEED_SIP_COLUMNS, SipCard, type FeedSip } from '@/components/sip-card';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
+import { supabase } from '@/lib/supabase';
+import { fonts, useTheme } from '@/theme';
+
+type Tab = 'following' | 'feed';
+
+// shortcut: no Featured tab (needs events and suggestions, plan steps 15 and 19), no drink filter chips,
+// and only the latest 30 sips; add paging when feeds get long.
 export default function HomeScreen() {
-  return <PlaceholderScreen title="Bevvy" note="Following, Featured and Feed go here." />;
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { userId } = useProfile();
+  const [tab, setTab] = useState<Tab>('following');
+  const [sips, setSips] = useState<FeedSip[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    let query = supabase.from('sips').select(FEED_SIP_COLUMNS).order('created_at', { ascending: false }).limit(30);
+    if (tab === 'following') {
+      // shortcut: sends the whole followee list in the URL; fine for a few hundred follows, use a database view beyond that.
+      const { data } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);
+      const ids = (data ?? []).map((f) => f.followee_id);
+      if (ids.length === 0) {
+        setSips([]);
+        return;
+      }
+      query = query.in('user_id', ids);
+    } else {
+      // RLS already limits this to public sips, mutuals' sips and your own; keep your private ones out of the Feed.
+      query = query.neq('visibility', 'private');
+    }
+    const { data, error } = await query;
+    setError(error?.message ?? null);
+    setSips((data as FeedSip[] | null) ?? []);
+  }, [tab, userId]);
+
+  // Reload when the tab opens or the Following/Feed switch changes.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  const segment = (value: Tab, label: string) => (
+    <Pressable
+      onPress={() => {
+        setSips(null);
+        setTab(value);
+      }}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: tab === value }}
+      style={[styles.segment, tab === value && { backgroundColor: theme.paper }]}>
+      <ThemedText type="small" style={{ opacity: 1, fontWeight: tab === value ? '600' : '400' }}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+
+  return (
+    <ThemedView style={styles.flex}>
+      <ScrollView
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} />}>
+        <View style={styles.top}>
+          <ThemedText style={[styles.logo, { color: theme.pink }]} accessibilityRole="header">
+            bevvy
+          </ThemedText>
+          <Pressable
+            onPress={() => router.navigate('/explore')}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            hitSlop={8}
+            style={[styles.circle, { backgroundColor: theme.card }]}>
+            <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={22} tintColor={theme.text} />
+          </Pressable>
+        </View>
+
+        <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
+          {segment('following', 'Following')}
+          {segment('feed', 'Feed')}
+        </View>
+
+        {error && (
+          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
+            {error}
+          </ThemedText>
+        )}
+
+        {sips?.length === 0 &&
+          (tab === 'following' ? (
+            <View style={[styles.empty, { backgroundColor: theme.card }]}>
+              <ThemedText style={styles.emptyTitle}>Your feed is quiet</ThemedText>
+              <ThemedText type="small" style={styles.center}>
+                Follow people to see what they are sipping, right here.
+              </ThemedText>
+              <View style={styles.emptyButtons}>
+                <Pressable
+                  onPress={() => router.navigate('/explore')}
+                  accessibilityRole="button"
+                  style={[styles.button, { backgroundColor: theme.primary }]}>
+                  <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Find people</ThemedText>
+                </Pressable>
+                <Pressable onPress={() => setTab('feed')} accessibilityRole="button" style={[styles.button, { backgroundColor: theme.bg }]}>
+                  <ThemedText style={{ fontWeight: '600' }}>Browse Feed</ThemedText>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <ThemedText type="small">No sips yet. Be the first: tap Log.</ThemedText>
+          ))}
+
+        {sips?.map((s) => <SipCard key={s.id} sip={s} />)}
+      </ScrollView>
+    </ThemedView>
+  );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  container: { gap: 14, padding: 20, paddingBottom: 120 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  logo: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700' },
+  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
+  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 18 },
+  empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 24 },
+  emptyTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '600' },
+  center: { textAlign: 'center' },
+  emptyButtons: { flexDirection: 'row', gap: 10, marginTop: 6 },
+  button: { flex: 1, minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+});

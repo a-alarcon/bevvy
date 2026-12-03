@@ -1,0 +1,81 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme, type Theme } from '@/theme';
+
+export type FeedSip = {
+  id: string;
+  user_id: string;
+  place_id: string;
+  drink_name: string;
+  drink_type: string;
+  taste: number;
+  notes: string | null;
+  sipped_on: string;
+  profiles: { username: string | null; display_name: string | null } | null;
+  places: { name: string | null; area: string | null } | null;
+};
+
+/** Columns a FeedSip needs, for .select(). */
+export const FEED_SIP_COLUMNS =
+  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles(username, display_name), places(name, area)';
+
+const drinkColor = (t: Theme, type: string) =>
+  ({
+    matcha: t.drink.matcha,
+    ube: t.drink.ube,
+    hojicha: t.drink.hojicha,
+    coffee: t.drink.coffee,
+    milk_tea: t.drink.milkTea,
+    fruit_tea: t.drink.fruitTea,
+  })[type] ?? t.pink;
+
+// shortcut: a drink-colored block stands in for the photo (plan step 9); tapping opens the cafe until sip detail (step 6).
+export function SipCard({ sip }: { sip: FeedSip }) {
+  const theme = useTheme();
+  const who = sip.profiles?.display_name || sip.profiles?.username || 'Someone';
+  const where = sip.places?.name ?? 'a cafe';
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: sip.place_id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${sip.drink_name}, ${who} at ${where}, rated ${sip.taste} stars`}
+      style={[styles.card, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
+      {sip.notes && (
+        <ThemedText style={styles.notes} numberOfLines={3}>
+          “{sip.notes}”
+        </ThemedText>
+      )}
+      <View style={[styles.label, { backgroundColor: theme.card + 'EE' }]}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
+          accessibilityRole="link"
+          accessibilityLabel={`${who}'s profile`}
+          hitSlop={6}>
+          <Avatar name={who} size={32} />
+        </Pressable>
+        <View style={styles.flex}>
+          <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+            {sip.drink_name}
+          </ThemedText>
+          <ThemedText type="small" numberOfLines={1}>
+            {who} at {where}
+          </ThemedText>
+        </View>
+        <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
+          ★ {sip.taste}
+        </ThemedText>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  card: { height: 240, borderRadius: 24, padding: 10, justifyContent: 'flex-end' },
+  notes: { color: '#FFFDF7', fontSize: 18, lineHeight: 24, padding: 10, marginBottom: 'auto' },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },
+});
