@@ -1,0 +1,116 @@
+import { supabase } from '@/lib/supabase';
+
+// Google search is built but switched off until the Google Cloud billing account works;
+// SpotPicker uses searchOsm instead. Profile still shows names for any Google spots.
+
+/** A Google result. Never save name/area to the database: Google's terms only allow storing the place ID. */
+export type GooglePlace = { placeId: string; name: string; area: string | null };
+
+/** Google bills a run of searches plus the final pick as one session; it asks for a v4 UUID. */
+export const newSessionToken = () =>
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0; // billing id, not a secret, so Math.random is fine
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+
+export async function searchGoogle(input: string, sessionToken: string): Promise<GooglePlace[]> {
+  const { data, error } = await supabase.functions.invoke('places', {
+    body: { action: 'autocomplete', input, sessionToken },
+  });
+  if (error) throw error;
+  return data.suggestions;
+}
+
+/** Live name + area for each Google place ID. Each ID is one billed Google request. */
+export async function googleDetails(placeIds: string[], sessionToken?: string): Promise<GooglePlace[]> {
+  if (placeIds.length === 0) return [];
+  const { data, error } = await supabase.functions.invoke('places', {
+    body: { action: 'details', placeIds, sessionToken },
+  });
+  if (error) throw error;
+  return data.places;
+}
+
+/** An OpenStreetMap result. ODbL allows saving all of it, with "© OpenStreetMap contributors" credit. */
+export type OsmPlace = { osmId: string; name: string; area: string | null; lat: number; lng: number };
+
+type PhotonFeature = {
+  properties: {
+    osm_type: string;
+    osm_id: number;
+    name?: string;
+    locality?: string;
+    district?: string;
+    city?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+    countrycode?: string;
+  };
+  geometry: { coordinates: [number, number] }; // [lng, lat]
+};
+
+const OSM_TAGS = ['amenity:cafe', 'shop:coffee', 'shop:tea'];
+// shortcut: searches center on Metro Manila when location is off; change if Bevvy launches outside the Philippines.
+const METRO_MANILA = { lat: 14.5995, lng: 120.9842 };
+
+// shortcut: public Photon server is free but best-effort (fair use, no guarantee); move to Geoapify or self-hosted Photon when traffic grows.
+export async function searchOsm(q: string, near: { lat: number; lng: number } | null): Promise<OsmPlace[]> {
+  const center = near ?? METRO_MANILA; // ranks cafes near this point first
+  const params = [
+    `q=${encodeURIComponent(q)}`,
+    'limit=20', // fetch extra so Philippine matches below foreign ones survive the trim to 8
+    `lat=${center.lat}`,
+    `lon=${center.lng}`,
+    // Stronger, city-wide pull toward the center: in testing, "matcha" went from 2 to 5 Manila-area hits.
+    'zoom=10',
+    'location_bias_scale=0.1',
+    ...OSM_TAGS.map((t) => `osm_tag=${t}`),
+  ];
+  const res = await fetch(`https://photon.komoot.io/api/?${params.join('&')}`);
+  if (!res.ok) throw new Error(`OpenStreetMap search failed (${res.status})`);
+  const data: { features: PhotonFeature[] } = await res.json();
+  const named = data.features.filter((f) => f.properties.name);
+  // Rough squared distance; fine for ranking within one country.
+  const dist = (f: PhotonFeature) =>
+    (f.geometry.coordinates[1] - center.lat) ** 2 + (f.geometry.coordinates[0] - center.lng) ** 2;
+  // Philippine cafes first, nearest to the center (Metro Manila by default) first; then the rest in Photon's order.
+  return [
+    ...named.filter((f) => f.properties.countrycode === 'PH').sort((a, b) => dist(a) - dist(b)),
+    ...named.filter((f) => f.properties.countrycode !== 'PH'),
+  ]
+    .slice(0, 8)
+    .map(({ properties: p, geometry }) => ({
+      osmId: `${p.osm_type}${p.osm_id}`,
+      name: p.name!,
+      area: [p.locality ?? p.district, p.city ?? p.county ?? p.state].filter(Boolean).join(', ') || p.country || null,
+      lat: geometry.coordinates[1],
+      lng: geometry.coordinates[0],
+    }));
+}
+
+/** Bevvy's own row for a Google or OSM place, created on first use. Google rows store only the ID. */
+export async function placeRowFor(
+  match: { google_place_id: string } | { osm_id: string },
+  fields: { name?: string; area?: string | null; lat?: number; lng?: number } = {},
+): Promise<string> {
+  const [column, value] = Object.entries(match)[0];
+  const find = () => supabase.from('places').select('id').eq(column, value).maybeSingle();
+
+  const found = await find();
+  if (found.data) return found.data.id;
+
+  const { data, error } = await supabase
+    .from('places')
+    .insert({ kind: 'venue', ...match, ...fields })
+    .select('id')
+    .single();
+  if (!error) return data.id;
+
+  // Someone else added it between our check and insert: use theirs.
+  if (error.code === '23505') {
+    const again = await find();
+    if (again.data) return again.data.id;
+  }
+  throw error;
+}

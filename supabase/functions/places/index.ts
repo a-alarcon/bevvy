@@ -1,0 +1,88 @@
+// Bevvy's only path to Google Places, so the API key never ships inside the app.
+// Paste into Supabase Dashboard > Edge Functions > places. Needs the secret GOOGLE_MAPS_API_KEY.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const KEY = Deno.env.get('GOOGLE_MAPS_API_KEY');
+const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
+const BASE = 'https://places.googleapis.com/v1';
+// Google allows at most 5. shortcut: boba/milk-tea shops typed differently won't show; people can add them by hand.
+const CAFE_TYPES = ['cafe', 'coffee_shop', 'tea_house', 'juice_shop', 'dessert_shop'];
+const PLACE_ID = /^[A-Za-z0-9_-]{10,300}$/;
+const TOKEN = /^[A-Za-z0-9-]{1,36}$/;
+const MAX_DETAILS = 50; // each lookup is a billed Google "Pro" request
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+
+type Prediction = {
+  placeId: string;
+  structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } };
+};
+
+Deno.serve(async (req) => {
+  if (!KEY) return json({ error: 'GOOGLE_MAPS_API_KEY is not set' }, 500);
+
+  // Only signed-in Bevvy users may spend Google requests. Checked here because the dashboard's
+  // "Verify JWT" switch doesn't cover projects on the new publishable keys.
+  const token = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '';
+  const { data: auth } = await supabase.auth.getUser(token);
+  if (!auth.user) return json({ error: 'Sign in required' }, 401);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'Expected a JSON body' }, 400);
+  }
+  const sessionToken =
+    typeof body.sessionToken === 'string' && TOKEN.test(body.sessionToken) ? body.sessionToken : undefined;
+
+  if (body.action === 'autocomplete') {
+    const input = typeof body.input === 'string' ? body.input.trim().slice(0, 100) : '';
+    if (input.length < 2) return json({ suggestions: [] });
+
+    const res = await fetch(`${BASE}/places:autocomplete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': KEY,
+        'X-Goog-FieldMask': 'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat',
+      },
+      body: JSON.stringify({ input, sessionToken, includedPrimaryTypes: CAFE_TYPES }),
+    });
+    if (!res.ok) return json({ error: `Google search failed (${res.status}): ${await res.text()}` }, 502);
+
+    const data = await res.json();
+    const suggestions = (data.suggestions ?? [])
+      .map((s: { placePrediction?: Prediction }) => s.placePrediction)
+      .filter(Boolean)
+      .map((p: Prediction) => ({
+        placeId: p.placeId,
+        name: p.structuredFormat?.mainText?.text ?? '',
+        area: p.structuredFormat?.secondaryText?.text ?? null,
+      }));
+    return json({ suggestions });
+  }
+
+  if (body.action === 'details') {
+    const raw = Array.isArray(body.placeIds) ? body.placeIds : [];
+    const ids = [...new Set(raw.filter((id): id is string => typeof id === 'string' && PLACE_ID.test(id)))];
+    if (ids.length > MAX_DETAILS) return json({ error: `At most ${MAX_DETAILS} places per call` }, 400);
+
+    const places = await Promise.all(
+      ids.map(async (id) => {
+        // A sessionToken here closes the search session, so its searches aren't billed one by one.
+        const url = `${BASE}/places/${id}` + (sessionToken ? `?sessionToken=${sessionToken}` : '');
+        const res = await fetch(url, {
+          headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'id,displayName,shortFormattedAddress' },
+        });
+        if (!res.ok) return null;
+        const p = await res.json();
+        return { placeId: p.id, name: p.displayName?.text ?? '', area: p.shortFormattedAddress ?? null };
+      }),
+    );
+    return json({ places: places.filter(Boolean) });
+  }
+
+  return json({ error: 'Unknown action' }, 400);
+});

@@ -1,0 +1,42 @@
+import { Roboto_400Regular } from '@expo-google-fonts/roboto/400Regular';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useSession } from '@/hooks/use-session';
+import { dark, light } from '@/theme';
+
+// Navigation backgrounds use the Bevvy bg so screen transitions don't flash white or black.
+const navLight = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: light.bg, card: light.card, text: light.text, primary: light.primary } };
+const navDark = { ...DarkTheme, colors: { ...DarkTheme.colors, background: dark.bg, card: dark.card, text: dark.text, primary: dark.primary } };
+
+// Keep the splash up until we know whether a saved session exists, so sign-in doesn't flash.
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const colorScheme = useColorScheme();
+  const session = useSession();
+  const [fontsLoaded, fontError] = useFonts({ Roboto_400Regular }); // Roboto is only for the Google Maps credit
+  const loading = session === undefined || (!fontsLoaded && !fontError);
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  if (loading) return null;
+
+  return (
+    <ThemeProvider value={colorScheme === 'dark' ? navDark : navLight}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+      </Stack>
+    </ThemeProvider>
+  );
+}

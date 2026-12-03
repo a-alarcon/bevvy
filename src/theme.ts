@@ -1,0 +1,58 @@
+import { Platform } from 'react-native';
+
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+// Tokens from BEVVY_DESIGN.md. Primary button = espresso in light, cream in dark (same as text).
+export const light = {
+  bg: '#F1E7D6',
+  card: '#FBF6EC',
+  paper: '#FFFDF7',
+  text: '#3A1612',
+  pink: '#D98595',
+  star: '#C98A2E',
+  error: '#B3432F',
+  primary: '#3A1612',
+  onPrimary: '#FBF6EC',
+  drink: {
+    matcha: '#4E6A37',
+    ube: '#8D6B93',
+    hojicha: '#A8632D',
+    coffee: '#5B3A29',
+    milkTea: '#B98E6A',
+    fruitTea: '#D9785F',
+  },
+};
+
+export type Theme = typeof light;
+
+export const dark: Theme = {
+  bg: '#1B100D',
+  card: '#2A1A15',
+  paper: '#33211B',
+  text: '#F3E8D6',
+  pink: '#E8A0AE',
+  star: '#E2A94B',
+  error: '#E5715C',
+  primary: '#F3E8D6',
+  onPrimary: '#2A1A15',
+  drink: {
+    matcha: '#8FAE6B',
+    ube: '#B491BA',
+    hojicha: '#D08A4C',
+    coffee: '#A67658',
+    milkTea: '#CDA583',
+    fruitTea: '#EA8B72',
+  },
+};
+
+// shortcut: system fonts (New York / Georgia / Android serif), swap for a bundled font once one is chosen.
+export const fonts = {
+  serif: Platform.select({ ios: 'ui-serif', web: 'Georgia, serif', default: 'serif' }),
+  sans: Platform.select({ ios: 'system-ui', web: 'system-ui, sans-serif', default: 'sans-serif' }),
+};
+
+// Settings > Appearance will call Appearance.setColorScheme('light' | 'dark' | 'auto'),
+// which useColorScheme() already follows, so no extra state is needed here.
+export function useTheme(): Theme {
+  return useColorScheme() === 'dark' ? dark : light;
+}
