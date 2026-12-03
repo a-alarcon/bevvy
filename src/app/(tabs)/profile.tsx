@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -104,7 +105,7 @@ export default function ProfileScreen() {
           accessibilityLabel="Settings"
           hitSlop={8}
           style={[styles.gear, { backgroundColor: theme.card }]}>
-          <ThemedText style={styles.gearIcon}>⚙︎</ThemedText>
+          <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={theme.text} />
         </Pressable>
         <View style={styles.header}>
           <View style={[styles.avatar, { backgroundColor: theme.pink }]}>
@@ -181,5 +182,4 @@ const styles = StyleSheet.create({
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   card: { gap: 2, padding: 14, borderRadius: 14 },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  gearIcon: { fontSize: 20, lineHeight: 24 },
 });
