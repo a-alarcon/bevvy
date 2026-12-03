@@ -112,233 +112,237 @@ export default function CafeScreen() {
   }
 
   const at = cafe && cafe.lat !== null && cafe.lng !== null ? { latitude: cafe.lat, longitude: cafe.lng } : null;
+  const mapHeight = insets.top + 250;
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: at ? 0 : insets.top + 64 }]}>
-        {/* The spot on a quiet map, edge to edge, fading into the page (design p.96). Touches pass through so the page scrolls. */}
-        {at && (
-          <View
-            pointerEvents="none"
-            style={[styles.map, { height: insets.top + 250 }]}
-            accessible
-            accessibilityLabel={`Map showing ${cafe?.name}`}>
-            <MapView
-              style={StyleSheet.absoluteFill}
-              // Street level (altitude on iOS, zoom on Android), centered a little south so the pin sits above the fade.
-              initialCamera={{ center: { latitude: at.latitude - 0.0006, longitude: at.longitude }, altitude: 1500, zoom: 16, heading: 0, pitch: 0 }}
-              mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-              userInterfaceStyle={scheme === 'dark' ? 'dark' : 'light'}
-              showsPointsOfInterests={false}
-              showsCompass={false}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              rotateEnabled={false}
-              pitchEnabled={false}
-              toolbarEnabled={false}>
-              <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
-                <View style={styles.pin}>
-                  <View style={[styles.pinHead, { backgroundColor: theme.drink.ube, borderColor: theme.paper }]}>
-                    <SymbolView name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }} size={18} tintColor={theme.paper} />
-                  </View>
-                  <View style={[styles.pinTip, { backgroundColor: theme.drink.ube }]} />
+      {/* The spot on a quiet map, pinned behind the page: the page scrolls up over it (design p.96). */}
+      {at && (
+        <View pointerEvents="none" style={[styles.map, { height: mapHeight }]} accessible accessibilityLabel={`Map showing ${cafe?.name}`}>
+          <MapView
+            style={StyleSheet.absoluteFill}
+            // Street level (altitude on iOS, zoom on Android), centered a little south so the pin sits above the fade.
+            initialCamera={{
+              center: { latitude: at.latitude - 0.0006, longitude: at.longitude },
+              altitude: 1500,
+              zoom: 16,
+              heading: 0,
+              pitch: 0,
+            }}
+            mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+            userInterfaceStyle={scheme === 'dark' ? 'dark' : 'light'}
+            showsPointsOfInterests={false}
+            showsCompass={false}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            toolbarEnabled={false}>
+            <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
+              <View style={styles.pin}>
+                <View style={[styles.pinHead, { backgroundColor: theme.drink.ube, borderColor: theme.paper }]}>
+                  <SymbolView name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }} size={18} tintColor={theme.paper} />
                 </View>
-              </Marker>
-            </MapView>
-            {/* Soft fades: top keeps the status bar readable, bottom melts the map into the page. */}
-            <View
-              style={[
-                styles.fade,
-                { top: 0, height: insets.top + 50, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}B3, ${theme.bg}00)` },
-              ]}
-            />
-            <View
-              style={[
-                styles.fade,
-                { bottom: 0, height: 140, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}00, ${theme.bg}D9 60%, ${theme.bg})` },
-              ]}
-            />
-          </View>
-        )}
-
-        {error && (
-          <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
-            {error}
-          </ThemedText>
-        )}
-
-        {cafe && (
-          <>
-            {cafe.area && (
-              <View style={[styles.pill, { backgroundColor: theme.card }]}>
-                <ThemedText type="small" style={styles.caps}>
-                  {cafe.area}
-                </ThemedText>
+                <View style={[styles.pinTip, { backgroundColor: theme.drink.ube }]} />
               </View>
-            )}
-            <ThemedText type="title">{cafe.name}</ThemedText>
-            <ThemedText type="small">
-              {rating !== null && (
-                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
-                  ★ {rating.toFixed(1)} ·{' '}
-                </ThemedText>
-              )}
-              {count} {count === 1 ? 'sip' : 'sips'}
+            </Marker>
+          </MapView>
+        </View>
+      )}
+
+      <ScrollView contentContainerStyle={styles.grow}>
+        {/* See-through top so the map shows, then a fade into the solid page that slides up over it. */}
+        {at && <View style={{ height: mapHeight - 110 }} />}
+        {at && <View style={{ height: 80, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}00, ${theme.bg})` }} />}
+        <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: at ? 0 : insets.top + 64 }]}>
+          {error && (
+            <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
+              {error}
             </ThemedText>
+          )}
 
-            <View style={styles.chips}>
-              <Pressable onPress={directions} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.card }]}>
-                <ThemedText type="small" style={{ opacity: 1 }}>
-                  Directions
-                </ThemedText>
-              </Pressable>
-              <Pressable
-                onPress={toggleFavorite}
-                disabled={favBusy}
-                accessibilityRole="button"
-                accessibilityState={{ selected: favorite, busy: favBusy }}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: favorite ? theme.pink + '40' : theme.card,
-                  },
-                ]}>
-                <ThemedText type="small" style={{ opacity: 1 }}>
-                  <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>
-                    {favorite ? '♥' : '♡'}
-                  </ThemedText>{' '}
-                  {favorite ? 'Favorited' : 'Favorite'}
-                </ThemedText>
-              </Pressable>
-            </View>
-
-            {photos.length > 0 && (
-              <>
-                <ThemedText style={styles.heading}>Photos</ThemedText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
-                  {photos.map((ph) => (
-                    <Pressable
-                      key={ph.path}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/sip/[id]',
-                          params: { id: ph.sip_id },
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel="Open this photo's sip">
-                      <Image source={{ uri: photoUrl(ph.path) }} style={styles.photo} contentFit="cover" transition={150} />
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </>
-            )}
-
-            <View style={styles.headingRow}>
-              <ThemedText style={styles.heading}>Reviews</ThemedText>
-              {count > 0 && (
-                <Pressable
-                  onPress={() =>
-                    router.push({
-                      pathname: '/cafe/reviews/[id]',
-                      params: { id },
-                    })
-                  }
-                  accessibilityRole="button"
-                  hitSlop={8}>
+          {cafe && (
+            <>
+              {cafe.area && (
+                <View style={[styles.pill, { backgroundColor: theme.card }]}>
+                  <ThemedText type="small" style={styles.caps}>
+                    {cafe.area}
+                  </ThemedText>
+                </View>
+              )}
+              <ThemedText type="title">{cafe.name}</ThemedText>
+              <ThemedText type="small">
+                {rating !== null && (
                   <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
-                    See all {count}
+                    ★ {rating.toFixed(1)} ·{' '}
+                  </ThemedText>
+                )}
+                {count} {count === 1 ? 'sip' : 'sips'}
+              </ThemedText>
+
+              <View style={styles.chips}>
+                <Pressable onPress={directions} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.card }]}>
+                  <ThemedText type="small" style={{ opacity: 1 }}>
+                    Directions
                   </ThemedText>
                 </Pressable>
-              )}
-            </View>
-            {count === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
-            {tags.length > 0 && (
-              <View style={styles.tags}>
-                {tags.map((t) => (
-                  <View key={t.name} style={[styles.tag, { backgroundColor: theme.card }]}>
-                    <ThemedText type="small" style={{ opacity: 1 }}>
-                      {t.name} · {t.count}
-                    </ThemedText>
-                  </View>
-                ))}
+                <Pressable
+                  onPress={toggleFavorite}
+                  disabled={favBusy}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: favorite, busy: favBusy }}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: favorite ? theme.pink + '40' : theme.card,
+                    },
+                  ]}>
+                  <ThemedText type="small" style={{ opacity: 1 }}>
+                    <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>
+                      {favorite ? '♥' : '♡'}
+                    </ThemedText>{' '}
+                    {favorite ? 'Favorited' : 'Favorite'}
+                  </ThemedText>
+                </Pressable>
               </View>
-            )}
-            {carousel.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
-                {carousel.map((r, i) => (
-                  <ReviewCard
-                    key={`${r.id}-${loads}`}
-                    review={r}
-                    liked={liked.has(r.id)}
-                    label={i === 0 ? 'Top review' : 'Recent'}
-                    compact
-                  />
-                ))}
-              </ScrollView>
-            )}
 
-            {menu.length > 0 && (
-              <>
-                <View style={styles.headingRow}>
-                  <ThemedText style={styles.heading}>Menu</ThemedText>
+              {photos.length > 0 && (
+                <>
+                  <ThemedText style={styles.heading}>Photos</ThemedText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
+                    {photos.map((ph) => (
+                      <Pressable
+                        key={ph.path}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/sip/[id]',
+                            params: { id: ph.sip_id },
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel="Open this photo's sip">
+                        <Image source={{ uri: photoUrl(ph.path) }} style={styles.photo} contentFit="cover" transition={150} />
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </>
+              )}
+
+              <View style={styles.headingRow}>
+                <ThemedText style={styles.heading}>Reviews</ThemedText>
+                {count > 0 && (
                   <Pressable
                     onPress={() =>
-                      router.navigate({
-                        pathname: '/log',
-                        params: { placeId: id },
+                      router.push({
+                        pathname: '/cafe/reviews/[id]',
+                        params: { id },
                       })
                     }
                     accessibilityRole="button"
-                    accessibilityLabel="Add a drink by logging a sip"
-                    style={[styles.add, { backgroundColor: theme.primary }]}>
-                    <ThemedText
-                      type="small"
-                      style={{
-                        color: theme.onPrimary,
-                        opacity: 1,
-                        fontWeight: '600',
-                      }}>
-                      + Add
+                    hitSlop={8}>
+                    <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                      See all {count}
                     </ThemedText>
                   </Pressable>
-                </View>
-                <View style={[styles.menu, { backgroundColor: theme.card }]}>
-                  {menu.map((m, i) => (
-                    <View
-                      key={m.name}
-                      style={[
-                        styles.menuRow,
-                        i > 0 && {
-                          borderTopWidth: StyleSheet.hairlineWidth,
-                          borderColor: theme.text + '22',
-                        },
-                      ]}
-                      accessible
-                      accessibilityLabel={`${m.name}, rated ${m.rating.toFixed(1)}, ${m.sips} sips`}>
-                      <View style={styles.flex}>
-                        <ThemedText style={{ fontWeight: '600' }}>{m.name}</ThemedText>
-                        <ThemedText type="small">
-                          {m.price != null ? `₱${Math.round(m.price)} · ` : ''}
-                          {m.sips} {m.sips === 1 ? 'sip' : 'sips'}
-                        </ThemedText>
-                      </View>
-                      <ThemedText style={{ fontWeight: '600' }}>★ {m.rating.toFixed(1)}</ThemedText>
+                )}
+              </View>
+              {count === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
+              {tags.length > 0 && (
+                <View style={styles.tags}>
+                  {tags.map((t) => (
+                    <View key={t.name} style={[styles.tag, { backgroundColor: theme.card }]}>
+                      <ThemedText type="small" style={{ opacity: 1 }}>
+                        {t.name} · {t.count}
+                      </ThemedText>
                     </View>
                   ))}
                 </View>
-              </>
-            )}
+              )}
+              {carousel.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+                  {carousel.map((r, i) => (
+                    <ReviewCard
+                      key={`${r.id}-${loads}`}
+                      review={r}
+                      liked={liked.has(r.id)}
+                      label={i === 0 ? 'Top review' : 'Recent'}
+                      compact
+                    />
+                  ))}
+                </ScrollView>
+              )}
 
-            {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
-            {cafe.osm_id && (
-              <ThemedText type="small" style={styles.attribution}>
-                © OpenStreetMap contributors
-              </ThemedText>
-            )}
-          </>
-        )}
+              {menu.length > 0 && (
+                <>
+                  <View style={styles.headingRow}>
+                    <ThemedText style={styles.heading}>Menu</ThemedText>
+                    <Pressable
+                      onPress={() =>
+                        router.navigate({
+                          pathname: '/log',
+                          params: { placeId: id },
+                        })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Add a drink by logging a sip"
+                      style={[styles.add, { backgroundColor: theme.primary }]}>
+                      <ThemedText
+                        type="small"
+                        style={{
+                          color: theme.onPrimary,
+                          opacity: 1,
+                          fontWeight: '600',
+                        }}>
+                        + Add
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                  <View style={[styles.menu, { backgroundColor: theme.card }]}>
+                    {menu.map((m, i) => (
+                      <View
+                        key={m.name}
+                        style={[
+                          styles.menuRow,
+                          i > 0 && {
+                            borderTopWidth: StyleSheet.hairlineWidth,
+                            borderColor: theme.text + '22',
+                          },
+                        ]}
+                        accessible
+                        accessibilityLabel={`${m.name}, rated ${m.rating.toFixed(1)}, ${m.sips} sips`}>
+                        <View style={styles.flex}>
+                          <ThemedText style={{ fontWeight: '600' }}>{m.name}</ThemedText>
+                          <ThemedText type="small">
+                            {m.price != null ? `₱${Math.round(m.price)} · ` : ''}
+                            {m.sips} {m.sips === 1 ? 'sip' : 'sips'}
+                          </ThemedText>
+                        </View>
+                        <ThemedText style={{ fontWeight: '600' }}>★ {m.rating.toFixed(1)}</ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              )}
+
+              {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
+              {cafe.osm_id && (
+                <ThemedText type="small" style={styles.attribution}>
+                  © OpenStreetMap contributors
+                </ThemedText>
+              )}
+            </>
+          )}
+        </View>
       </ScrollView>
+
+      {/* Keeps the status bar readable over the map and over content scrolling under it. */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.fade,
+          { top: 0, height: insets.top + 50, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}B3, ${theme.bg}00)` },
+        ]}
+      />
 
       <Pressable
         onPress={() => router.back()}
@@ -363,7 +367,7 @@ export default function CafeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingBottom: 140 },
+  container: { flexGrow: 1, gap: 12, padding: 20, paddingBottom: 140 },
   circle: {
     width: 44,
     height: 44,
@@ -372,7 +376,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   back: { position: 'absolute', left: 20 },
-  map: { marginHorizontal: -20, marginBottom: -56 }, // the title rides up over the fade
+  map: { position: 'absolute', top: 0, left: 0, right: 0 },
+  grow: { flexGrow: 1 },
   fade: { position: 'absolute', left: 0, right: 0 },
   pin: { alignItems: 'center' },
   pinHead: {
