@@ -29,6 +29,7 @@ import {
 } from '@/lib/explore';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
+import { loadTaste } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
@@ -44,6 +45,10 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'people', label: 'People' },
   { value: 'lists', label: 'Lists' },
 ];
+
+// Drink chips: what you log most comes first, then this default order.
+const DRINK_ORDER = ['coffee', 'matcha', 'hojicha', 'milk_tea', 'tea', 'fruit_tea', 'ube'];
+const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(v) : order.length);
 
 // shortcut: no Happening soon (step 19), Browse by city, opening hours or Suggest a spot (step 16).
 // Distances are from the middle of the map, so no location permission is needed.
@@ -64,6 +69,14 @@ export default function ExploreScreen() {
   const [lists, setLists] = useState<List[]>([]);
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [recent, setRecent] = useState(recentSearches);
+  const [myTypes, setMyTypes] = useState<string[]>([]);
+  const drinkChips = [...DRINK_TYPES].sort(
+    (a, b) => rank(myTypes, a.value) - rank(myTypes, b.value) || rank(DRINK_ORDER, a.value) - rank(DRINK_ORDER, b.value),
+  );
+
+  useEffect(() => {
+    if (userId) loadTaste(userId).then(({ taste }) => setMyTypes(taste.types.map((t) => t.type)));
+  }, [userId]);
 
   const q = query.trim();
   const center = { latitude: region.latitude, longitude: region.longitude };
@@ -251,7 +264,7 @@ export default function ExploreScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {chip('all', 'All', !drink, () => setDrink(null))}
-            {DRINK_TYPES.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
+            {drinkChips.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
           </ScrollView>
         </View>
 
