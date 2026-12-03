@@ -50,6 +50,15 @@ export function stampsFrom(visits: Visit[]): Stamp[] {
   return [...byPlace.values()].sort((a, b) => a.first.localeCompare(b.first));
 }
 
+export type Sticker = { event: NonNullable<Visit['event']>; first: string };
+
+/** One sticker per event, dated by your first sip there, oldest first. Visits must be newest first. */
+export function stickersFrom(visits: Visit[]): Sticker[] {
+  const byEvent = new Map<string, Sticker>();
+  for (const v of visits) if (v.event) byEvent.set(v.event.id, { event: v.event, first: v.sipped_on }); // the last (oldest) wins
+  return [...byEvent.values()].sort((a, b) => a.first.localeCompare(b.first));
+}
+
 const MILESTONES = [5, 10, 20, 50, 100, 200, 500];
 export const nextMilestone = (stamps: number) => MILESTONES.find((m) => m > stamps) ?? stamps + 100;
 

@@ -8,23 +8,28 @@ const INKS = (t: Theme) => [t.drink.ube, t.drink.matcha, t.drink.hojicha, t.pink
 const SHAPES = ['circle', 'square', 'dashed'] as const;
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-/** An ink stamp for a cafe; shape and color vary by its number so a page of stamps looks hand-collected. */
+/**
+ * An ink stamp for a cafe; shape and color vary by its number so a page of stamps looks hand-collected.
+ * sticker = a filled pink pop-up/event sticker instead (design p.66).
+ */
 export function PassportStamp({
   name,
   area,
   day,
   index,
   size = 104,
+  sticker = false,
 }: {
   name: string | null;
   area: string | null;
   day: string;
   index: number;
   size?: number;
+  sticker?: boolean;
 }) {
   const theme = useTheme();
-  const ink = INKS(theme)[index % 5];
-  const shape = SHAPES[index % 3];
+  const ink = sticker ? '#FFFDF7' : INKS(theme)[index % 5];
+  const shape = sticker ? 'circle' : SHAPES[index % 3];
   const scale = size / 104;
 
   return (
@@ -36,7 +41,8 @@ export function PassportStamp({
         {
           width: size,
           height: size,
-          borderColor: ink,
+          borderColor: sticker ? theme.pink : ink,
+          backgroundColor: sticker ? theme.pink : undefined,
           borderRadius: shape === 'circle' ? size / 2 : 14 * scale,
           borderStyle: shape === 'dashed' ? 'dashed' : 'solid',
           transform: [{ rotate: `${((index * 37) % 11) - 5}deg` }], // a slight, stable tilt

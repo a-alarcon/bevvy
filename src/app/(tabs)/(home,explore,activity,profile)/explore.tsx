@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
@@ -10,6 +10,7 @@ import { Avatar } from '@/components/avatar';
 import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
 import { ListMosaic } from '@/components/list-mosaic';
+import { MapPin } from '@/components/map-pin';
 import { drinkColor } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
@@ -29,6 +30,7 @@ import {
   type DrinkStat,
 } from '@/lib/explore';
 import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
+import { findMe } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
@@ -73,6 +75,14 @@ export default function ExploreScreen() {
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [recent, setRecent] = useState(recentSearches);
   const [myTypes, setMyTypes] = useState<string[]>([]);
+  const map = useRef<MapView>(null);
+  const [controlsBottom, setControlsBottom] = useState(0);
+
+  /** Fly the map back to you; asks for location the first time. */
+  async function flyToMe() {
+    const here = await findMe();
+    if (here) map.current?.animateToRegion(here, 500);
+  }
   const [soon, setSoon] = useState<BevvyEvent[]>([]);
   const [events, setEvents] = useState<BevvyEvent[]>([]);
   const drinkChips = [...DRINK_TYPES].sort(
@@ -248,7 +258,14 @@ export default function ExploreScreen() {
 
     return (
       <View style={styles.flex}>
-        <MapView style={styles.flex} initialRegion={MANILA} showsUserLocation onRegionChangeComplete={setRegion}>
+        <MapView
+          ref={map}
+          style={styles.flex}
+          initialRegion={MANILA}
+          showsUserLocation
+          onRegionChangeComplete={setRegion}
+          // Keeps the map's own compass (the rotate-back button) just under the pills; the map already adds the status bar.
+          mapPadding={{ top: Math.max(0, controlsBottom - insets.top), right: 0, bottom: 0, left: 0 }}>
           {shown.map((p) => {
             const st = stats.get(p.id);
             return (
@@ -257,20 +274,28 @@ export default function ExploreScreen() {
                 coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
                 title={p.name}
                 description={st ? `★ ${st.avg.toFixed(1)} · ${st.sips} sips` : (p.area ?? undefined)}
-                pinColor={st?.topType ? drinkColor(theme, st.topType) : theme.pink}
-                onCalloutPress={() => openCafe(p.id)}
-              />
+                anchor={{ x: 0.5, y: 1 }}
+                onCalloutPress={() => openCafe(p.id)}>
+                <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} />
+              </Marker>
             );
           })}
         </MapView>
 
-        <View style={[styles.floating, { top: insets.top + 8 }]}>
+        <View
+          style={[styles.floating, { top: insets.top + 8 }]}
+          onLayout={(e) => setControlsBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
             {toggle}
             <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
               <Surface style={styles.fakeInput}>
                 <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={20} tintColor={theme.text} />
                 <ThemedText type="small">Find a cafe</ThemedText>
+              </Surface>
+            </Pressable>
+            <Pressable onPress={flyToMe} accessibilityRole="button" accessibilityLabel="Show where I am">
+              <Surface style={styles.locate}>
+                <SymbolView name={{ ios: 'location.fill', android: 'my_location' }} size={20} tintColor={theme.text} />
               </Surface>
             </Pressable>
           </View>
@@ -513,6 +538,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
   segment: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
+  locate: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   fakeInput: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
   inputWrap: { flex: 1, borderRadius: 22 },
   input: { fontFamily: fonts.sans, fontSize: 16, paddingHorizontal: 16, paddingVertical: 11 },

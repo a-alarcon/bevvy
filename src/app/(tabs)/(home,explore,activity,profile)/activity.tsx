@@ -7,6 +7,7 @@ import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { drinkColor } from '@/components/sip-card';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
@@ -124,8 +125,7 @@ export default function ActivityScreen() {
   const row = (i: Item) => {
     const who = i.person?.display_name || i.person?.username || 'Someone';
     const drink = i.sip ? `${i.sip.drink_name}${i.sip.places?.name ? ` at ${i.sip.places.name}` : ''}` : '';
-    const text =
-      i.kind === 'like' ? ` liked your ${drink}` : i.kind === 'comment' ? ` commented: “${i.body}”` : ' started following you';
+    const text = i.kind === 'like' ? ` liked your ${drink}` : i.kind === 'comment' ? ` commented: “${i.body}”` : ' started following you';
     const open = () =>
       i.sip
         ? router.push({ pathname: i.kind === 'comment' ? '/sip/comments/[id]' : '/sip/[id]', params: { id: i.sip.id } })
@@ -133,7 +133,10 @@ export default function ActivityScreen() {
 
     return (
       <Pressable key={i.key} onPress={open} accessibilityRole="button" style={styles.row}>
-        <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: i.userId } })} accessibilityRole="link" accessibilityLabel={`${who}'s profile`}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/user/[id]', params: { id: i.userId } })}
+          accessibilityRole="link"
+          accessibilityLabel={`${who}'s profile`}>
           <Avatar name={who} size={44} />
         </Pressable>
         <View style={styles.flex}>
@@ -176,25 +179,25 @@ export default function ActivityScreen() {
       <ScrollView
         contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} />}>
-        <View style={styles.top}>
-          <ThemedText type="title">Activity</ThemedText>
-          {fresh.length > 0 && (
-            <Pressable onPress={markAllRead} accessibilityRole="button" style={[styles.pill, { backgroundColor: theme.card }]}>
-              <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
-                Mark all read
-              </ThemedText>
-            </Pressable>
-          )}
-        </View>
+        <TabHeader
+          title="Activity"
+          right={
+            fresh.length > 0 && (
+              <Pressable onPress={markAllRead} accessibilityRole="button" style={[styles.pill, { backgroundColor: theme.card }]}>
+                <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                  Mark all read
+                </ThemedText>
+              </Pressable>
+            )
+          }
+        />
 
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
             {error}
           </ThemedText>
         )}
-        {items?.length === 0 && (
-          <ThemedText type="small">Nothing yet. Likes, comments and new followers show up here.</ThemedText>
-        )}
+        {items?.length === 0 && <ThemedText type="small">Nothing yet. Likes, comments and new followers show up here.</ThemedText>}
         {section('New', fresh, theme.pink + '26')}
         {section('Earlier', earlier, theme.card)}
       </ScrollView>
@@ -205,7 +208,6 @@ export default function ActivityScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 12, padding: 20, paddingBottom: 120 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },

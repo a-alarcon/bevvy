@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { ProfileView } from '@/components/profile-view';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/theme';
@@ -19,14 +20,19 @@ export default function ProfileScreen() {
       profile={profile}
       isMe
       topBar={
-        <Pressable
-          onPress={() => router.push('/settings')}
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-          hitSlop={8}
-          style={[styles.circle, { backgroundColor: theme.card }]}>
-          <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={theme.text} />
-        </Pressable>
+        <TabHeader
+          title="Profile"
+          right={
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={8}
+              style={[styles.circle, { backgroundColor: theme.card }]}>
+              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={theme.text} />
+            </Pressable>
+          }
+        />
       }
       action={
         <Pressable

@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { ActionChip } from '@/components/action-chip';
 import { EventRow } from '@/components/event-row';
+import { MapPin } from '@/components/map-pin';
 import { ReviewCard } from '@/components/review-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -203,12 +203,7 @@ export default function CafeScreen() {
             pitchEnabled={false}
             toolbarEnabled={false}>
             <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
-              <View style={styles.pin}>
-                <View style={[styles.pinHead, { backgroundColor: theme.drink.ube, borderColor: theme.paper }]}>
-                  <SymbolView name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }} size={18} tintColor={theme.paper} />
-                </View>
-                <View style={[styles.pinTip, { backgroundColor: theme.drink.ube }]} />
-              </View>
+              <MapPin color={theme.drink.ube} size={44} />
             </Marker>
           </MapView>
         </Animated.View>
@@ -471,17 +466,6 @@ const styles = StyleSheet.create({
   map: { position: 'absolute', top: 0, left: 0, right: 0 },
   grow: { flexGrow: 1 },
   fade: { position: 'absolute', left: 0, right: 0 },
-  pin: { alignItems: 'center' },
-  pinHead: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(58, 22, 18, 0.25)',
-  },
-  pinTip: { width: 12, height: 12, marginTop: -7, transform: [{ rotate: '45deg' }], borderRadius: 2 },
   chevron: { fontSize: 28, lineHeight: 30 },
   pill: {
     alignSelf: 'flex-start',

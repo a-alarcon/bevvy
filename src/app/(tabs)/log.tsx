@@ -7,6 +7,7 @@ import { Pressable } from '@/components/pressable';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { SipForm } from '@/components/sip-form';
 import { SpotPicker, type Place } from '@/components/spot-picker';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -80,8 +81,8 @@ export default function LogScreen() {
   return (
     <ThemedView style={styles.flex}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
-          <ThemedText type="title">Log a sip</ThemedText>
+        <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]} keyboardShouldPersistTaps="handled">
+          <TabHeader title="Log a sip" />
 
           {!place ? (
             <>

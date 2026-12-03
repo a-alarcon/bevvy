@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { FEED_SIP_COLUMNS, SipCard, type FeedSip } from '@/components/sip-card';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -28,7 +29,9 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     if (!userId) return;
-    let query = supabase.from('sips').select(FEED_SIP_COLUMNS)
+    let query = supabase
+      .from('sips')
+      .select(FEED_SIP_COLUMNS)
       .order('created_at', { ascending: false })
       .order('created_at', { referencedTable: 'sip_photos' })
       .limit(30);
@@ -47,7 +50,14 @@ export default function HomeScreen() {
     }
     const { data, error } = await query;
     const rows = (data as FeedSip[] | null) ?? [];
-    const mine = await supabase.from('likes').select('sip_id').eq('user_id', userId).in('sip_id', rows.map((s) => s.id));
+    const mine = await supabase
+      .from('likes')
+      .select('sip_id')
+      .eq('user_id', userId)
+      .in(
+        'sip_id',
+        rows.map((s) => s.id),
+      );
     setError(error?.message ?? null);
     setLiked(new Set((mine.data ?? []).map((l) => l.sip_id)));
     setSips(rows);
@@ -86,19 +96,20 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} />}>
-        <View style={styles.top}>
-          <ThemedText style={[styles.logo, { color: theme.pink }]} accessibilityRole="header">
-            bevvy
-          </ThemedText>
-          <Pressable
-            onPress={() => router.navigate('/(tabs)/(explore)/explore')}
-            accessibilityRole="button"
-            accessibilityLabel="Search"
-            hitSlop={8}
-            style={[styles.circle, { backgroundColor: theme.card }]}>
-            <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={22} tintColor={theme.text} />
-          </Pressable>
-        </View>
+        <TabHeader
+          title="bevvy"
+          brand
+          right={
+            <Pressable
+              onPress={() => router.navigate('/(tabs)/(explore)/explore')}
+              accessibilityRole="button"
+              accessibilityLabel="Search"
+              hitSlop={8}
+              style={[styles.circle, { backgroundColor: theme.card }]}>
+              <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={22} tintColor={theme.text} />
+            </Pressable>
+          }
+        />
 
         <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
           {segment('following', 'Following')}
@@ -134,7 +145,9 @@ export default function HomeScreen() {
             <ThemedText type="small">No sips yet. Be the first: tap Log.</ThemedText>
           ))}
 
-        {sips?.map((s) => <SipCard key={s.id} sip={s} liked={liked.has(s.id)} />)}
+        {sips?.map((s) => (
+          <SipCard key={s.id} sip={s} liked={liked.has(s.id)} />
+        ))}
       </ScrollView>
     </ThemedView>
   );
@@ -143,8 +156,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 14, padding: 20, paddingBottom: 120 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700' },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 999 },
   segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },

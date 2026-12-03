@@ -16,7 +16,7 @@ import { fonts, useTheme } from '@/theme';
  * Shown after your first sip at a cafe. id = the place; n = its number in your passport; day = the sip's date.
  * With event = an event id, it's that event's sticker instead (design p.40).
  */
-// shortcut: no confetti animation or Share stamp (plan step 20).
+// shortcut: no confetti animation.
 export default function StampScreen() {
   const { id, n, day, event } = useLocalSearchParams<{ id: string; n: string; day: string; event?: string }>();
   const theme = useTheme();
@@ -73,6 +73,17 @@ export default function StampScreen() {
         style={[styles.button, { backgroundColor: theme.primary }]}>
         <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>View passport</ThemedText>
       </Pressable>
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: '/share',
+            params: event ? { kind: 'sticker', id: event, day, n: String(number) } : { kind: 'stamp', id, day, n: String(number) },
+          })
+        }
+        accessibilityRole="button"
+        style={[styles.button, styles.second, { backgroundColor: theme.card }]}>
+        <ThemedText style={{ fontWeight: '600' }}>{event ? 'Share sticker' : 'Share stamp'}</ThemedText>
+      </Pressable>
       <Pressable onPress={() => router.back()} accessibilityRole="button" style={styles.later}>
         <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
           Done
@@ -93,5 +104,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700' },
   pill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14 },
   button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  second: { marginTop: 10 },
   later: { alignSelf: 'center', padding: 14 },
 });
