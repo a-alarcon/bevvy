@@ -17,7 +17,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
-import { EVENT_COLUMNS, type BevvyEvent } from '@/lib/events';
+import { EVENT_COLUMNS, isPast, whenText, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -28,6 +28,7 @@ type Cafe = {
   lat: number | null;
   lng: number | null;
   osm_id: string | null;
+  kind: 'venue' | 'vendor';
 };
 
 // shortcut: no hours, phone or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
@@ -55,7 +56,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, kind').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -94,7 +95,7 @@ export default function CafeScreen() {
     }, [id, userId]),
   );
 
-  // Upcoming events held here, or that this cafe or pop-up takes part in.
+  // Events held here, or that this cafe or pop-up takes part in: upcoming soonest first, then past ones.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -104,16 +105,19 @@ export default function CafeScreen() {
         .from('events')
         .select(EVENT_COLUMNS)
         .or(ids.length ? `venue_id.eq.${id},id.in.(${ids.join(',')})` : `venue_id.eq.${id}`)
-        .gte('ends_at', new Date().toISOString())
-        .order('starts_at')
-        .limit(5);
-      if (!cancelled) setEvents((data as unknown as BevvyEvent[] | null) ?? []);
+        .order('starts_at', { ascending: false })
+        .limit(20);
+      const all = (data as unknown as BevvyEvent[] | null) ?? [];
+      if (!cancelled) setEvents([...all.filter((e) => !isPast(e)).reverse(), ...all.filter(isPast)]);
     })();
     return () => {
       cancelled = true;
     };
   }, [id]);
 
+  // Pop-ups have no fixed place, so their page lists every appearance; cafes list upcoming events only.
+  const vendor = cafe?.kind === 'vendor';
+  const shownEvents = vendor ? events : events.filter((e) => !isPast(e));
   const count = reviews.length;
   const rating = summaryOf(reviews).taste;
   const tags = tagsFrom(reviews).slice(0, 5);
@@ -223,10 +227,10 @@ export default function CafeScreen() {
 
           {cafe && (
             <>
-              {cafe.area && (
+              {(cafe.area || vendor) && (
                 <View style={[styles.pill, { backgroundColor: theme.card }]}>
                   <ThemedText type="small" style={styles.caps}>
-                    {cafe.area}
+                    {vendor && !at ? 'Pop-up · No fixed location' : cafe.area}
                   </ThemedText>
                 </View>
               )}
@@ -271,12 +275,14 @@ export default function CafeScreen() {
                 />
               </ScrollView>
 
-              {events.length > 0 && (
+              {shownEvents.length > 0 && (
                 <>
-                  <ThemedText style={styles.heading}>Events here</ThemedText>
+                  <ThemedText style={styles.heading}>
+                    {vendor ? `Appearances · ${events.length}` : 'Events here'}
+                  </ThemedText>
                   <View style={[styles.eventsCard, { backgroundColor: theme.card }]}>
-                    {events.map((e) => (
-                      <EventRow key={e.id} event={e} />
+                    {shownEvents.map((e) => (
+                      <EventRow key={e.id} event={e} note={isPast(e) ? `Past · ${whenText(e)}` : undefined} />
                     ))}
                   </View>
                 </>

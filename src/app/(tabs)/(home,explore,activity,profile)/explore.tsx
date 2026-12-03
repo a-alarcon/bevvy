@@ -341,7 +341,7 @@ export default function ExploreScreen() {
           {TABS.map((t) => chip(t.value, t.label, tab === t.value, () => setTab(t.value)))}
         </ScrollView>
 
-        {!q && soon.length > 0 && (
+        {!q && soon.length > 0 && (tab === 'all' || tab === 'events') && (
           <View style={styles.gap}>
             <View style={styles.headingRow}>
               <ThemedText style={styles.heading}>Happening soon</ThemedText>

@@ -11,6 +11,7 @@ import { drinkColor } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { photoUrl } from '@/lib/photos';
+import { KIND_LABEL } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { cityOf, loadVisits, nextMilestone, stampsFrom, type Visit } from '@/lib/visits';
 import { fonts, useTheme } from '@/theme';
@@ -49,6 +50,9 @@ export default function VisitsScreen() {
   );
 
   const stamps = stampsFrom(visits ?? []);
+  // One sticker per event, dated by your first sip there (visits are newest first, so the last one wins).
+  const stickers = new Map<string, { event: NonNullable<Visit['event']>; first: string }>();
+  for (const v of visits ?? []) if (v.event) stickers.set(v.event.id, { event: v.event, first: v.sipped_on });
 
   const segment = (value: Tab, label: string) => (
     <Pressable
@@ -170,6 +174,23 @@ export default function VisitsScreen() {
                   </Pressable>
                 ))}
               </View>
+
+              {stickers.size > 0 && (
+                <>
+                  <ThemedText style={styles.heading}>Event stickers</ThemedText>
+                  <View style={styles.stamps}>
+                    {[...stickers.values()].reverse().map((st, i) => (
+                      <Pressable
+                        key={st.event.id}
+                        onPress={() => router.push({ pathname: '/event/[id]', params: { id: st.event.id } })}
+                        accessibilityRole="button"
+                        style={styles.stampCell}>
+                        <PassportStamp name={st.event.name} area={KIND_LABEL[st.event.kind]} day={st.first} index={i + 1} />
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              )}
             </>
           )}
         </ScrollView>

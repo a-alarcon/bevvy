@@ -10,7 +10,7 @@ import { drinkColor } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
-import { counts, EVENT_COLUMNS, isPast, KIND_LABEL, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
+import { counts, EVENT_COLUMNS, hasStarted, isPast, KIND_LABEL, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -90,6 +90,9 @@ export default function EventScreen() {
   const rest = others.filter((p) => !following.has(p.user_id));
   const nameOf = (p: Person) => p.profile?.display_name || p.profile?.username || 'Someone';
   const past = isPast(event);
+  const started = hasStarted(event);
+  // Log at the venue, or at the host when it has no fixed venue (a pop-up market).
+  const logAt = event.venue?.id ?? vendors.find((v) => v.host)?.place.id;
   const tint = event.drink_type ? drinkColor(theme, event.drink_type) : theme.pink;
 
   const personRow = (p: Person) => (
@@ -170,6 +173,14 @@ export default function EventScreen() {
               );
             })}
           </View>
+        )}
+        {started && (
+          <Pressable
+            onPress={() => router.navigate({ pathname: '/log', params: { eventId: event.id, ...(logAt ? { placeId: logAt } : {}) } })}
+            accessibilityRole="button"
+            style={[styles.button, { backgroundColor: theme.primary }]}>
+            <ThemedText style={{ fontWeight: '600', color: theme.onPrimary }}>＋ Log a sip here</ThemedText>
+          </Pressable>
         )}
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">

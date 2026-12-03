@@ -44,6 +44,7 @@ export const counts = (e: BevvyEvent) => ({
 });
 
 export const isPast = (e: BevvyEvent) => new Date(e.ends_at).getTime() < Date.now();
+export const hasStarted = (e: BevvyEvent) => new Date(e.starts_at).getTime() <= Date.now();
 
 /** Upcoming and ongoing events, soonest first. */
 export async function loadUpcoming(limit = 50) {

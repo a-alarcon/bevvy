@@ -8,17 +8,26 @@ import { PassportStamp } from '@/components/passport-stamp';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { KIND_LABEL, type EventKind } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
-/** Shown after your first sip at a cafe. id = the place; n = its number in your passport; day = the sip's date. */
+/**
+ * Shown after your first sip at a cafe. id = the place; n = its number in your passport; day = the sip's date.
+ * With event = an event id, it's that event's sticker instead (design p.40).
+ */
 // shortcut: no confetti animation or Share stamp (plan step 20).
 export default function StampScreen() {
-  const { id, n, day } = useLocalSearchParams<{ id: string; n: string; day: string }>();
+  const { id, n, day, event } = useLocalSearchParams<{ id: string; n: string; day: string; event?: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { userId } = useProfile();
   const [place, setPlace] = useState<{ name: string | null; area: string | null } | null>(null);
+  const [ev, setEv] = useState<{ name: string; kind: EventKind; starts_at: string; ends_at: string } | null>(null);
+
+  useEffect(() => {
+    if (event) supabase.from('events').select('name, kind, starts_at, ends_at').eq('id', event).single().then(({ data }) => setEv(data));
+  }, [event]);
 
   useEffect(() => {
     supabase.from('places').select('name, area').eq('id', id).single().then(({ data }) => setPlace(data));
@@ -39,15 +48,17 @@ export default function StampScreen() {
 
       <View style={styles.center}>
         <View style={[styles.disc, { backgroundColor: theme.paper }]}>
-          {place && <PassportStamp name={place.name} area={place.area} day={day} index={number - 1} size={170} />}
+          {event
+            ? ev && <PassportStamp name={ev.name} area={KIND_LABEL[ev.kind]} day={day} index={number} size={170} />
+            : place && <PassportStamp name={place.name} area={place.area} day={day} index={number - 1} size={170} />}
         </View>
         <ThemedText style={styles.title} accessibilityRole="header">
-          Stamp collected!
+          {event ? 'Sticker collected!' : 'Stamp collected!'}
         </ThemedText>
         <ThemedText style={{ opacity: 0.7 }}>{[place?.name, place?.area?.split(',')[0]].filter(Boolean).join(' · ')}</ThemedText>
         <View style={[styles.pill, { backgroundColor: theme.card }]}>
           <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
-            New cafe · #{number} in your passport
+            {ev ? `Limited · ${range(ev.starts_at, ev.ends_at)} only` : `New cafe · #${number} in your passport`}
           </ThemedText>
         </View>
       </View>
@@ -70,6 +81,9 @@ export default function StampScreen() {
     </ThemedView>
   );
 }
+
+const short = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const range = (a: string, b: string) => (short(a) === short(b) ? short(a) : `${short(a)}–${short(b)}`);
 
 const styles = StyleSheet.create({
   flex: { flex: 1, paddingHorizontal: 20 },

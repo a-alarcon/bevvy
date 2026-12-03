@@ -9,6 +9,7 @@ export type Visit = {
   place_id: string;
   places: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null;
   sip_photos: { path: string }[];
+  event: { id: string; name: string; kind: 'popup' | 'event' | 'market' } | null;
 };
 
 /** One passport stamp per cafe, dated the first time you logged a sip there. */
@@ -24,7 +25,7 @@ export type Stamp = {
 export async function loadVisits(userId: string) {
   const { data, error } = await supabase
     .from('sips')
-    .select('id, drink_name, drink_type, taste, sipped_on, place_id, places(id, name, area, lat, lng), sip_photos(path)')
+    .select('id, drink_name, drink_type, taste, sipped_on, place_id, places(id, name, area, lat, lng), sip_photos(path), event:events(id, name, kind)')
     .eq('user_id', userId)
     .order('sipped_on', { ascending: false })
     .order('created_at', { ascending: false })
