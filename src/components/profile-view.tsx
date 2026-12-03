@@ -9,12 +9,14 @@ import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { drinkColor } from '@/components/sip-card';
 import { SpotTile, type Spot } from '@/components/spot-tile';
+import { TasteCard } from '@/components/taste-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import type { Profile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
+import { TASTE_COLUMNS, tasteFrom, type Taste, type TasteSip } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
 
 type SipRow = {
@@ -49,6 +51,7 @@ export function ProfileView({
   const userId = profile.id;
   const [sips, setSips] = useState<SipRow[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [taste, setTaste] = useState<Taste | null>(null);
   const [favorites, setFavorites] = useState<Spot[]>([]);
   const [favoriteCount, setFavoriteCount] = useState(0);
   const [google, setGoogle] = useState<Map<string, GooglePlace>>(new Map());
@@ -69,8 +72,8 @@ export function ProfileView({
             .order('sipped_on', { ascending: false })
             .order('created_at', { ascending: false })
             .limit(10),
-          // shortcut: loads every rating to average them (up to 1000); move to a database view if people log more.
-          supabase.from('sips').select('taste').eq('user_id', userId),
+          // shortcut: loads every sip's rating and taste columns (up to 1000); move to a database view if people log more.
+          supabase.from('sips').select(TASTE_COLUMNS).eq('user_id', userId).limit(1000),
           count('follower_id'),
           count('followee_id'),
           // The first 4 hearted are the "top 4" (design p. 42).
@@ -87,7 +90,8 @@ export function ProfileView({
         setSips(rows);
         setFavorites(((favs.data ?? []) as unknown as { place: Spot | null }[]).flatMap((f) => (f.place ? [f.place] : [])));
         setFavoriteCount(favs.count ?? 0);
-        const all = tastes.data ?? [];
+        const all = (tastes.data as unknown as TasteSip[] | null) ?? [];
+        setTaste(tasteFrom(all));
         setStats({
           visits: all.length,
           avg: all.length ? all.reduce((sum, s) => sum + Number(s.taste), 0) / all.length : null,
@@ -118,6 +122,7 @@ export function ProfileView({
   };
   const anyGoogle = sips?.some((s) => s.places?.google_place_id);
   const name = profile.display_name || profile.username || '';
+  const shows = (section: string) => !profile.hidden_sections?.includes(section); // chosen in Settings
   const openVisits = () => router.push({ pathname: '/visits/[id]', params: { id: userId } });
   const openFollows = (tab: 'followers' | 'following') =>
     router.push({ pathname: '/follows/[id]', params: { id: userId, tab } });
@@ -180,6 +185,17 @@ export function ProfileView({
           {stat(stats?.followers ?? '–', 'Followers', () => openFollows('followers'))}
         </View>
 
+        {taste && shows('taste') && (
+          <TasteCard
+            taste={taste}
+            isMe={isMe}
+            title={isMe ? 'Your taste' : `${name.split(' ')[0]}'s taste`}
+            onOpen={() => router.push({ pathname: '/taste/[id]', params: { id: userId } })}
+          />
+        )}
+
+        {shows('favorites') && (
+          <>
         <View style={styles.headingRow}>
           <ThemedText style={styles.heading}>Favorites</ThemedText>
           {favoriteCount > 0 && (
@@ -204,6 +220,11 @@ export function ProfileView({
           </View>
         )}
 
+          </>
+        )}
+
+        {shows('recent_visits') && (
+          <>
         <View style={styles.headingRow}>
           <ThemedText style={styles.heading}>Recent visits</ThemedText>
           {!!sips?.length && (
@@ -254,6 +275,8 @@ export function ProfileView({
               );
             })}
           </ScrollView>
+        )}
+          </>
         )}
 
         {/* shortcut: Lists and Bookmarks have no tables yet (plan step 17), so their rows say Soon and don't open. */}

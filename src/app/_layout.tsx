@@ -57,6 +57,7 @@ export default function RootLayout() {
           <Stack.Screen name="sip/comments/[id]" />
           <Stack.Screen name="favorites/[id]" />
           <Stack.Screen name="visits/[id]" />
+          <Stack.Screen name="taste/[id]" />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>

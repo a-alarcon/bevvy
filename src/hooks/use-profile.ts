@@ -11,6 +11,7 @@ export type Profile = {
   home_city?: string | null;
   instagram?: string | null;
   activity_read_at?: string; // from 20261204010000_activity_read_at.sql
+  hidden_sections?: string[]; // from 20261205000000_profile_hidden_sections.sql
 };
 
 // One shared copy so any screen can refresh it (e.g. after saving a username) and the root layout sees it.

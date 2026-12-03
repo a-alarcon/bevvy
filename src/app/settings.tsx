@@ -1,22 +1,44 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { BackHeader } from '@/components/back-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { useProfile } from '@/hooks/use-profile';
+import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { savedAppearance } from '@/lib/appearance';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 const APPEARANCE_LABEL = { auto: 'System', light: 'Light', dark: 'Dark' };
+// Values match the check in 20261205000000_profile_hidden_sections.sql.
+const SECTIONS = [
+  { value: 'taste', label: 'Your taste' },
+  { value: 'favorites', label: 'Favorites' },
+  { value: 'recent_visits', label: 'Recent visits' },
+];
 
 // shortcut: Account settings, Notifications and Help rows come with plan steps 21 and 24.
 export default function SettingsScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const name = profile?.display_name || profile?.username || '';
+  const [hidden, setHidden] = useState<string[]>(profile?.hidden_sections ?? []);
+
+  async function toggle(section: string, show: boolean) {
+    if (!profile) return;
+    const before = hidden;
+    const next = show ? hidden.filter((s) => s !== section) : [...hidden, section];
+    setHidden(next);
+    const { error } = await supabase.from('profiles').update({ hidden_sections: next }).eq('id', profile.id);
+    if (error) {
+      setHidden(before);
+      Alert.alert('Could not save', error.message);
+      return;
+    }
+    refreshProfile();
+  }
 
   function logOut() {
     Alert.alert('Log out?', 'You can log back in any time with your email.', [
@@ -56,6 +78,26 @@ export default function SettingsScreen() {
           <ThemedText type="small">{APPEARANCE_LABEL[savedAppearance()]} ›</ThemedText>
         </Pressable>
 
+        <View style={[styles.card, { backgroundColor: theme.card, paddingVertical: 6 }]}>
+          <ThemedText type="small" style={styles.label}>
+            Show on your profile
+          </ThemedText>
+          {SECTIONS.map((s) => (
+            <View key={s.value} style={[styles.row, styles.switchRow]}>
+              <ThemedText style={styles.flex}>{s.label}</ThemedText>
+              <Switch
+                value={!hidden.includes(s.value)}
+                onValueChange={(show) => toggle(s.value, show)}
+                trackColor={{ true: theme.drink.matcha }}
+                accessibilityLabel={`Show ${s.label} on your profile`}
+              />
+            </View>
+          ))}
+          <ThemedText type="small" style={{ paddingBottom: 8 }}>
+            Hidden sections disappear from your profile for everyone, you included.
+          </ThemedText>
+        </View>
+
         <Pressable onPress={logOut} accessibilityRole="button" style={[styles.card, { backgroundColor: theme.card }]}>
           <ThemedText style={{ color: theme.error }}>Log out</ThemedText>
         </Pressable>
@@ -75,6 +117,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   initial: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, paddingTop: 8 },
+  switchRow: { minHeight: 48 },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
   version: { textAlign: 'center', fontSize: 12 },
 });
