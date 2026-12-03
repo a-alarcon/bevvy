@@ -249,6 +249,8 @@ export default function ExploreScreen() {
 
   const toggle = (
     <Segmented
+      label="Map or Search"
+      carryOver="explore-mode"
       glass
       hug
       options={[

@@ -1,14 +1,23 @@
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/pressable';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
+// Close to the iOS tab bar's highlight: quick, with a slight settle.
+const SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
+// Where each carryOver switch's pill last sat, so a switch drawn again on a new screen (Explore's Map/Search) slides from there.
+const lastSpot = new Map<string, { x: number; width: number }>();
+
 /**
  * Two or three choices in a pill track with the chosen one raised (Following/Feed, Map/Search, List/Map, Dine-in/Takeout/Delivery).
+ * The raised pill slides to whichever you tap.
  * glass: a glass track, for over the map. hug: segments fit their text instead of sharing the width.
  * optional: tapping the chosen one clears it.
+ * carryOver: a name for a switch that is drawn again on another screen; its pill slides over from where it was.
  */
 export function Segmented<T extends string>({
   options,
@@ -17,6 +26,7 @@ export function Segmented<T extends string>({
   glass = false,
   hug = false,
   optional = false,
+  carryOver,
   label,
   style,
 }: {
@@ -26,30 +36,72 @@ export function Segmented<T extends string>({
   glass?: boolean;
   hug?: boolean;
   optional?: boolean;
+  carryOver?: string;
   label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
+  const [boxes, setBoxes] = useState<Partial<Record<T, { x: number; width: number }>>>({});
+  const x = useSharedValue(0);
+  const width = useSharedValue(0);
+  const shown = useSharedValue(0);
+  const placed = useRef(false); // the first placement jumps; later ones slide
+
+  const box = value === null ? undefined : boxes[value];
+  useEffect(() => {
+    if (!box) {
+      shown.set(withTiming(0, { duration: 150 }));
+      return;
+    }
+    if (placed.current) {
+      x.set(withSpring(box.x, SPRING));
+      width.set(withSpring(box.width, SPRING));
+    } else {
+      const from = carryOver ? lastSpot.get(carryOver) : undefined;
+      x.set(from?.x ?? box.x);
+      width.set(from?.width ?? box.width);
+      if (from) {
+        x.set(withSpring(box.x, SPRING));
+        width.set(withSpring(box.width, SPRING));
+      }
+      placed.current = true;
+    }
+    if (carryOver) lastSpot.set(carryOver, box);
+    shown.set(withTiming(1, { duration: 150 }));
+  }, [box, x, width, shown, carryOver]);
+
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }], width: width.get(), opacity: shown.get() }));
+
   const segments = options.map((o) => {
     const on = o.value === value;
     return (
       <Pressable
         key={o.value}
         onPress={() => onChange(on && optional ? null : o.value)}
+        onLayout={(e) => {
+          const { x: left, width: w } = e.nativeEvent.layout;
+          setBoxes((b) => (b[o.value]?.x === left && b[o.value]?.width === w ? b : { ...b, [o.value]: { x: left, width: w } }));
+        }}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        style={[styles.segment, hug ? styles.hug : styles.fill, on && [styles.on, { backgroundColor: theme.paper }]]}>
+        style={[styles.segment, hug ? styles.hug : styles.fill]}>
         <ThemedText type="small" style={{ opacity: on ? 1 : 0.75, fontWeight: on ? '600' : '400' }} numberOfLines={1}>
           {o.label}
         </ThemedText>
       </Pressable>
     );
   });
+  const track = (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: theme.paper }, pill]} />
+      {segments}
+    </>
+  );
 
-  if (glass) return <Surface style={[styles.track, style]}>{segments}</Surface>;
+  if (glass) return <Surface style={[styles.track, style]}>{track}</Surface>;
   return (
     <View style={[styles.track, { backgroundColor: theme.card }, style]} accessibilityRole="tablist" accessibilityLabel={label}>
-      {segments}
+      {track}
     </View>
   );
 }
@@ -59,5 +111,6 @@ const styles = StyleSheet.create({
   segment: { alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 999 },
   fill: { flex: 1 },
   hug: { paddingHorizontal: 18 },
-  on: { boxShadow: '0 1px 4px rgba(58, 22, 18, 0.14)' },
+  // Layout x already includes the track's 4px padding, so the pill starts at left 0.
+  pill: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 999, boxShadow: '0 1px 4px rgba(58, 22, 18, 0.14)' },
 });
