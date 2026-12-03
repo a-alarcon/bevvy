@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionChip } from '@/components/action-chip';
 import { Avatar } from '@/components/avatar';
+import { showSheet } from '@/components/dialogs';
 import { BackHeader } from '@/components/back-header';
 import { Pressable } from '@/components/pressable';
 import { drinkColor, tileFill } from '@/components/sip-card';
@@ -16,20 +19,40 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
-import { counts, EVENT_COLUMNS, hasStarted, isPast, KIND_LABEL, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
+import {
+  addToGoogleCalendar,
+  counts,
+  EVENT_COLUMNS,
+  hasStarted,
+  isPast,
+  KIND_LABEL,
+  openDirections,
+  shareCalendarFile,
+  whenText,
+  whereText,
+  type BevvyEvent,
+} from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Vendor = {
   host: boolean;
   note: string | null;
-  place: { id: string; name: string | null; area: string | null; ig_handle: string | null };
+  place: {
+    id: string;
+    name: string | null;
+    area: string | null;
+    ig_handle: string | null;
+    tiktok_handle: string | null;
+    facebook_handle: string | null;
+    website: string | null;
+  };
 };
 type Person = { user_id: string; status: 'interested' | 'going'; profile: { username: string | null; display_name: string | null } | null };
 type Status = 'interested' | 'going' | null;
 
 /** Event page (design p.113–116): when and where, Interested / I'm going, about, who's joining and who's going. */
-// shortcut: no poster image, Add to calendar (needs a native module), organizer card or a separate "See all" page; everyone is listed here.
+// shortcut: no separate "See all" page or Follow for organizers; everyone is listed here.
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -42,6 +65,7 @@ export default function EventScreen() {
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [mine, setMine] = useState<Status>(null);
   const [error, setError] = useState<string | null>(null);
+  const [organizer, setOrganizer] = useState<{ hosted: number; rating: number | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +73,7 @@ export default function EventScreen() {
       supabase.from('events').select(EVENT_COLUMNS).eq('id', id).single(),
       supabase
         .from('event_vendors')
-        .select('host, note, place:places(id, name, area, ig_handle)')
+        .select('host, note, place:places(id, name, area, ig_handle, tiktok_handle, facebook_handle, website)')
         .eq('event_id', id)
         .order('host', { ascending: false }),
       supabase
@@ -76,6 +100,24 @@ export default function EventScreen() {
       cancelled = true;
     };
   }, [id, userId]);
+
+  // Organizer card (design p.115): the host's events hosted and average rating.
+  const hostId = vendors.find((v) => v.host)?.place.id;
+  useEffect(() => {
+    if (!hostId) return;
+    let cancelled = false;
+    Promise.all([
+      supabase.from('event_vendors').select('event_id', { count: 'exact', head: true }).eq('place_id', hostId).eq('host', true),
+      supabase.from('sips').select('taste').eq('place_id', hostId).limit(1000),
+    ]).then(([h, r]) => {
+      if (cancelled) return;
+      const tastes = (r.data ?? []).map((x) => Number(x.taste));
+      setOrganizer({ hosted: h.count ?? 0, rating: tastes.length ? tastes.reduce((a, b) => a + b, 0) / tastes.length : null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hostId]);
 
   /** Tap the chosen one again to clear it. Shows the change at once and undoes it if saving fails. */
   async function mark(next: 'interested' | 'going') {
@@ -111,7 +153,29 @@ export default function EventScreen() {
   const past = isPast(event);
   const started = hasStarted(event);
   // Log at the venue, or at the host when it has no fixed venue (a pop-up market).
-  const logAt = event.venue?.id ?? vendors.find((v) => v.host)?.place.id;
+  const logAt = event.venue?.id ?? hostId;
+  const host = vendors.find((v) => v.host)?.place;
+  type Social = { label: string; icon: { ios: string; android: string }; url: string };
+  const socials = host
+    ? [
+        host.ig_handle && {
+          label: 'Instagram',
+          icon: { ios: 'camera', android: 'photo_camera' },
+          url: `https://instagram.com/${host.ig_handle}`,
+        },
+        host.tiktok_handle && {
+          label: 'TikTok',
+          icon: { ios: 'music.note', android: 'music_note' },
+          url: `https://www.tiktok.com/@${host.tiktok_handle}`,
+        },
+        host.facebook_handle && {
+          label: 'Facebook',
+          icon: { ios: 'f.circle', android: 'public' },
+          url: `https://facebook.com/${host.facebook_handle}`,
+        },
+        host.website && { label: 'Website', icon: { ios: 'globe', android: 'language' }, url: host.website },
+      ].filter((x): x is Social => !!x)
+    : [];
   const tint = event.drink_type ? drinkColor(theme, event.drink_type) : theme.pink;
   const venueName = event.venue?.name ?? 'Google Maps spot';
   const at =
@@ -209,6 +273,24 @@ export default function EventScreen() {
               onPress={() => event.address && openDirections(event.address, null, null)}
             />
           )}
+          {!past && (
+            <ActionChip
+              icon={{ ios: 'calendar.badge.plus', android: 'event' }}
+              label="Add to calendar"
+              onPress={() =>
+                showSheet(
+                  [
+                    { label: 'Google Calendar', onPress: () => addToGoogleCalendar(event) },
+                    {
+                      label: Platform.OS === 'ios' ? 'Apple Calendar or another app' : 'Another calendar app',
+                      onPress: () => shareCalendarFile(event).catch((e: Error) => setError(e.message)),
+                    },
+                  ],
+                  'Add to calendar',
+                )
+              }
+            />
+          )}
           {event.venue && (
             <ActionChip
               icon={{ ios: 'cup.and.saucer', android: 'local_cafe' }}
@@ -237,6 +319,24 @@ export default function EventScreen() {
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
             {error}
           </ThemedText>
+        )}
+
+        {event.poster_url && (
+          <>
+            <ThemedText style={styles.heading}>Official poster</ThemedText>
+            <View>
+              <Image
+                source={{ uri: event.poster_url }}
+                style={styles.poster}
+                contentFit="cover"
+                transition={150}
+                accessibilityLabel={`Poster for ${event.name}`}
+              />
+              <View style={[styles.official, { backgroundColor: theme.drink.matcha }]}>
+                <ThemedText style={[styles.hostText, { color: theme.paper }]}>✓ OFFICIAL</ThemedText>
+              </View>
+            </View>
+          </>
         )}
 
         {(event.about || event.free || drinkLabel) && (
@@ -283,6 +383,48 @@ export default function EventScreen() {
                   </View>
                 </Pressable>
               ))}
+            </View>
+          </>
+        )}
+
+        {host && (
+          <>
+            <ThemedText style={styles.heading}>Organizer</ThemedText>
+            <View style={[styles.organizer, { backgroundColor: theme.card }]}>
+              <Pressable
+                onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: host.id } })}
+                accessibilityRole="button"
+                style={styles.row}>
+                <Avatar name={host.name ?? 'G'} size={44} />
+                <View style={styles.flex}>
+                  <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                    {host.name ?? 'Google Maps spot'}
+                  </ThemedText>
+                  {organizer && (
+                    <ThemedText type="small">
+                      {organizer.hosted} {organizer.hosted === 1 ? 'event' : 'events'} hosted
+                      {organizer.rating != null ? ` · ${organizer.rating.toFixed(1)} ★` : ''}
+                    </ThemedText>
+                  )}
+                </View>
+              </Pressable>
+              {socials.length > 0 && (
+                <View style={styles.socials}>
+                  {socials.map((x) => (
+                    <Pressable
+                      key={x.label}
+                      onPress={() => Linking.openURL(x.url)}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${host.name ?? 'Organizer'} on ${x.label}`}
+                      style={styles.social}>
+                      <View style={[styles.socialIcon, { backgroundColor: theme.bg }]}>
+                        <SymbolView name={x.icon as never} size={20} tintColor={theme.text} />
+                      </View>
+                      <ThemedText type="small">{x.label}</ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
           </>
         )}
@@ -341,6 +483,12 @@ const styles = StyleSheet.create({
   pad: { padding: 20 },
   container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 130 },
   map: { height: 200, borderRadius: 24, overflow: 'hidden' },
+  poster: { width: '100%', aspectRatio: 1, borderRadius: 24 },
+  official: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  organizer: { borderRadius: 20, padding: 14, gap: 12 },
+  socials: { flexDirection: 'row', justifyContent: 'space-around' },
+  social: { alignItems: 'center', gap: 4 },
+  socialIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   hero: { borderRadius: 24, padding: 20, gap: 4 },
   kindPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, marginBottom: 4 },
   kind: { fontSize: 12, fontWeight: '700', letterSpacing: 1 },

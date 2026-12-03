@@ -1,3 +1,5 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Linking, Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
@@ -14,13 +16,14 @@ export type BevvyEvent = {
   about: string | null;
   free: boolean;
   drink_type: string | null;
+  poster_url: string | null;
   venue: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null;
   event_attendees: Attendee[];
 };
 
 // shortcut: pulls every attendee row to count them; switch to a counts view when events get big.
 export const EVENT_COLUMNS =
-  'id, name, kind, address, starts_at, ends_at, about, free, drink_type, venue:places!events_venue_id_fkey(id, name, area, lat, lng), event_attendees(user_id, status)';
+  'id, name, kind, address, starts_at, ends_at, about, free, drink_type, poster_url, venue:places!events_venue_id_fkey(id, name, area, lat, lng), event_attendees(user_id, status)';
 
 export const KIND_LABEL: Record<EventKind, string> = { popup: 'Pop-up', event: 'Event', market: 'Market' };
 
@@ -66,4 +69,55 @@ export function openDirections(name: string, lat: number | null, lng: number | n
       default: `https://www.google.com/maps/search/?api=1&query=${at ?? label}`,
     }),
   );
+}
+
+// "20261122T020000Z": the UTC form both Google Calendar links and .ics files take.
+const utc = (iso: string) =>
+  new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
+
+/** Opens Google Calendar's "new event" page, filled in. Works without the Google app (falls back to the browser). */
+export function addToGoogleCalendar(e: BevvyEvent) {
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: e.name,
+    dates: `${utc(e.starts_at)}/${utc(e.ends_at)}`,
+    location: [whereText(e), e.address].filter(Boolean).join(', '),
+    details: e.about ?? '',
+  });
+  Linking.openURL(`https://calendar.google.com/calendar/render?${q}`);
+}
+
+/**
+ * Writes a standard calendar file and hands it to the share sheet, where Calendar, Outlook and others can open it.
+ * shortcut: no direct "Add to Calendar" dialog: expo-calendar isn't in Expo Go; switch to it with a development build.
+ */
+export async function shareCalendarFile(e: BevvyEvent) {
+  // Calendar text escapes backslashes, commas, semicolons and line breaks.
+  const esc = (t: string) =>
+    t
+      .replace(/\\/g, '\\\\')
+      .replace(/[,;]/g, (c) => `\\${c}`)
+      .replace(/\r?\n/g, '\\n');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Bevvy//Events//EN',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@bevvy`,
+    `DTSTAMP:${utc(new Date().toISOString())}`,
+    `DTSTART:${utc(e.starts_at)}`,
+    `DTEND:${utc(e.ends_at)}`,
+    `SUMMARY:${esc(e.name)}`,
+    `LOCATION:${esc([whereText(e), e.address].filter(Boolean).join(', '))}`,
+    ...(e.about ? [`DESCRIPTION:${esc(e.about)}`] : []),
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const file = new File(Paths.cache, 'bevvy-event.ics');
+  file.create({ overwrite: true });
+  file.writeSync(ics);
+  await Sharing.shareAsync(file.uri, { mimeType: 'text/calendar', UTI: 'com.apple.ical.ics', dialogTitle: 'Add to calendar' });
 }

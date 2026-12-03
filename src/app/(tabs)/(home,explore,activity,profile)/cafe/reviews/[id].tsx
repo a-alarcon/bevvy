@@ -1,6 +1,8 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { Modal, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
@@ -14,8 +16,15 @@ import { fonts, useTheme } from '@/theme';
 
 type Rating = 'any' | '5' | '4+' | '3-';
 const NO_FILTERS = { rating: 'any' as Rating, drink: null as string | null, photos: false, friends: false };
+type Filters = typeof NO_FILTERS;
+const RATINGS: { value: Rating; label: string }[] = [
+  { value: 'any', label: 'Any' },
+  { value: '5', label: '5★' },
+  { value: '4+', label: '4★+' },
+  { value: '3-', label: '3★ & below' },
+];
 
-// shortcut: filters are quick chips instead of the design's filter sheet (p.101); same filters, one tap each.
+// Quick chips for one-tap filters, plus the Filter sheet (design p.101) to set several before showing results.
 // Reviews can't show Iced / Oat milk / sweetness: sips don't record those yet.
 export default function ReviewsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +36,8 @@ export default function ReviewsScreen() {
   const [loads, setLoads] = useState(0);
   const [sort, setSort] = useState<'relevant' | 'recent'>('relevant');
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [draft, setDraft] = useState<Filters | null>(null); // the Filter sheet's choices while it's open
+  const insets = useSafeAreaInsets();
 
   useFocusEffect(
     useCallback(() => {
@@ -48,19 +59,20 @@ export default function ReviewsScreen() {
 
   const all = reviews ?? [];
   const summary = summaryOf(all);
-  const drinks = menuFrom(all).slice(0, 6).map((m) => m.name);
-  const shown = all
-    .filter((r) => {
-      const t = Math.round(Number(r.taste));
-      if (filters.rating === '5' && t < 5) return false;
-      if (filters.rating === '4+' && t < 4) return false;
-      if (filters.rating === '3-' && t > 3) return false;
-      if (filters.drink && r.drink_name.trim().toLowerCase() !== filters.drink.toLowerCase()) return false;
-      if (filters.photos && r.sip_photos.length === 0) return false;
-      if (filters.friends && !mine.following.has(r.user_id)) return false;
-      return true;
-    })
-    .sort(sort === 'relevant' ? byRelevance : (a, b) => b.created_at.localeCompare(a.created_at));
+  const drinks = menuFrom(all)
+    .slice(0, 6)
+    .map((m) => m.name);
+  const matches = (f: Filters) => (r: Review) => {
+    const t = Math.round(Number(r.taste));
+    if (f.rating === '5' && t < 5) return false;
+    if (f.rating === '4+' && t < 4) return false;
+    if (f.rating === '3-' && t > 3) return false;
+    if (f.drink && r.drink_name.trim().toLowerCase() !== f.drink.toLowerCase()) return false;
+    if (f.photos && r.sip_photos.length === 0) return false;
+    if (f.friends && !mine.following.has(r.user_id)) return false;
+    return true;
+  };
+  const shown = all.filter(matches(filters)).sort(sort === 'relevant' ? byRelevance : (a, b) => b.created_at.localeCompare(a.created_at));
 
   const chip = (key: string, label: string, on: boolean, onPress: () => void) => (
     <Pressable
@@ -118,15 +130,28 @@ export default function ReviewsScreen() {
           </View>
         </View>
 
-        <Segmented
-          label="Sort reviews"
-          options={[
-            { value: 'relevant', label: 'Relevant' },
-            { value: 'recent', label: 'Recent' },
-          ]}
-          value={sort}
-          onChange={(v) => v && setSort(v)}
-        />
+        <View style={styles.row}>
+          <Segmented
+            label="Sort reviews"
+            options={[
+              { value: 'relevant', label: 'Relevant' },
+              { value: 'recent', label: 'Recent' },
+            ]}
+            value={sort}
+            onChange={(v) => v && setSort(v)}
+            style={styles.flex}
+          />
+          <Pressable
+            onPress={() => setDraft(filters)}
+            accessibilityRole="button"
+            accessibilityLabel="Filter reviews"
+            style={[styles.filterButton, { backgroundColor: theme.card }]}>
+            <SymbolView name={{ ios: 'line.3.horizontal.decrease', android: 'tune' }} size={16} tintColor={theme.text} />
+            <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+              Filter{isClear ? '' : ' •'}
+            </ThemedText>
+          </Pressable>
+        </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
           {chip('all', 'All', isClear, () => setFilters(NO_FILTERS))}
@@ -167,6 +192,68 @@ export default function ReviewsScreen() {
           <ReviewCard key={`${r.id}-${loads}`} review={r} liked={mine.liked.has(r.id)} />
         ))}
       </ScrollView>
+
+      {/* Filter sheet (design p.101): choices apply only when you tap Show. */}
+      <Modal visible={draft !== null} transparent animationType="slide" onRequestClose={() => setDraft(null)}>
+        <Pressable style={styles.scrim} onPress={() => setDraft(null)} accessibilityLabel="Close filters" />
+        {draft && (
+          <View style={[styles.sheet, { backgroundColor: theme.bg, paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.sheetHead}>
+              <ThemedText style={styles.sheetTitle}>Filter reviews</ThemedText>
+              <Pressable onPress={() => setDraft(NO_FILTERS)} accessibilityRole="button" hitSlop={8}>
+                <ThemedText style={{ color: theme.star, fontWeight: '600' }}>Reset</ThemedText>
+              </Pressable>
+            </View>
+            <ThemedText type="small" style={styles.caps}>
+              Rating
+            </ThemedText>
+            <View style={styles.wrap}>
+              {RATINGS.map((r) => chip(`r-${r.value}`, r.label, draft.rating === r.value, () => setDraft({ ...draft, rating: r.value })))}
+            </View>
+            {drinks.length > 0 && (
+              <>
+                <ThemedText type="small" style={styles.caps}>
+                  Drink
+                </ThemedText>
+                <View style={styles.wrap}>
+                  {chip('d-all', 'All drinks', !draft.drink, () => setDraft({ ...draft, drink: null }))}
+                  {drinks.map((d) => chip(`d-${d}`, d, draft.drink === d, () => setDraft({ ...draft, drink: d })))}
+                </View>
+              </>
+            )}
+            {(
+              [
+                ['photos', 'With photos'],
+                ['friends', 'From people I follow'],
+              ] as const
+            ).map(([key, label]) => (
+              <View key={key} style={[styles.switchRow, { borderColor: theme.text + '22' }]}>
+                <ThemedText style={styles.flex}>{label}</ThemedText>
+                <Switch
+                  value={draft[key]}
+                  onValueChange={(v) => setDraft({ ...draft, [key]: v })}
+                  trackColor={{ true: theme.drink.matcha }}
+                  accessibilityLabel={label}
+                />
+              </View>
+            ))}
+            <Pressable
+              onPress={() => {
+                setFilters(draft);
+                setDraft(null);
+              }}
+              accessibilityRole="button"
+              style={[styles.show, { backgroundColor: theme.primary }]}>
+              <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>
+                {(() => {
+                  const n = all.filter(matches(draft)).length;
+                  return `Show ${n} ${n === 1 ? 'review' : 'reviews'}`;
+                })()}
+              </ThemedText>
+            </Pressable>
+          </View>
+        )}
+      </Modal>
     </ThemedView>
   );
 }
@@ -183,6 +270,15 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  filterButton: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 16, borderRadius: 23 },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetTitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  caps: { textTransform: 'uppercase', letterSpacing: 1.2, fontSize: 11, fontWeight: '700', marginTop: 4 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  show: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   empty: { alignItems: 'center', paddingVertical: 28, gap: 8 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
