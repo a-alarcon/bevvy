@@ -11,11 +11,6 @@ export const unstable_settings = {
 
 export default function TabStackLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen
-        name="save/[id]"
-        options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
-      />
-    </Stack>
+    <Stack screenOptions={{ headerShown: false }} />
   );
 }

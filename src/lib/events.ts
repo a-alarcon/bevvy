@@ -14,7 +14,7 @@ export type BevvyEvent = {
   about: string | null;
   free: boolean;
   drink_type: string | null;
-  venue: { id: string; name: string; area: string | null; lat: number | null; lng: number | null } | null;
+  venue: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null;
   event_attendees: Attendee[];
 };
 
@@ -26,7 +26,7 @@ export const KIND_LABEL: Record<EventKind, string> = { popup: 'Pop-up', event: '
 
 /** "Makati Matcha Fest" venue line: "Matcha Later · Makati", or the free-text address. */
 export const whereText = (e: BevvyEvent) =>
-  e.venue ? [e.venue.name, e.venue.area?.split(',').pop()?.trim()].filter(Boolean).join(' · ') : (e.address ?? '');
+  e.venue ? [e.venue.name ?? 'Google Maps spot', e.venue.area?.split(',').pop()?.trim()].filter(Boolean).join(' · ') : (e.address ?? '');
 
 const day = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

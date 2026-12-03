@@ -22,7 +22,7 @@ export const VISIBILITY_LABEL = { public: 'Public', mutuals: 'Mutuals', private:
 
 /** Spots in list order (ranked lists by position; others by position too, which is the order they were added). */
 export const spotsOf = (l: Pick<List, 'list_spots'>) =>
-  [...l.list_spots].sort((a, b) => a.position - b.position).flatMap((s) => (s.places ? [s.places] : []));
+  [...l.list_spots].sort((a, b) => a.position - b.position).flatMap((s) => (s.places ? [{ ...s.places, name: s.places.name ?? 'Google Maps spot' }] : []));
 
 /** A stable color per cafe, so the same spot looks the same in every list mosaic. */
 export function spotColor(theme: Theme, placeId: string) {

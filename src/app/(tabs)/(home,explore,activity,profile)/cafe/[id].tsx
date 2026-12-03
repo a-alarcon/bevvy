@@ -21,6 +21,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { loadLists } from '@/lib/lists';
 import { googleDetails } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { EVENT_COLUMNS, isPast, whenText, type BevvyEvent } from '@/lib/events';
@@ -35,6 +36,7 @@ type Cafe = {
   lng: number | null;
   osm_id: string | null;
   google_place_id: string | null;
+  ig_handle: string | null;
   kind: 'venue' | 'vendor';
 };
 
@@ -71,7 +73,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, kind').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, kind').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -185,9 +187,36 @@ export default function CafeScreen() {
   const nextEvent = vendor ? null : (shownEvents[0] ?? null);
   const otherEvents = vendor ? shownEvents : shownEvents.slice(1);
   const menu = menuFrom(reviews).slice(0, 8);
+  const myVisits = reviews.filter((r) => r.user_id === userId).length;
   // The carousel: the most relevant review first, then the newest others.
   const top = [...reviews].sort(byRelevance)[0];
   const carousel = top ? [top, ...reviews.filter((r) => r.id !== top.id).slice(0, 4)] : [];
+
+  // Add to list: your lists in a sheet (✓ = already on it, tap again to take it off), plus a new list that starts with this spot.
+  async function addToList() {
+    if (!userId) return;
+    const { lists, error } = await loadLists(userId);
+    if (error) return setError(error);
+    showSheet(
+      [
+        ...lists.map((l) => {
+          const on = l.list_spots.some((s) => s.place_id === id);
+          const position = Math.max(-1, ...l.list_spots.map((s) => s.position)) + 1; // new spots go last
+          return {
+            label: on ? `✓ ${l.name}` : l.name,
+            onPress: async () => {
+              const { error } = on
+                ? await supabase.from('list_spots').delete().eq('list_id', l.id).eq('place_id', id)
+                : await supabase.from('list_spots').insert({ list_id: l.id, place_id: id, position });
+              if (error && error.code !== '23505') setError(error.message);
+            },
+          };
+        }),
+        { label: '+ New list with this spot', onPress: () => router.push({ pathname: '/list/edit', params: { placeId: id } }) },
+      ],
+      lists.length ? 'Add to list' : 'No lists yet',
+    );
+  }
 
   // Want to try: flips at once and flips back if the database says no.
   async function toggleBookmark() {
@@ -346,7 +375,7 @@ export default function CafeScreen() {
                 <ActionChip
                   icon={{ ios: 'text.badge.plus', android: 'playlist_add' }}
                   label="Add to list"
-                  onPress={() => router.push({ pathname: '/save/[id]', params: { id } })}
+                  onPress={addToList}
                 />
               </ScrollView>
 
@@ -524,14 +553,45 @@ export default function CafeScreen() {
                 </>
               )}
 
-              <Pressable
-                onPress={() => router.push({ pathname: '/suggest', params: { placeId: id } })}
-                accessibilityRole="button"
-                style={[styles.suggest, { borderColor: theme.text + '22' }]}>
-                <ThemedText type="small" style={{ opacity: 1 }}>
-                  ✎ Suggest an edit
-                </ThemedText>
-              </Pressable>
+              {/* Details (design p.99). shortcut: no hours or phone rows, the schema has neither. */}
+              <ThemedText style={styles.heading}>Details</ThemedText>
+              <View style={[styles.menu, { backgroundColor: theme.card }]}>
+                {[
+                  cafe.area && { label: 'Address', value: cafe.area },
+                  { label: 'Category', value: vendor ? 'Pop-up' : (kindLabel ?? 'Cafe') },
+                  cafe.ig_handle && {
+                    label: 'Instagram',
+                    value: `@${cafe.ig_handle}`,
+                    onPress: () => Linking.openURL(`https://instagram.com/${cafe.ig_handle}`),
+                  },
+                  myVisits > 0 &&
+                    userId && {
+                      label: 'Your stamp',
+                      value: `Stamped ${myVisits} ${myVisits === 1 ? 'time' : 'times'} · View in passport`,
+                      onPress: () => router.push({ pathname: '/passport/[id]', params: { id: userId } }),
+                    },
+                ]
+                  .filter((d): d is { label: string; value: string; onPress?: () => void } => !!d)
+                  .map((d, i) => (
+                    <Pressable
+                      key={d.label}
+                      onPress={d.onPress}
+                      disabled={!d.onPress}
+                      accessibilityRole={d.onPress ? 'button' : 'text'}
+                      style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                      <View style={styles.flex}>
+                        <ThemedText type="small">{d.label}</ThemedText>
+                        <ThemedText style={{ fontWeight: '600', color: d.onPress ? theme.star : theme.text }}>{d.value}</ThemedText>
+                      </View>
+                    </Pressable>
+                  ))}
+                <Pressable
+                  onPress={() => router.push({ pathname: '/suggest', params: { placeId: id } })}
+                  accessibilityRole="button"
+                  style={[styles.menuRow, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <ThemedText style={{ fontWeight: '600', color: theme.star }}>Suggest an edit</ThemedText>
+                </Pressable>
+              </View>
 
               {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
               {cafe.osm_id && (
@@ -576,7 +636,7 @@ export default function CafeScreen() {
             onPress={() =>
               showSheet(
                 [
-                  { label: 'Add to list', onPress: () => router.push({ pathname: '/save/[id]', params: { id } }) },
+                  { label: 'Add to list', onPress: addToList },
                   { label: 'Suggest an edit', onPress: () => router.push({ pathname: '/suggest', params: { placeId: id } }) },
                 ],
                 cafe.name ?? undefined,
@@ -667,7 +727,6 @@ const styles = StyleSheet.create({
   },
   photos: { gap: 10 },
   photo: { width: 140, height: 180, borderRadius: 18 },
-  suggest: { alignSelf: 'center', marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, borderWidth: 1 },
   attribution: { textAlign: 'right', fontSize: 12 },
   fab: {
     position: 'absolute',

@@ -14,6 +14,7 @@ import {
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SymbolView } from 'expo-symbols';
 import { ChipRow } from '@/components/chip-row';
 import { escapeLike } from '@/components/spot-picker';
 import { ThemedText } from '@/components/themed-text';
@@ -26,11 +27,10 @@ import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string | null; area: string | null };
 const VISIBILITY = [
-  { value: 'public', label: 'Public' },
-  { value: 'mutuals', label: 'Mutuals' },
-  { value: 'private', label: 'Only me' },
+  { value: 'public', label: 'Public', hint: 'Anyone can find it', icon: { ios: 'globe', android: 'public' } },
+  { value: 'mutuals', label: 'Mutuals', hint: 'Only people you follow back', icon: { ios: 'person.2', android: 'group' } },
+  { value: 'private', label: 'Only me', hint: 'Only you', icon: { ios: 'lock', android: 'lock' } },
 ] as const;
-const VISIBILITY_HINT = { public: 'Anyone can find it', mutuals: 'Only people you follow back', private: 'Only you' };
 type Source = 'bookmarks' | 'visits';
 
 /** New list, or with id, edit one (design p.79–80). placeId starts a new list with that spot on it. */
@@ -74,7 +74,7 @@ export default function EditListScreen() {
         .select('id, name, area')
         .eq('id', placeId)
         .single()
-        .then(({ data }) => data && setSpots([data]));
+        .then(({ data }) => data && setSpots([{ ...data, name: data.name ?? 'Google Maps spot' }]));
     }
   }, [id, placeId]);
 
@@ -260,8 +260,34 @@ export default function EditListScreen() {
             accessibilityLabel="Description"
           />
 
-          <ChipRow label="Who can see it" options={VISIBILITY} value={visibility} onChange={setVisibility} />
-          {visibility && <ThemedText type="small">{VISIBILITY_HINT[visibility]}</ThemedText>}
+          {heading('Who can see it')}
+          {/* Radio cards with icons, like Log a sip's Visibility (design p.80). */}
+          <View style={[styles.card, { backgroundColor: theme.card }]} accessibilityRole="radiogroup" accessibilityLabel="Who can see it">
+            {VISIBILITY.map((o, i) => {
+              const on = visibility === o.value;
+              return (
+                <Pressable
+                  key={o.value}
+                  onPress={() => setVisibility(o.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={[styles.spot, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <SymbolView name={o.icon} size={20} tintColor={theme.text} />
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }}>{o.label}</ThemedText>
+                    <ThemedText type="small">{o.hint}</ThemedText>
+                  </View>
+                  <View
+                    style={[
+                      styles.radio,
+                      on ? { backgroundColor: theme.primary, borderColor: theme.primary } : { borderColor: theme.text + '33' },
+                    ]}>
+                    {on && <ThemedText style={{ color: theme.onPrimary, fontSize: 13, lineHeight: 16, fontWeight: '700' }}>✓</ThemedText>}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
 
           <View style={[styles.card, styles.switchRow, { backgroundColor: theme.card }]}>
             <View style={styles.flex}>
@@ -390,5 +416,6 @@ const styles = StyleSheet.create({
   rank: { fontFamily: fonts.serif, fontSize: 18 },
   icon: { fontSize: 18, fontWeight: '600' },
   check: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   delete: { alignSelf: 'center', padding: 16, marginTop: 10 },
 });

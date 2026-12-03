@@ -477,7 +477,7 @@ export default function ExploreScreen() {
             <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
               <Surface style={styles.fakeInput}>
                 <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={20} tintColor={theme.text} />
-                <ThemedText type="small">Find a cafe</ThemedText>
+                <ThemedText style={[styles.inputText, { color: theme.text + '66' }]}>Find a cafe</ThemedText>
               </Surface>
             </Pressable>
             <Pressable onPress={flyToMe} accessibilityRole="button" accessibilityLabel="Show where I am">
@@ -614,27 +614,31 @@ export default function ExploreScreen() {
   return (
     <ThemedView style={styles.flex}>
       <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.topRow}>
-          {toggle}
-          <Surface style={styles.inputWrap}>
-            <TextInput
-              style={[styles.input, { color: theme.text }]}
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={remember}
-              returnKeyType="search"
-              placeholder='Try "ube latte"'
-              placeholderTextColor={theme.text + '66'}
-              autoCorrect={false}
-              autoFocus
-              clearButtonMode="while-editing"
-              accessibilityLabel="Search cafes, drinks and people"
-            />
-          </Surface>
+        {/* Same spacing as the map's floating controls, so the switch and chips don't jump when you swap modes. */}
+        <View style={styles.header}>
+          <View style={styles.topRow}>
+            {toggle}
+            <Surface style={[styles.fakeInput, styles.flex]}>
+              <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={20} tintColor={theme.text} />
+              <TextInput
+                style={[styles.input, { color: theme.text }]}
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={remember}
+                returnKeyType="search"
+                placeholder='Try "ube latte"'
+                placeholderTextColor={theme.text + '66'}
+                autoCorrect={false}
+                autoFocus
+                clearButtonMode="while-editing"
+                accessibilityLabel="Search cafes, drinks and people"
+              />
+            </Surface>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chipsPad}>
+            {TABS.map((t) => chip(t.value, t.label, tab === t.value, () => setTab(t.value)))}
+          </ScrollView>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chipsPad}>
-          {TABS.map((t) => chip(t.value, t.label, tab === t.value, () => setTab(t.value)))}
-        </ScrollView>
 
         {!q && soon.length > 0 && (tab === 'all' || tab === 'events') && (
           <View style={styles.gap}>
@@ -876,11 +880,13 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   container: { gap: 14, padding: 20, paddingBottom: 140 },
   floating: { position: 'absolute', left: 0, right: 0, gap: 10 },
+  header: { gap: 10 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   locate: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  fakeInput: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
-  inputWrap: { flex: 1, borderRadius: 22 },
-  input: { fontFamily: fonts.sans, fontSize: 16, paddingHorizontal: 16, paddingVertical: 11 },
+  // The map's "Find a cafe" button and Search's real box: same height, icon and text size.
+  fakeInput: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 22 },
+  inputText: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 20 },
+  input: { flex: 1, height: 44, fontFamily: fonts.sans, fontSize: 16, padding: 0 },
   chips: { gap: 8, paddingHorizontal: 20 },
   bleed: { marginHorizontal: -20 },
   chipsPad: { gap: 8, paddingHorizontal: 20 },

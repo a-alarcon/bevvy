@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { ReviewCard, starsText } from '@/components/review-card';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -117,10 +118,15 @@ export default function ReviewsScreen() {
           </View>
         </View>
 
-        <View style={styles.row}>
-          {chip('relevant', 'Relevant', sort === 'relevant', () => setSort('relevant'))}
-          {chip('recent', 'Recent', sort === 'recent', () => setSort('recent'))}
-        </View>
+        <Segmented
+          label="Sort reviews"
+          options={[
+            { value: 'relevant', label: 'Relevant' },
+            { value: 'recent', label: 'Recent' },
+          ]}
+          value={sort}
+          onChange={(v) => v && setSort(v)}
+        />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
           {chip('all', 'All', isClear, () => setFilters(NO_FILTERS))}
@@ -138,10 +144,19 @@ export default function ReviewsScreen() {
 
         {reviews && shown.length === 0 && (
           <View style={[styles.card, styles.empty, { backgroundColor: theme.card }]}>
-            <ThemedText style={{ fontWeight: '700' }}>{all.length ? 'No reviews match' : 'No reviews yet'}</ThemedText>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.star + '22' }]}>
+              <ThemedText style={{ fontSize: 26, lineHeight: 32 }}>☕</ThemedText>
+            </View>
+            <ThemedText style={styles.emptyTitle}>{all.length ? 'No reviews match' : 'No reviews yet'}</ThemedText>
+            <ThemedText type="small" style={{ textAlign: 'center' }}>
+              {all.length ? 'Try fewer filters to see more sips.' : 'Log a sip here to write the first one.'}
+            </ThemedText>
             {!isClear && (
-              <Pressable onPress={() => setFilters(NO_FILTERS)} accessibilityRole="button" hitSlop={8}>
-                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+              <Pressable
+                onPress={() => setFilters(NO_FILTERS)}
+                accessibilityRole="button"
+                style={[styles.chip, { backgroundColor: theme.primary, marginTop: 4 }]}>
+                <ThemedText type="small" style={{ color: theme.onPrimary, opacity: 1, fontWeight: '600' }}>
                   Clear filters
                 </ThemedText>
               </Pressable>
@@ -168,5 +183,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
-  empty: { alignItems: 'center', paddingVertical: 28 },
+  empty: { alignItems: 'center', paddingVertical: 28, gap: 8 },
+  emptyIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
 });

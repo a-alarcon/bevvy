@@ -83,11 +83,21 @@ export function Segmented<T extends string>({
           setBoxes((b) => (b[o.value]?.x === left && b[o.value]?.width === w ? b : { ...b, [o.value]: { x: left, width: w } }));
         }}
         accessibilityRole="tab"
+        accessibilityLabel={o.label}
         accessibilityState={{ selected: on }}
         style={[styles.segment, hug ? styles.hug : styles.fill]}>
-        <ThemedText type="small" style={{ opacity: on ? 1 : 0.75, fontWeight: on ? '600' : '400' }} numberOfLines={1}>
-          {o.label}
-        </ThemedText>
+        {/* Sized by an invisible bold copy, so turning bold doesn't resize the segment and shove what's beside it. */}
+        <View>
+          <ThemedText type="small" style={styles.sizer} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden>
+            {o.label}
+          </ThemedText>
+          <ThemedText
+            type="small"
+            style={[StyleSheet.absoluteFill, styles.label, { opacity: on ? 1 : 0.75, fontWeight: on ? '600' : '400' }]}
+            numberOfLines={1}>
+            {o.label}
+          </ThemedText>
+        </View>
       </Pressable>
     );
   });
@@ -111,6 +121,8 @@ const styles = StyleSheet.create({
   segment: { alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 999 },
   fill: { flex: 1 },
   hug: { paddingHorizontal: 18 },
+  sizer: { fontWeight: '600', opacity: 0 },
+  label: { textAlign: 'center' },
   // Layout x already includes the track's 4px padding, so the pill starts at left 0.
   pill: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 999, boxShadow: '0 1px 4px rgba(58, 22, 18, 0.14)' },
 });

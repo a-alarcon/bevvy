@@ -35,7 +35,12 @@ export default function BookmarksScreen() {
         .order('created_at', { ascending: false })
         .limit(500)
         .then(({ data }) => {
-          if (!cancelled) setSpots(((data ?? []) as unknown as { place: Spot | null }[]).flatMap((b) => (b.place ? [b.place] : [])));
+          if (!cancelled)
+            setSpots(
+              ((data ?? []) as unknown as { place: Spot | null }[]).flatMap((b) =>
+                b.place ? [{ ...b.place, name: b.place.name ?? 'Google Maps spot' }] : [],
+              ),
+            );
         });
       supabase
         .from('event_attendees')

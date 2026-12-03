@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { ReviewCard } from '@/components/review-card';
@@ -39,7 +40,7 @@ type Cafe = {
 
 const pct = (n: number, total: number) => Math.round((n / total) * 100);
 
-// shortcut: no Nearby filter (no location), Most ordered (sips don't record iced/milk/sweetness), bookmark or share.
+// shortcut: no Nearby filter (no location), Most ordered (sips don't record iced/milk/sweetness) or bookmark (no table for saved drinks).
 export default function DrinkScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const theme = useTheme();
@@ -101,7 +102,7 @@ export default function DrinkScreen() {
     if (!s.places) continue;
     const c = byCafe.get(s.place_id) ?? {
       id: s.place_id,
-      name: s.places.name,
+      name: s.places.name ?? 'Google Maps spot',
       area: s.places.area,
       sips: 0,
       avg: 0,
@@ -137,8 +138,11 @@ export default function DrinkScreen() {
   const top = [...all].sort(byRelevance)[0];
   const carousel = top ? [top, ...all.filter((s) => s.id !== top.id).slice(0, 4)] : [];
 
-  const stat = (value: string, label: string) => (
-    <View style={styles.stat} accessible accessibilityLabel={`${value} ${label}`}>
+  const stat = (value: string, label: string, first = false) => (
+    <View
+      style={[styles.stat, !first && { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '33' }]}
+      accessible
+      accessibilityLabel={`${value} ${label}`}>
       <ThemedText style={styles.statValue}>{value}</ThemedText>
       <ThemedText type="small">{label}</ThemedText>
     </View>
@@ -186,34 +190,55 @@ export default function DrinkScreen() {
       <BackHeader title="" />
       <ScrollView contentContainerStyle={styles.container}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
-        {typeLabel && type && (
-          <View style={[styles.pill, { backgroundColor: drinkColor(theme, type) }]}>
-            <ThemedText type="small" style={[styles.caps, { color: theme.paper }]}>
-              {typeLabel}
+        <View style={styles.header}>
+          {/* Soft color blobs behind the title (design p.107). */}
+          <View
+            pointerEvents="none"
+            style={[styles.blob, { backgroundColor: drinkColor(theme, type ?? 'other') + '33', top: -40, right: -30 }]}
+          />
+          <View pointerEvents="none" style={[styles.blob, styles.blobSmall, { backgroundColor: theme.pink + '26', top: 30, right: 70 }]} />
+          {typeLabel && type && (
+            <View style={[styles.pill, { backgroundColor: drinkColor(theme, type) }]}>
+              <ThemedText type="small" style={[styles.caps, { color: theme.paper }]}>
+                {typeLabel}
+              </ThemedText>
+            </View>
+          )}
+          <ThemedText style={styles.title}>{name}</ThemedText>
+          {sips && (
+            <ThemedText type="small">
+              {total ? `Served at ${cafes.length} ${cafes.length === 1 ? 'cafe' : 'cafes'} on Bevvy` : 'No one has logged this yet.'}
             </ThemedText>
-          </View>
-        )}
-        <ThemedText style={styles.title}>{name}</ThemedText>
-        {sips && (
-          <ThemedText type="small">
-            {total ? `Served at ${cafes.length} ${cafes.length === 1 ? 'cafe' : 'cafes'} on Bevvy` : 'No one has logged this yet.'}
-          </ThemedText>
-        )}
+          )}
+        </View>
 
         {total > 0 && (
           <View style={[styles.stats, { backgroundColor: theme.card }]}>
-            {stat(avg != null ? avg.toFixed(1) : '–', 'Avg taste')}
+            {stat(avg != null ? avg.toFixed(1) : '–', 'Avg taste', true)}
             {stat(total.toLocaleString(), total === 1 ? 'Sip' : 'Sips')}
             {stat(String(cafes.length), cafes.length === 1 ? 'Cafe' : 'Cafes')}
           </View>
         )}
 
-        <Pressable
-          onPress={() => router.navigate({ pathname: '/log', params: { drinkName: name, drinkType: type ?? undefined } })}
-          accessibilityRole="button"
-          style={[styles.button, { backgroundColor: theme.primary }]}>
-          <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>＋ Log this drink</ThemedText>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable
+            onPress={() => router.navigate({ pathname: '/log', params: { drinkName: name, drinkType: type ?? undefined } })}
+            accessibilityRole="button"
+            style={[styles.button, styles.flex, { backgroundColor: theme.primary }]}>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>＋ Log this drink</ThemedText>
+          </Pressable>
+          <Pressable
+            onPress={() =>
+              Share.share({
+                message: `${name} on Bevvy${avg != null ? `: ★ ${avg.toFixed(1)} from ${total} ${total === 1 ? 'sip' : 'sips'}` : ''}`,
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Share this drink"
+            style={[styles.round, { backgroundColor: theme.card }]}>
+            <SymbolView name={{ ios: 'square.and.arrow.up', android: 'share' }} size={20} tintColor={theme.text} />
+          </Pressable>
+        </View>
 
         {topFlavors.length > 0 && (
           <>
@@ -287,6 +312,11 @@ export default function DrinkScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  header: { gap: 12 },
+  blob: { position: 'absolute', width: 180, height: 180, borderRadius: 90 },
+  blobSmall: { width: 90, height: 90, borderRadius: 45 },
+  actions: { flexDirection: 'row', gap: 10 },
+  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   caps: { textTransform: 'uppercase', letterSpacing: 1.2, fontSize: 11, fontWeight: '700', opacity: 1 },
   title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 42, fontWeight: '700' },
