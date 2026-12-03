@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { fonts, useTheme } from '@/theme';
 
 /** Round back button with a centered serif title, as on the design's pushed screens. */
-export function BackHeader({ title }: { title: string }) {
+export function BackHeader({ title, right }: { title: string; right?: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -22,7 +23,7 @@ export function BackHeader({ title }: { title: string }) {
       <ThemedText style={styles.title} accessibilityRole="header">
         {title}
       </ThemedText>
-      <View style={styles.circle} />
+      {right ?? <View style={styles.circle} />}
     </View>
   );
 }

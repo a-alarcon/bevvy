@@ -157,7 +157,7 @@ export function ProfileView({
         {sips?.map((s) => (
           <Pressable
             key={s.id}
-            onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: s.place_id } })}
+            onPress={() => router.push({ pathname: '/sip/[id]', params: { id: s.id } })}
             accessibilityRole="button"
             style={[styles.card, { backgroundColor: theme.card }]}>
             <ThemedText style={{ fontWeight: '600' }}>{s.drink_name}</ThemedText>

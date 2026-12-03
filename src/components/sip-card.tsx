@@ -22,7 +22,7 @@ export type FeedSip = {
 export const FEED_SIP_COLUMNS =
   'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, profiles(username, display_name), places(name, area)';
 
-const drinkColor = (t: Theme, type: string) =>
+export const drinkColor = (t: Theme, type: string) =>
   ({
     matcha: t.drink.matcha,
     ube: t.drink.ube,
@@ -32,7 +32,7 @@ const drinkColor = (t: Theme, type: string) =>
     fruit_tea: t.drink.fruitTea,
   })[type] ?? t.pink;
 
-// shortcut: a drink-colored block stands in for the photo (plan step 9); tapping opens the cafe until sip detail (step 6).
+// shortcut: a drink-colored block stands in for the photo (plan step 9).
 export function SipCard({ sip }: { sip: FeedSip }) {
   const theme = useTheme();
   const who = sip.profiles?.display_name || sip.profiles?.username || 'Someone';
@@ -40,7 +40,7 @@ export function SipCard({ sip }: { sip: FeedSip }) {
 
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: sip.place_id } })}
+      onPress={() => router.push({ pathname: '/sip/[id]', params: { id: sip.id } })}
       accessibilityRole="button"
       accessibilityLabel={`${sip.drink_name}, ${who} at ${where}, rated ${sip.taste} stars`}
       style={[styles.card, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>

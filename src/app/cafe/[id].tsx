@@ -116,7 +116,11 @@ export default function CafeScreen() {
             <ThemedText style={styles.heading}>Reviews</ThemedText>
             {reviews.length === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
             {reviews.map((s) => (
-              <View key={s.id} style={[styles.card, { backgroundColor: theme.card }]}>
+              <Pressable
+                key={s.id}
+                onPress={() => router.push({ pathname: '/sip/[id]', params: { id: s.id } })}
+                accessibilityRole="button"
+                style={[styles.card, { backgroundColor: theme.card }]}>
                 <Pressable
                   onPress={() => router.push({ pathname: '/user/[id]', params: { id: s.user_id } })}
                   accessibilityRole="link"
@@ -132,7 +136,7 @@ export default function CafeScreen() {
                   ★ {s.taste}
                 </ThemedText>
                 {s.notes && <ThemedText>{s.notes}</ThemedText>}
-              </View>
+              </Pressable>
             ))}
 
             {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}

@@ -38,7 +38,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
 
 5. ✅ **Home feed** (PDF 11–14). Following tab (sips from people you follow), Feed tab (all public sips), and the empty state with "Find people".
    *Test:* a sip posted on account 2 shows up on account 1's Following tab.
-6. **Sip detail** (PDF 15, 17–18). Tap a sip anywhere to see it in full. Edit or delete your own sip.
+6. ✅ **Sip detail** (PDF 15, 17–18). Tap a sip anywhere to see it in full. Edit or delete your own sip.
    *Test:* open, edit and delete a sip.
 7. **Likes and comments** (PDF 16). Needs new `likes` and `comments` tables.
    *Test:* like and comment from account 2 and see them on account 1.
