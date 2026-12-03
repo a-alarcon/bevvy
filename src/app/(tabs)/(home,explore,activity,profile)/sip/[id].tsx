@@ -29,7 +29,7 @@ type Sip = FeedSip & {
 
 const labelOf = (options: readonly { value: string; label: string }[], v: string | null) => options.find((o) => o.value === v)?.label;
 
-// shortcut: no save, share, mute or report yet (plan steps 9, 11, 20, 21).
+// shortcut: no share or mute for a single sip.
 export default function SipScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();

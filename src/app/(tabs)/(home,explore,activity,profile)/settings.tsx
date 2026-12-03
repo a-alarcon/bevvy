@@ -20,7 +20,7 @@ const SECTIONS = [
   { value: 'recent_visits', label: 'Recent visits' },
 ];
 
-// shortcut: Account settings, Notifications and Help rows come with plan steps 21 and 24.
+// shortcut: Notifications and Help rows come with plan step 24.
 export default function SettingsScreen() {
   const appearance = useAppearanceChoice();
   const theme = useTheme();

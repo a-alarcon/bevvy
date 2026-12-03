@@ -21,7 +21,7 @@ export default function TabLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
       </NativeTabs.Trigger>
 
-      {/* shortcut: "+" is a normal tab for now; make it open the log flow as a modal in step 3. */}
+      {/* shortcut: "+" is a normal tab, not a modal log flow. */}
       <NativeTabs.Trigger name="log">
         <NativeTabs.Trigger.Label>Log</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="plus.circle.fill" md="add_circle" />

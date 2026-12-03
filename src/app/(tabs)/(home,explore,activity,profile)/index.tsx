@@ -28,7 +28,7 @@ function savedFeed(tab: Tab, userId: string): Saved | null {
   }
 }
 
-// shortcut: no Featured tab (needs events and suggestions, plan steps 15 and 19), no drink filter chips,
+// shortcut: no Featured tab or drink filter chips,
 // and only the latest 30 sips; add paging when feeds get long.
 export default function HomeScreen() {
   const theme = useTheme();

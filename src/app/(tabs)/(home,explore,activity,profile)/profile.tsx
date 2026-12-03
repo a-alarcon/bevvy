@@ -9,7 +9,6 @@ import { ThemedText } from '@/components/themed-text';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/theme';
 
-// shortcut: no taste profile or favorites yet (plan steps 11 and 13).
 export default function ProfileScreen() {
   const theme = useTheme();
   const { profile } = useProfile();

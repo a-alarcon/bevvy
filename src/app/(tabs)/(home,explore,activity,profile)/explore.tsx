@@ -56,7 +56,7 @@ const TABS: { value: Tab; label: string }[] = [
 const DRINK_ORDER = ['coffee', 'matcha', 'hojicha', 'milk_tea', 'tea', 'fruit_tea', 'ube'];
 const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(v) : order.length);
 
-// shortcut: no Happening soon (step 19), Browse by city, opening hours or Suggest a spot (step 16).
+// shortcut: no Browse by city or opening hours (the schema has no hours).
 // Distances are from the middle of the map, so no location permission is needed.
 export default function ExploreScreen() {
   const theme = useTheme();
