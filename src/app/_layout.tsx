@@ -47,6 +47,7 @@ export default function RootLayout() {
         <Stack.Protected guard={!!session && !needsSetup}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="cafe/[id]" />
+          <Stack.Screen name="cafe/reviews/[id]" />
           <Stack.Screen name="edit-profile" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="preferences" />

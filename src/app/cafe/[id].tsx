@@ -1,77 +1,91 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ReviewCard } from '@/components/review-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
-type Cafe = { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null; osm_id: string | null };
-type Review = {
+type Cafe = {
   id: string;
-  user_id: string;
-  drink_name: string;
-  taste: number;
-  notes: string | null;
-  sipped_on: string;
-  profiles: { username: string | null; display_name: string | null } | null;
+  name: string | null;
+  area: string | null;
+  lat: number | null;
+  lng: number | null;
+  osm_id: string | null;
 };
 
-// shortcut: no hours, phone, menu, review tags, events or branches yet: the schema has none of them.
+// shortcut: no hours, phone, events or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
 export default function CafeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const scheme = useColorScheme();
   const [cafe, setCafe] = useState<Cafe | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [count, setCount] = useState(0);
+  const [liked, setLiked] = useState<Set<string>>(new Set());
+  const [loads, setLoads] = useState(0);
   const [photos, setPhotos] = useState<{ path: string; sip_id: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { userId } = useProfile();
   const [favorite, setFavorite] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const [c, r, p, f] = await Promise.all([
-        supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
-        // RLS already hides other people's private and non-mutual sips.
-        supabase
-          .from('sips')
-          .select('id, user_id, drink_name, taste, notes, sipped_on, profiles!sips_user_id_fkey(username, display_name)', { count: 'exact' })
-          .eq('place_id', id)
-          .order('created_at', { ascending: false })
-          .limit(50),
-        // Latest photos from sips here that you're allowed to see.
-        supabase
-          .from('sip_photos')
-          .select('path, sip_id, sip:sips!inner(place_id)')
-          .eq('sip.place_id', id)
-          .order('created_at', { ascending: false })
-          .limit(12),
-        supabase.from('favorites').select('place_id').eq('place_id', id).eq('user_id', userId ?? '').maybeSingle(),
-      ]);
-      if (cancelled) return;
-      setError(c.error?.message ?? r.error?.message ?? null);
-      setCafe(c.data);
-      setReviews((r.data as Review[] | null) ?? []);
-      setCount(r.count ?? 0);
-      setPhotos(p.data ?? []);
-      setFavorite(!!f.data);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, userId]);
+  // Reload on focus so likes and new sips show after you come back.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        const [c, r, p, f] = await Promise.all([
+          supabase.from('places').select('id, name, area, lat, lng, osm_id').eq('id', id).single(),
+          loadReviews(id),
+          // Latest photos from sips here that you're allowed to see.
+          supabase
+            .from('sip_photos')
+            .select('path, sip_id, sip:sips!inner(place_id)')
+            .eq('sip.place_id', id)
+            .order('created_at', { ascending: false })
+            .limit(12),
+          supabase
+            .from('favorites')
+            .select('place_id')
+            .eq('place_id', id)
+            .eq('user_id', userId ?? '')
+            .maybeSingle(),
+        ]);
+        const mine = await loadMine(userId, id);
+        if (cancelled) return;
+        setError(c.error?.message ?? r.error ?? null);
+        setCafe(c.data);
+        setReviews(r.reviews);
+        setLiked(mine.liked);
+        setLoads((n) => n + 1);
+        setPhotos(p.data ?? []);
+        setFavorite(!!f.data);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [id, userId]),
+  );
 
-  // shortcut: average taste of the latest 50 sips, computed here; move to a database view when cafes get busy.
-  const rating = reviews.length ? reviews.reduce((sum, s) => sum + Number(s.taste), 0) / reviews.length : null;
+  const count = reviews.length;
+  const rating = summaryOf(reviews).taste;
+  const tags = tagsFrom(reviews).slice(0, 5);
+  const menu = menuFrom(reviews).slice(0, 8);
+  // The carousel: the most relevant review first, then the newest others.
+  const top = [...reviews].sort(byRelevance)[0];
+  const carousel = top ? [top, ...reviews.filter((r) => r.id !== top.id).slice(0, 4)] : [];
 
   // Flips at once and flips back if the database says no.
   async function toggleFavorite() {
@@ -97,17 +111,55 @@ export default function CafeScreen() {
     Linking.openURL(url);
   }
 
+  const at = cafe && cafe.lat !== null && cafe.lng !== null ? { latitude: cafe.lat, longitude: cafe.lng } : null;
+
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={8}
-          style={[styles.circle, { backgroundColor: theme.card }]}>
-          <ThemedText style={styles.chevron}>‹</ThemedText>
-        </Pressable>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: at ? 0 : insets.top + 64 }]}>
+        {/* The spot on a quiet map, edge to edge, fading into the page (design p.96). Touches pass through so the page scrolls. */}
+        {at && (
+          <View
+            pointerEvents="none"
+            style={[styles.map, { height: insets.top + 250 }]}
+            accessible
+            accessibilityLabel={`Map showing ${cafe?.name}`}>
+            <MapView
+              style={StyleSheet.absoluteFill}
+              // Street level (altitude on iOS, zoom on Android), centered a little south so the pin sits above the fade.
+              initialCamera={{ center: { latitude: at.latitude - 0.0006, longitude: at.longitude }, altitude: 1500, zoom: 16, heading: 0, pitch: 0 }}
+              mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+              userInterfaceStyle={scheme === 'dark' ? 'dark' : 'light'}
+              showsPointsOfInterests={false}
+              showsCompass={false}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              toolbarEnabled={false}>
+              <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
+                <View style={styles.pin}>
+                  <View style={[styles.pinHead, { backgroundColor: theme.drink.ube, borderColor: theme.paper }]}>
+                    <SymbolView name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }} size={18} tintColor={theme.paper} />
+                  </View>
+                  <View style={[styles.pinTip, { backgroundColor: theme.drink.ube }]} />
+                </View>
+              </Marker>
+            </MapView>
+            {/* Soft fades: top keeps the status bar readable, bottom melts the map into the page. */}
+            <View
+              style={[
+                styles.fade,
+                { top: 0, height: insets.top + 50, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}B3, ${theme.bg}00)` },
+              ]}
+            />
+            <View
+              style={[
+                styles.fade,
+                { bottom: 0, height: 140, experimental_backgroundImage: `linear-gradient(to bottom, ${theme.bg}00, ${theme.bg}D9 60%, ${theme.bg})` },
+              ]}
+            />
+          </View>
+        )}
 
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
@@ -145,9 +197,16 @@ export default function CafeScreen() {
                 disabled={favBusy}
                 accessibilityRole="button"
                 accessibilityState={{ selected: favorite, busy: favBusy }}
-                style={[styles.chip, { backgroundColor: favorite ? theme.pink + '40' : theme.card }]}>
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: favorite ? theme.pink + '40' : theme.card,
+                  },
+                ]}>
                 <ThemedText type="small" style={{ opacity: 1 }}>
-                  <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>{favorite ? '♥' : '♡'}</ThemedText>{' '}
+                  <ThemedText type="small" style={{ color: theme.pink, opacity: 1 }}>
+                    {favorite ? '♥' : '♡'}
+                  </ThemedText>{' '}
                   {favorite ? 'Favorited' : 'Favorite'}
                 </ThemedText>
               </Pressable>
@@ -160,7 +219,12 @@ export default function CafeScreen() {
                   {photos.map((ph) => (
                     <Pressable
                       key={ph.path}
-                      onPress={() => router.push({ pathname: '/sip/[id]', params: { id: ph.sip_id } })}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/sip/[id]',
+                          params: { id: ph.sip_id },
+                        })
+                      }
                       accessibilityRole="button"
                       accessibilityLabel="Open this photo's sip">
                       <Image source={{ uri: photoUrl(ph.path) }} style={styles.photo} contentFit="cover" transition={150} />
@@ -170,31 +234,101 @@ export default function CafeScreen() {
               </>
             )}
 
-            <ThemedText style={styles.heading}>Reviews</ThemedText>
-            {reviews.length === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
-            {reviews.map((s) => (
-              <Pressable
-                key={s.id}
-                onPress={() => router.push({ pathname: '/sip/[id]', params: { id: s.id } })}
-                accessibilityRole="button"
-                style={[styles.card, { backgroundColor: theme.card }]}>
+            <View style={styles.headingRow}>
+              <ThemedText style={styles.heading}>Reviews</ThemedText>
+              {count > 0 && (
                 <Pressable
-                  onPress={() => router.push({ pathname: '/user/[id]', params: { id: s.user_id } })}
-                  accessibilityRole="link"
-                  hitSlop={6}>
-                  <ThemedText style={{ fontWeight: '600' }}>
-                    {s.profiles?.display_name || (s.profiles?.username ? `@${s.profiles.username}` : 'Someone')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/cafe/reviews/[id]',
+                      params: { id },
+                    })
+                  }
+                  accessibilityRole="button"
+                  hitSlop={8}>
+                  <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                    See all {count}
                   </ThemedText>
                 </Pressable>
-                <ThemedText type="small">
-                  {s.drink_name} · {s.sipped_on}
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
-                  ★ {s.taste}
-                </ThemedText>
-                {s.notes && <ThemedText>{s.notes}</ThemedText>}
-              </Pressable>
-            ))}
+              )}
+            </View>
+            {count === 0 && <ThemedText type="small">No sips here yet. Be the first.</ThemedText>}
+            {tags.length > 0 && (
+              <View style={styles.tags}>
+                {tags.map((t) => (
+                  <View key={t.name} style={[styles.tag, { backgroundColor: theme.card }]}>
+                    <ThemedText type="small" style={{ opacity: 1 }}>
+                      {t.name} · {t.count}
+                    </ThemedText>
+                  </View>
+                ))}
+              </View>
+            )}
+            {carousel.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+                {carousel.map((r, i) => (
+                  <ReviewCard
+                    key={`${r.id}-${loads}`}
+                    review={r}
+                    liked={liked.has(r.id)}
+                    label={i === 0 ? 'Top review' : 'Recent'}
+                    compact
+                  />
+                ))}
+              </ScrollView>
+            )}
+
+            {menu.length > 0 && (
+              <>
+                <View style={styles.headingRow}>
+                  <ThemedText style={styles.heading}>Menu</ThemedText>
+                  <Pressable
+                    onPress={() =>
+                      router.navigate({
+                        pathname: '/log',
+                        params: { placeId: id },
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a drink by logging a sip"
+                    style={[styles.add, { backgroundColor: theme.primary }]}>
+                    <ThemedText
+                      type="small"
+                      style={{
+                        color: theme.onPrimary,
+                        opacity: 1,
+                        fontWeight: '600',
+                      }}>
+                      + Add
+                    </ThemedText>
+                  </Pressable>
+                </View>
+                <View style={[styles.menu, { backgroundColor: theme.card }]}>
+                  {menu.map((m, i) => (
+                    <View
+                      key={m.name}
+                      style={[
+                        styles.menuRow,
+                        i > 0 && {
+                          borderTopWidth: StyleSheet.hairlineWidth,
+                          borderColor: theme.text + '22',
+                        },
+                      ]}
+                      accessible
+                      accessibilityLabel={`${m.name}, rated ${m.rating.toFixed(1)}, ${m.sips} sips`}>
+                      <View style={styles.flex}>
+                        <ThemedText style={{ fontWeight: '600' }}>{m.name}</ThemedText>
+                        <ThemedText type="small">
+                          {m.price != null ? `₱${Math.round(m.price)} · ` : ''}
+                          {m.sips} {m.sips === 1 ? 'sip' : 'sips'}
+                        </ThemedText>
+                      </View>
+                      <ThemedText style={{ fontWeight: '600' }}>★ {m.rating.toFixed(1)}</ThemedText>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
 
             {/* Required by OpenStreetMap's license (ODbL) for spots that came from it. */}
             {cafe.osm_id && (
@@ -205,6 +339,15 @@ export default function CafeScreen() {
           </>
         )}
       </ScrollView>
+
+      <Pressable
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        hitSlop={8}
+        style={[styles.circle, styles.back, { backgroundColor: theme.card, top: insets.top + 8 }]}>
+        <ThemedText style={styles.chevron}>‹</ThemedText>
+      </Pressable>
 
       {cafe && (
         <Pressable
@@ -221,16 +364,69 @@ export default function CafeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 12, padding: 20, paddingBottom: 140 },
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  back: { position: 'absolute', left: 20 },
+  map: { marginHorizontal: -20, marginBottom: -56 }, // the title rides up over the fade
+  fade: { position: 'absolute', left: 0, right: 0 },
+  pin: { alignItems: 'center' },
+  pinHead: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 4px 10px rgba(58, 22, 18, 0.25)',
+  },
+  pinTip: { width: 12, height: 12, marginTop: -7, transform: [{ rotate: '45deg' }], borderRadius: 2 },
   chevron: { fontSize: 28, lineHeight: 30 },
-  pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14 },
+  pill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 14,
+  },
   caps: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
   chips: { flexDirection: 'row', gap: 10 },
   chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
-  heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 12 },
-  card: { gap: 4, padding: 14, borderRadius: 16 },
+  heading: {
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    fontWeight: '600',
+    marginTop: 12,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
+  bleed: { marginHorizontal: -20 },
+  carousel: { gap: 12, paddingHorizontal: 20 },
+  add: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16 },
+  menu: { borderRadius: 20, paddingHorizontal: 16 },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
   photos: { gap: 10 },
   photo: { width: 140, height: 180, borderRadius: 18 },
   attribution: { textAlign: 'right', fontSize: 12 },
-  fab: { position: 'absolute', right: 20, paddingHorizontal: 22, minHeight: 50, borderRadius: 25, justifyContent: 'center' },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    paddingHorizontal: 22,
+    minHeight: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+  },
 });
