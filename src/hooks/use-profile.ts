@@ -10,6 +10,7 @@ export type Profile = {
   bio?: string | null; // these three come from 20261203000000_profile_details.sql
   home_city?: string | null;
   instagram?: string | null;
+  activity_read_at?: string; // from 20261204010000_activity_read_at.sql
 };
 
 // One shared copy so any screen can refresh it (e.g. after saving a username) and the root layout sees it.

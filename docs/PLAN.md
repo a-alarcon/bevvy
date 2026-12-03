@@ -42,7 +42,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
    *Test:* open, edit and delete a sip.
 7. ✅ **Likes and comments** (PDF 16). Needs new `likes` and `comments` tables.
    *Test:* like and comment from account 2 and see them on account 1.
-8. **Activity** (PDF 58). Likes, comments and new followers, plus "Mark all read". Built from steps 4 and 7.
+8. ✅ **Activity** (PDF 58). Likes, comments and new followers, plus "Mark all read". Built from steps 4 and 7.
    *Test:* account 2's like appears in account 1's Activity.
 
 ## Phase C: richer sips and places
