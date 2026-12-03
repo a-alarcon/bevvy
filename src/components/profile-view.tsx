@@ -1,14 +1,18 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
+import { drinkColor } from '@/components/sip-card';
 import { SpotTile, type Spot } from '@/components/spot-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import type { Profile } from '@/hooks/use-profile';
+import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
@@ -16,10 +20,12 @@ import { fonts, useTheme } from '@/theme';
 type SipRow = {
   id: string;
   drink_name: string;
+  drink_type: string;
   taste: number;
   sipped_on: string;
   place_id: string;
   places: { name: string | null; area: string | null; google_place_id: string | null } | null;
+  sip_photos: { path: string }[];
 };
 type Stats = { visits: number; avg: number | null; following: number; followers: number };
 
@@ -58,10 +64,11 @@ export function ProfileView({
         const [list, tastes, following, followers, favs] = await Promise.all([
           supabase
             .from('sips')
-            .select('id, drink_name, taste, sipped_on, place_id, places(name, area, google_place_id)')
+            .select('id, drink_name, drink_type, taste, sipped_on, place_id, places(name, area, google_place_id), sip_photos(path)')
             .eq('user_id', userId)
+            .order('sipped_on', { ascending: false })
             .order('created_at', { ascending: false })
-            .limit(50),
+            .limit(10),
           // shortcut: loads every rating to average them (up to 1000); move to a database view if people log more.
           supabase.from('sips').select('taste').eq('user_id', userId),
           count('follower_id'),
@@ -76,7 +83,7 @@ export function ProfileView({
         ]);
         if (cancelled) return;
         setError(list.error?.message ?? tastes.error?.message ?? null);
-        const rows = (list.data as SipRow[] | null) ?? [];
+        const rows = (list.data as unknown as SipRow[] | null) ?? [];
         setSips(rows);
         setFavorites(((favs.data ?? []) as unknown as { place: Spot | null }[]).flatMap((f) => (f.place ? [f.place] : [])));
         setFavoriteCount(favs.count ?? 0);
@@ -111,6 +118,7 @@ export function ProfileView({
   };
   const anyGoogle = sips?.some((s) => s.places?.google_place_id);
   const name = profile.display_name || profile.username || '';
+  const openVisits = () => router.push({ pathname: '/visits/[id]', params: { id: userId } });
   const openFollows = (tab: 'followers' | 'following') =>
     router.push({ pathname: '/follows/[id]', params: { id: userId, tab } });
 
@@ -123,6 +131,21 @@ export function ProfileView({
       accessibilityLabel={`${value} ${label}`}>
       <ThemedText style={styles.statValue}>{value}</ThemedText>
       <ThemedText type="small">{label}</ThemedText>
+    </Pressable>
+  );
+
+  const menuRow = (icon: SymbolViewProps['name'], label: string, value: string | number, onPress?: () => void) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      style={styles.menuRow}>
+      <SymbolView name={icon} size={20} tintColor={theme.text} />
+      <ThemedText style={[styles.flex, { fontWeight: '600' }]}>{label}</ThemedText>
+      <ThemedText type="small">{value}</ThemedText>
+      {onPress && <ThemedText type="small">›</ThemedText>}
     </Pressable>
   );
 
@@ -151,7 +174,7 @@ export function ProfileView({
         </View>
 
         <View style={[styles.stats, { backgroundColor: theme.card }]}>
-          {stat(stats?.visits ?? '–', 'Visits')}
+          {stat(stats?.visits ?? '–', 'Visits', openVisits)}
           {stat(stats?.avg != null ? stats.avg.toFixed(1) : '–', 'Avg rating')}
           {stat(stats?.following ?? '–', 'Following', () => openFollows('following'))}
           {stat(stats?.followers ?? '–', 'Followers', () => openFollows('followers'))}
@@ -181,28 +204,69 @@ export function ProfileView({
           </View>
         )}
 
-        <ThemedText style={styles.heading}>{isMe ? 'Your sips' : 'Sips'}</ThemedText>
+        <View style={styles.headingRow}>
+          <ThemedText style={styles.heading}>Recent visits</ThemedText>
+          {!!sips?.length && (
+            <Pressable onPress={openVisits} accessibilityRole="button" hitSlop={8}>
+              <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                See all
+              </ThemedText>
+            </Pressable>
+          )}
+        </View>
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
             {error}
           </ThemedText>
         )}
-        {sips?.length === 0 && (
-          <ThemedText type="small">{isMe ? 'No sips yet. Tap Log to add your first.' : 'No sips to show yet.'}</ThemedText>
-        )}
-        {sips?.map((s) => (
-          <Pressable
-            key={s.id}
-            onPress={() => router.push({ pathname: '/sip/[id]', params: { id: s.id } })}
-            accessibilityRole="button"
-            style={[styles.card, { backgroundColor: theme.card }]}>
-            <ThemedText style={{ fontWeight: '600' }}>{s.drink_name}</ThemedText>
-            <ThemedText type="small">{spotOf(s).filter(Boolean).join(' · ')}</ThemedText>
-            <ThemedText type="small">
-              <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>★ {s.taste}</ThemedText> · {s.sipped_on}
+        {sips?.length === 0 ? (
+          <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
+            <ThemedText type="small" style={styles.center}>
+              {isMe ? 'No visits yet. Tap Log to add your first sip.' : 'No visits to show yet.'}
             </ThemedText>
-          </Pressable>
-        ))}
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+            {sips?.map((s) => {
+              const stars = Math.round(Number(s.taste));
+              return (
+                <Pressable
+                  key={s.id}
+                  onPress={() => router.push({ pathname: '/sip/[id]', params: { id: s.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.drink_name}, ${spotOf(s)[0] ?? ''}, ${s.taste} stars`}
+                  style={styles.visit}>
+                  <View style={[styles.visitImage, { backgroundColor: drinkColor(theme, s.drink_type) }]}>
+                    {s.sip_photos[0] && (
+                      <Image source={{ uri: photoUrl(s.sip_photos[0].path) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    )}
+                  </View>
+                  <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                    {s.drink_name}
+                  </ThemedText>
+                  <ThemedText type="small" numberOfLines={1}>
+                    {spotOf(s)[0]}
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                    {'★'.repeat(stars) + '☆'.repeat(5 - stars)}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* shortcut: Lists and Bookmarks have no tables yet (plan step 17), so their rows say Soon and don't open. */}
+        <View style={[styles.menu, { backgroundColor: theme.card }]}>
+          {menuRow({ ios: 'mappin', android: 'location_on' }, 'Visits', stats?.visits ?? '–', openVisits)}
+          {menuRow({ ios: 'list.bullet', android: 'list' }, 'Lists', 'Soon')}
+          {isMe && menuRow({ ios: 'bookmark', android: 'bookmark' }, 'Bookmarks', 'Soon')}
+        </View>
+        {!isMe && (
+          <ThemedText type="small" style={styles.center}>
+            Only {name}&apos;s public and mutual sips are shown.
+          </ThemedText>
+        )}
         {anyGoogle && <GoogleAttribution />}
       </ScrollView>
     </ThemedView>
@@ -222,5 +286,10 @@ const styles = StyleSheet.create({
   emptyCard: { padding: 18, borderRadius: 18 },
   favRow: { flexDirection: 'row', gap: 10 },
   favTile: { width: '22.5%' },
-  card: { gap: 2, padding: 14, borderRadius: 14 },
+  bleed: { marginHorizontal: -20 },
+  carousel: { gap: 12, paddingHorizontal: 20 },
+  visit: { width: 150, gap: 2 },
+  visitImage: { height: 110, borderRadius: 16, overflow: 'hidden', marginBottom: 6 },
+  menu: { borderRadius: 18, paddingHorizontal: 16, marginTop: 8 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
 });

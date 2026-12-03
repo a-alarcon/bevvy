@@ -77,10 +77,17 @@ export default function LogScreen() {
                   await savePhotos(userId, data.id, photos).catch((e: Error) =>
                     Alert.alert('Sip posted, photos did not upload', `${e.message}\n\nYou can add them with Edit sip.`),
                   );
+                  // First sip at this cafe = a new passport stamp.
+                  const { data: mine } = await supabase.from('sips').select('place_id').eq('user_id', userId);
+                  const atThisCafe = (mine ?? []).filter((s) => s.place_id === place.id).length;
+                  const stampNumber = new Set((mine ?? []).map((s) => s.place_id)).size;
                   setPlace(null);
                   setFormKey((k) => k + 1);
                   router.setParams({ placeId: undefined }); // so the same cafe can prefill again next time
                   router.navigate('/profile');
+                  if (atThisCafe === 1) {
+                    router.push({ pathname: '/stamp/[id]', params: { id: place.id, n: String(stampNumber), day: fields.sipped_on } });
+                  }
                   return null;
                 }}
               />
