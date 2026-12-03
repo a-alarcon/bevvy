@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
 import { dark, light } from '@/theme';
 
@@ -18,8 +19,17 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const session = useSession();
+  const { userId, profile } = useProfile();
   const [fontsLoaded, fontError] = useFonts({ Roboto_400Regular }); // Roboto is only for the Google Maps credit
-  const loading = session === undefined || (!fontsLoaded && !fontError);
+  const sessionUserId = session?.user.id;
+
+  useEffect(() => {
+    if (sessionUserId) refreshProfile();
+  }, [sessionUserId]);
+
+  const profileLoading = !!sessionUserId && userId !== sessionUserId;
+  const loading = session === undefined || profileLoading || (!fontsLoaded && !fontError);
+  const needsSetup = !!session && !profile?.username;
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -30,9 +40,12 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? navDark : navLight}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session}>
+        <Stack.Protected guard={!!session && !needsSetup}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="cafe/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={needsSetup}>
+          <Stack.Screen name="setup-profile" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
