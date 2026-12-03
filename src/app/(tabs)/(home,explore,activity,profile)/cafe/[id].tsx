@@ -1,13 +1,18 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { Linking, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { ActionChip } from '@/components/action-chip';
+import { Avatar } from '@/components/avatar';
+import { showSheet } from '@/components/dialogs';
+import { tileFill } from '@/components/sip-card';
+import { DRINK_TYPES } from '@/components/sip-form';
 import { EventRow } from '@/components/event-row';
 import { MapPin } from '@/components/map-pin';
 import { ReviewCard } from '@/components/review-card';
@@ -16,6 +21,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { googleDetails } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { EVENT_COLUMNS, isPast, whenText, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
@@ -28,12 +34,20 @@ type Cafe = {
   lat: number | null;
   lng: number | null;
   osm_id: string | null;
+  google_place_id: string | null;
   kind: 'venue' | 'vendor';
 };
 
 // shortcut: no hours, phone or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
 export default function CafeScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // gname/garea/glat/glng: a Google spot's live details, passed from Explore (Bevvy may store only its ID).
+  const { id, gname, garea, glat, glng } = useLocalSearchParams<{
+    id: string;
+    gname?: string;
+    garea?: string;
+    glat?: string;
+    glng?: string;
+  }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
@@ -49,6 +63,7 @@ export default function CafeScreen() {
   const [favBusy, setFavBusy] = useState(false);
   const [bookmark, setBookmark] = useState(false);
   const [markBusy, setMarkBusy] = useState(false);
+  const [following, setFollowing] = useState<Set<string>>(new Set());
 
   // Reload on focus so likes and new sips show after you come back.
   useFocusEffect(
@@ -56,7 +71,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id, kind').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, kind').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -79,9 +94,27 @@ export default function CafeScreen() {
             .maybeSingle(),
         ]);
         const mine = await loadMine(userId, id);
+        // A Google spot has no stored name or location: use what Explore passed, and look up the rest live.
+        let cafeRow = c.data;
+        if (cafeRow && !cafeRow.name && cafeRow.google_place_id) {
+          const live =
+            gname && glat && glng
+              ? null
+              : await googleDetails([cafeRow.google_place_id]).then(
+                  (g) => g[0] ?? null,
+                  () => null,
+                );
+          cafeRow = {
+            ...cafeRow,
+            name: gname || live?.name || 'Google Maps spot',
+            area: garea || live?.area || null,
+            lat: glat ? Number(glat) : (live?.lat ?? null),
+            lng: glng ? Number(glng) : (live?.lng ?? null),
+          };
+        }
         if (cancelled) return;
         setError(c.error?.message ?? r.error ?? null);
-        setCafe(c.data);
+        setCafe(cafeRow);
         setReviews(r.reviews);
         setLiked(mine.liked);
         setLoads((n) => n + 1);
@@ -92,8 +125,18 @@ export default function CafeScreen() {
       return () => {
         cancelled = true;
       };
-    }, [id, userId]),
+    }, [id, userId, gname, garea, glat, glng]),
   );
+
+  // People you follow, for "Arlson and Jed logged sips here".
+  useEffect(() => {
+    if (!userId) return;
+    supabase
+      .from('follows')
+      .select('followee_id')
+      .eq('follower_id', userId)
+      .then(({ data }) => setFollowing(new Set((data ?? []).map((f) => f.followee_id as string))));
+  }, [userId]);
 
   // Events held here, or that this cafe or pop-up takes part in: upcoming soonest first, then past ones.
   useEffect(() => {
@@ -121,6 +164,26 @@ export default function CafeScreen() {
   const count = reviews.length;
   const rating = summaryOf(reviews).taste;
   const tags = tagsFrom(reviews).slice(0, 5);
+  // Top details (design p.96): neighborhood pill, most-logged drink as the kind of spot, full address.
+  const parts = cafe?.area?.split(',').map((x) => x.trim()) ?? [];
+  const neighborhood = parts.slice(-2).join(', ');
+  const fullAddress = parts.length > 2 ? cafe?.area : null;
+  const typeCount = new Map<string, number>();
+  for (const r of reviews) typeCount.set(r.drink_type, (typeCount.get(r.drink_type) ?? 0) + 1);
+  const topType = [...typeCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const kindLabel = DRINK_TYPES.find((d) => d.value === topType)?.label;
+  const friends = [...new Map(reviews.filter((r) => following.has(r.user_id)).map((r) => [r.user_id, r])).values()];
+  const friendName = (r: Review) => r.profiles?.display_name || r.profiles?.username || 'Someone';
+  const friendsText =
+    friends.length === 0
+      ? ''
+      : friends.length === 1
+        ? `${friendName(friends[0])} logged a sip here`
+        : friends.length === 2
+          ? `${friendName(friends[0])} and ${friendName(friends[1])} logged sips here`
+          : `${friendName(friends[0])}, ${friendName(friends[1])} and ${friends.length - 2} more logged sips here`;
+  const nextEvent = vendor ? null : (shownEvents[0] ?? null);
+  const otherEvents = vendor ? shownEvents : shownEvents.slice(1);
   const menu = menuFrom(reviews).slice(0, 8);
   // The carousel: the most relevant review first, then the newest others.
   const top = [...reviews].sort(byRelevance)[0];
@@ -224,20 +287,37 @@ export default function CafeScreen() {
             <>
               {(cafe.area || vendor) && (
                 <View style={[styles.pill, { backgroundColor: theme.card }]}>
-                  <ThemedText type="small" style={styles.caps}>
-                    {vendor && !at ? 'Pop-up · No fixed location' : cafe.area}
+                  <SymbolView name={{ ios: 'mappin', android: 'location_on' }} size={12} tintColor={theme.text} />
+                  <ThemedText type="small" style={styles.caps} numberOfLines={1}>
+                    {vendor && !at ? 'Pop-up · No fixed location' : neighborhood}
                   </ThemedText>
                 </View>
               )}
               <ThemedText type="title">{cafe.name}</ThemedText>
-              <ThemedText type="small">
-                {rating !== null && (
-                  <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
-                    ★ {rating.toFixed(1)} ·{' '}
-                  </ThemedText>
+              <View style={styles.metaRow}>
+                {kindLabel && (
+                  <View style={[styles.kind, { backgroundColor: theme.text + '12' }]}>
+                    <ThemedText type="small" style={{ opacity: 1 }}>
+                      {kindLabel}
+                    </ThemedText>
+                  </View>
                 )}
-                {count} {count === 1 ? 'sip' : 'sips'}
-              </ThemedText>
+                <ThemedText type="small">
+                  {rating !== null && (
+                    <>
+                      <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                        ★{' '}
+                      </ThemedText>
+                      <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>
+                        {rating.toFixed(1)}
+                      </ThemedText>
+                      {' · '}
+                    </>
+                  )}
+                  {count} {count === 1 ? 'sip' : 'sips'}
+                </ThemedText>
+              </View>
+              {fullAddress && <ThemedText type="small">{fullAddress}</ThemedText>}
 
               {/* One row that scrolls sideways when the chips don't fit. */}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
@@ -270,13 +350,55 @@ export default function CafeScreen() {
                 />
               </ScrollView>
 
-              {shownEvents.length > 0 && (
+              {friends.length > 0 && (
+                <View style={[styles.friends, { backgroundColor: theme.card }]}>
+                  <View style={styles.faces}>
+                    {friends.slice(0, 3).map((r, i) => (
+                      <View key={r.user_id} style={[styles.face, i > 0 && styles.faceOverlap, { borderColor: theme.card }]}>
+                        <Avatar name={friendName(r)} size={30} />
+                      </View>
+                    ))}
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }} numberOfLines={2}>
+                      {friendsText}
+                    </ThemedText>
+                    <ThemedText type="small">Their takes show up in Reviews</ThemedText>
+                  </View>
+                </View>
+              )}
+
+              {nextEvent && (
+                <Pressable
+                  onPress={() => router.push({ pathname: '/event/[id]', params: { id: nextEvent.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Happening here: ${nextEvent.name}`}
+                  style={[styles.banner, tileFill(theme.pink)]}>
+                  <View style={[styles.dateTile, { backgroundColor: theme.paper }]}>
+                    <ThemedText style={[styles.dateMonth, { color: theme.pink }]}>
+                      {new Date(nextEvent.starts_at).toLocaleDateString(undefined, { month: 'short' })}
+                    </ThemedText>
+                    <ThemedText style={styles.dateDay}>{new Date(nextEvent.starts_at).getDate()}</ThemedText>
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText type="small" style={[styles.caps, { color: theme.onDrink, opacity: 0.9 }]}>
+                      Happening here
+                    </ThemedText>
+                    <ThemedText style={[styles.bannerTitle, { color: theme.onDrink }]} numberOfLines={1}>
+                      {nextEvent.name}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={[styles.chevron, { color: theme.onDrink }]}>›</ThemedText>
+                </Pressable>
+              )}
+
+              {otherEvents.length > 0 && (
                 <>
                   <ThemedText style={styles.heading}>
-                    {vendor ? `Appearances · ${events.length}` : 'Events here'}
+                    {vendor ? `Appearances · ${events.length}` : 'More events here'}
                   </ThemedText>
                   <View style={[styles.eventsCard, { backgroundColor: theme.card }]}>
-                    {shownEvents.map((e) => (
+                    {otherEvents.map((e) => (
                       <EventRow key={e.id} event={e} note={isPast(e) ? `Past · ${whenText(e)}` : undefined} />
                     ))}
                   </View>
@@ -441,6 +563,35 @@ export default function CafeScreen() {
       </Pressable>
 
       {cafe && (
+        <View style={[styles.rightButtons, { top: insets.top + 8 }]}>
+          <Pressable
+            onPress={() => Share.share({ message: [cafe.name, cafe.area].filter(Boolean).join(' · ') + ' on Bevvy' })}
+            accessibilityRole="button"
+            accessibilityLabel="Share"
+            hitSlop={8}
+            style={[styles.circle, { backgroundColor: theme.card }]}>
+            <SymbolView name={{ ios: 'square.and.arrow.up', android: 'share' }} size={18} tintColor={theme.text} />
+          </Pressable>
+          <Pressable
+            onPress={() =>
+              showSheet(
+                [
+                  { label: 'Add to list', onPress: () => router.push({ pathname: '/save/[id]', params: { id } }) },
+                  { label: 'Suggest an edit', onPress: () => router.push({ pathname: '/suggest', params: { placeId: id } }) },
+                ],
+                cafe.name ?? undefined,
+              )
+            }
+            accessibilityRole="button"
+            accessibilityLabel="More"
+            hitSlop={8}
+            style={[styles.circle, { backgroundColor: theme.card }]}>
+            <ThemedText style={{ fontSize: 18, lineHeight: 20, fontWeight: '700' }}>•••</ThemedText>
+          </Pressable>
+        </View>
+      )}
+
+      {cafe && (
         <Pressable
           onPress={() => router.navigate({ pathname: '/log', params: { placeId: cafe.id } })}
           accessibilityRole="button"
@@ -463,11 +614,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   back: { position: 'absolute', left: 20 },
+  rightButtons: { position: 'absolute', right: 20, flexDirection: 'row', gap: 10 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  kind: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
+  friends: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
+  faces: { flexDirection: 'row' },
+  face: { borderWidth: 2, borderRadius: 17 },
+  faceOverlap: { marginLeft: -10 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, overflow: 'hidden' },
+  dateTile: { width: 44, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }, // banner radius 20 minus its 12 padding
+  dateMonth: { fontSize: 11, lineHeight: 13, fontWeight: '700', textTransform: 'uppercase' },
+  dateDay: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 24, fontWeight: '700' },
+  bannerTitle: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 23, fontWeight: '700' },
   map: { position: 'absolute', top: 0, left: 0, right: 0 },
   grow: { flexGrow: 1 },
   fade: { position: 'absolute', left: 0, right: 0 },
   chevron: { fontSize: 28, lineHeight: 30 },
   pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 4,

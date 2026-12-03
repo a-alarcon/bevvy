@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
@@ -8,7 +8,7 @@ import { useTheme } from '@/theme';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * A pill button with an icon that shrinks a little while pressed and springs back (cafe page actions).
+ * A pill button with an icon that dips slightly while pressed, with no bounce (cafe page actions).
  * active tints it with activeColor, e.g. a filled heart once favorited.
  */
 export function ActionChip({
@@ -37,10 +37,10 @@ export function ActionChip({
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => {
-        scale.set(withSpring(0.92, { damping: 15, stiffness: 400 }));
+        scale.set(withTiming(0.97, { duration: 90 }));
       }}
       onPressOut={() => {
-        scale.set(withSpring(1, { damping: 12, stiffness: 300 }));
+        scale.set(withTiming(1, { duration: 140 }));
       }}
       disabled={disabled}
       accessibilityRole="button"

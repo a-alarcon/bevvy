@@ -1,9 +1,9 @@
 import { Pressable as RNPressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
 
-/** Drop-in for react-native's Pressable that shrinks a little while your finger is on it and springs back. */
+/** Drop-in for react-native's Pressable that dips slightly while your finger is on it, with no bounce. */
 export function Pressable({ style, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> }) {
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -12,11 +12,11 @@ export function Pressable({ style, onPressIn, onPressOut, ...props }: Omit<Press
     <AnimatedPressable
       {...props}
       onPressIn={(e: GestureResponderEvent) => {
-        if (!props.disabled) scale.set(withSpring(0.96, { damping: 15, stiffness: 400 }));
+        if (!props.disabled) scale.set(withTiming(0.97, { duration: 90 }));
         onPressIn?.(e);
       }}
       onPressOut={(e: GestureResponderEvent) => {
-        scale.set(withSpring(1, { damping: 12, stiffness: 300 }));
+        scale.set(withTiming(1, { duration: 140 }));
         onPressOut?.(e);
       }}
       style={[style, pressStyle]}

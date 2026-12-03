@@ -74,14 +74,60 @@ Deno.serve(async (req) => {
         // A sessionToken here closes the search session, so its searches aren't billed one by one.
         const url = `${BASE}/places/${id}` + (sessionToken ? `?sessionToken=${sessionToken}` : '');
         const res = await fetch(url, {
-          headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'id,displayName,shortFormattedAddress' },
+          headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'id,displayName,shortFormattedAddress,location' },
         });
         if (!res.ok) return null;
         const p = await res.json();
-        return { placeId: p.id, name: p.displayName?.text ?? '', area: p.shortFormattedAddress ?? null };
+        return {
+          placeId: p.id,
+          name: p.displayName?.text ?? '',
+          area: p.shortFormattedAddress ?? null,
+          lat: p.location?.latitude ?? null, // shown only, never stored
+          lng: p.location?.longitude ?? null,
+        };
       }),
     );
     return json({ places: places.filter(Boolean) });
+  }
+
+  // "Search here" on the Explore map: cafes inside a circle. Results are shown, never stored (only IDs may be).
+  if (body.action === 'nearby') {
+    const lat = Number(body.lat);
+    const lng = Number(body.lng);
+    const radius = Math.min(50000, Math.max(100, Number(body.radius) || 0)); // Google allows up to 50 km
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return json({ error: 'Bad location' }, 400);
+
+    const res = await fetch(`${BASE}/places:searchNearby`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': KEY,
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location',
+      },
+      body: JSON.stringify({
+        includedTypes: CAFE_TYPES,
+        maxResultCount: 20,
+        locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius } },
+      }),
+    });
+    if (!res.ok) return json({ error: `Google search failed (${res.status}): ${await res.text()}` }, 502);
+
+    const data = await res.json();
+    const places = (data.places ?? []).map(
+      (p: {
+        id: string;
+        displayName?: { text?: string };
+        shortFormattedAddress?: string;
+        location?: { latitude: number; longitude: number };
+      }) => ({
+        placeId: p.id,
+        name: p.displayName?.text ?? '',
+        area: p.shortFormattedAddress ?? null,
+        lat: p.location?.latitude ?? null,
+        lng: p.location?.longitude ?? null,
+      }),
+    );
+    return json({ places: places.filter((p: { lat: number | null }) => p.lat !== null) });
   }
 
   return json({ error: 'Unknown action' }, 400);

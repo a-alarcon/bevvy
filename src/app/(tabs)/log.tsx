@@ -15,6 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { savePhotos, type PhotoDraft } from '@/lib/photos';
+import { googleDetails } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -90,9 +91,13 @@ export default function LogScreen() {
       .select('id, name, area, google_place_id')
       .eq('id', placeId)
       .single()
-      .then(({ data }) => {
-        // Google spots have no stored name; leave those for the picker.
-        if (!cancelled && data?.name) setPlace({ id: data.id, name: data.name, area: data.area, fromGoogle: false });
+      .then(async ({ data }) => {
+        if (!data || cancelled) return;
+        if (data.name) return setPlace({ id: data.id, name: data.name, area: data.area, fromGoogle: false });
+        // Google spots have no stored name: look it up live, else leave it for the picker.
+        if (!data.google_place_id) return;
+        const [g] = await googleDetails([data.google_place_id]).catch(() => []);
+        if (g && !cancelled) setPlace({ id: data.id, name: g.name, area: g.area, fromGoogle: true });
       });
     return () => {
       cancelled = true;

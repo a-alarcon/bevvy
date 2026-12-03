@@ -1,15 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import * as Location from 'expo-location';
-import { AppState, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
+import { GoogleAttribution } from '@/components/google-attribution';
 import { ListMosaic } from '@/components/list-mosaic';
 import { MapPin } from '@/components/map-pin';
 import { drinkColor, tileFill } from '@/components/sip-card';
@@ -34,6 +35,15 @@ import {
 import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
 import { cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
+import {
+  GOOGLE_SEARCH,
+  newSessionToken,
+  placeRowFor,
+  searchGoogle,
+  searchGoogleNearby,
+  type GooglePin,
+  type GooglePlace,
+} from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
@@ -76,9 +86,31 @@ export default function ExploreScreen() {
   const [lists, setLists] = useState<List[]>([]);
   const [following, setFollowing] = useState<Set<string>>(new Set());
   const [recent, setRecent] = useState(recentSearches);
+  // Google results while testing (GOOGLE_SEARCH): shown, never stored except the place ID.
+  const [googleCafes, setGoogleCafes] = useState<GooglePlace[]>([]);
+  const [googlePins, setGooglePins] = useState<GooglePin[]>([]);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  // Where the map was when it opened or was last searched; "Search here" shows once it moves away from it.
+  const [anchor, setAnchor] = useState<Region | null>(null);
+  const [sessionToken] = useState(newSessionToken);
   const [myTypes, setMyTypes] = useState<string[]>([]);
   const map = useRef<MapView>(null);
   const [controlsBottom, setControlsBottom] = useState(0);
+  const box = useRef({ w: 0, h: 0, sheetTop: 0 }); // map size and where the Nearby card starts, for aroundMe
+
+  /**
+   * A region that puts `me` halfway between the top controls and the Nearby card instead of the screen's middle.
+   * shortcut: iPhone only (Apple Maps centers on the whole view); Android's Google map keeps the plain middle.
+   */
+  function aroundMe(me: { latitude: number; longitude: number }, delta: number) {
+    const { w, h, sheetTop } = box.current;
+    const plain = { ...me, latitudeDelta: delta, longitudeDelta: delta };
+    if (Platform.OS !== 'ios' || !w || !h || !sheetTop) return plain;
+    // The map fits the region, so on a tall screen the width decides how much latitude shows top to bottom.
+    const latSpan = Math.max(delta, (delta * Math.cos((me.latitude * Math.PI) / 180) * h) / w);
+    const shiftPx = h / 2 - (controlsBottom + sheetTop) / 2;
+    return { ...plain, latitude: me.latitude - (shiftPx / h) * latSpan };
+  }
   const [locationOff, setLocationOff] = useState(false);
   const [city, setCity] = useState<string | null>(null); // null = not typing a city
   const [cityError, setCityError] = useState<string | null>(null);
@@ -97,7 +129,10 @@ export default function ExploreScreen() {
         if (status !== 'granted' && homeCity && !flown) {
           flown = true;
           const r = await cityRegion(homeCity);
-          if (r) map.current?.animateToRegion(r, 0);
+          if (r) {
+            map.current?.animateToRegion(r, 0);
+            setAnchor(r); // opening on your home city isn't "moving the map"
+          }
         }
       });
     check();
@@ -105,13 +140,27 @@ export default function ExploreScreen() {
     return () => sub.remove();
   }, [homeCity]);
 
-  // Orders Browse by city; never asks for permission here.
+  const centerOnMe = useEffectEvent((me: { latitude: number; longitude: number }) => {
+    setHere(me);
+    const r = aroundMe(me, 0.02);
+    map.current?.animateToRegion(r, 0);
+    setRegion(r);
+    setAnchor(r);
+  });
+
+  // Opens the map on where you are, like tapping locate. Asks only the first time; if location is off,
+  // the "Location is off" card takes over. Also orders Browse by city.
   useEffect(() => {
-    Location.getForegroundPermissionsAsync().then(async ({ granted }) => {
+    let cancelled = false;
+    Location.requestForegroundPermissionsAsync().then(async ({ granted }) => {
       if (!granted) return;
       const pos = await Location.getLastKnownPositionAsync().catch(() => null);
-      if (pos) setHere({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      if (!pos || cancelled) return;
+      centerOnMe({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function goToCity() {
@@ -134,7 +183,7 @@ export default function ExploreScreen() {
   /** Fly the map back to you; asks for location the first time. */
   async function flyToMe() {
     const here = await findMe();
-    if (here) map.current?.animateToRegion(here, 500);
+    if (here) map.current?.animateToRegion(aroundMe(here, here.latitudeDelta), 500);
   }
   const [soon, setSoon] = useState<BevvyEvent[]>([]);
   const [events, setEvents] = useState<BevvyEvent[]>([]);
@@ -190,7 +239,7 @@ export default function ExploreScreen() {
       // Two simple queries instead of one .or() filter, so commas or brackets in what people type can't break it.
       const person = (column: string) =>
         supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
-      const [byName, d, byUsername, byDisplay, ls, ev] = await Promise.all([
+      const [byName, d, byUsername, byDisplay, ls, ev, g] = await Promise.all([
         supabase.from('places').select('id, name, area, lat, lng').ilike('name', like).order('name').limit(30),
         searchDrinks(like),
         person('username'),
@@ -199,6 +248,7 @@ export default function ExploreScreen() {
         supabase.from('lists').select(LIST_COLUMNS).ilike('name', like).order('created_at', { ascending: false }).limit(20),
         // Newest first, so upcoming events come before old ones.
         supabase.from('events').select(EVENT_COLUMNS).ilike('name', like).order('starts_at', { ascending: false }).limit(20),
+        GOOGLE_SEARCH && q.length >= 3 ? searchGoogle(q, sessionToken).catch(() => []) : Promise.resolve([]),
       ]);
       // Cafes where a matching drink was logged, after the ones whose name matches.
       const named = new Set((byName.data ?? []).map((c) => c.id));
@@ -206,6 +256,7 @@ export default function ExploreScreen() {
       const extra = extraIds.length ? await supabase.from('places').select('id, name, area, lat, lng').in('id', extraIds) : null;
       if (cancelled) return;
       setCafes([...(byName.data ?? []), ...(extra?.data ?? [])]);
+      setGoogleCafes(g);
       setDrinks(d.drinks);
       const found = new Map([...(byUsername.data ?? []), ...(byDisplay.data ?? [])].map((p) => [p.id, p]));
       setPeople([...found.values()]);
@@ -216,7 +267,7 @@ export default function ExploreScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, sessionToken]);
 
   const remember = () => {
     if (!q) return;
@@ -227,6 +278,40 @@ export default function ExploreScreen() {
     remember();
     router.push({ pathname: '/cafe/[id]', params: { id } });
   };
+  /** Opens a Google spot's page, adding its ID to Bevvy first. Its name and spot travel along, since Bevvy can't store them. */
+  async function openGoogle(p: GooglePlace & { lat?: number; lng?: number }) {
+    remember();
+    try {
+      const id = await placeRowFor({ google_place_id: p.placeId });
+      router.push({
+        pathname: '/cafe/[id]',
+        params: {
+          id,
+          gname: p.name,
+          garea: p.area ?? '',
+          ...(p.lat != null && p.lng != null ? { glat: String(p.lat), glng: String(p.lng) } : {}),
+        },
+      });
+    } catch (e) {
+      Alert.alert("Couldn't open that spot", e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** "Search here": Google cafes in the circle that fits the visible map. */
+  async function searchHere() {
+    setGoogleBusy(true);
+    try {
+      const radius = Math.min(50000, (Math.min(region.latitudeDelta, region.longitudeDelta) * 111000) / 2);
+      const found = await searchGoogleNearby(region.latitude, region.longitude, radius);
+      setGooglePins(found);
+      setAnchor(region);
+      if (found.length === 0) Alert.alert('No cafes found here', 'Try moving or zooming out the map.');
+    } catch (e) {
+      Alert.alert('Google search failed', e instanceof Error ? e.message : String(e));
+    }
+    setGoogleBusy(false);
+  }
+
   const at = (s: Spot) => (s.lat != null && s.lng != null ? { latitude: s.lat, longitude: s.lng } : null);
 
   const chip = (key: string, label: string, on: boolean, onPress: () => void) => (
@@ -308,16 +393,66 @@ export default function ExploreScreen() {
       )
       .sort((a, b) => distanceKm(center, at(a) ?? center) - distanceKm(center, at(b) ?? center));
 
+    // Moved: the middle shifted by over a quarter of the view, or the zoom changed by half or more.
+    const moved =
+      !!anchor &&
+      (Math.abs(region.latitude - anchor.latitude) > anchor.latitudeDelta / 4 ||
+        Math.abs(region.longitude - anchor.longitude) > anchor.longitudeDelta / 4 ||
+        region.latitudeDelta / anchor.latitudeDelta > 1.5 ||
+        anchor.latitudeDelta / region.latitudeDelta > 1.5);
+    const googleNearby = googlePins.filter(
+      (p) => Math.abs(p.lat - region.latitude) < region.latitudeDelta / 2 && Math.abs(p.lng - region.longitude) < region.longitudeDelta / 2,
+    );
+    const googleRow = (p: GooglePin, i: number) => (
+      <Pressable
+        key={`g-${p.placeId}`}
+        onPress={() => openGoogle(p)}
+        accessibilityRole="button"
+        style={[
+          styles.listRow,
+          (i > 0 || nearby.length > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
+        ]}>
+        <View style={styles.flex}>
+          <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+            {p.name}
+          </ThemedText>
+          <ThemedText type="small" numberOfLines={1}>
+            {[p.area, kmText(distanceKm(center, { latitude: p.lat, longitude: p.lng }))].filter(Boolean).join(' · ')}
+          </ThemedText>
+        </View>
+        <ThemedText type="small">›</ThemedText>
+      </Pressable>
+    );
+    const total = nearby.length + googleNearby.length;
+
     return (
       <View style={styles.flex}>
         <MapView
           ref={map}
+          onLayout={(e) => {
+            box.current.w = e.nativeEvent.layout.width;
+            box.current.h = e.nativeEvent.layout.height;
+          }}
           style={styles.flex}
           initialRegion={region} // opens where you left it, or on a city picked in Search
           showsUserLocation
-          onRegionChangeComplete={setRegion}
+          onRegionChangeComplete={(r) => {
+            setRegion(r);
+            setAnchor((a) => a ?? r); // the first place the map settles counts as "not moved"
+          }}
           // Keeps the map's own compass (the rotate-back button) just under the pills; the map already adds the status bar.
           mapPadding={{ top: Math.max(0, controlsBottom - insets.top), right: 0, bottom: 0, left: 0 }}>
+          {googlePins.map((p) => (
+            <Marker
+              key={`g-${p.placeId}`}
+              coordinate={{ latitude: p.lat, longitude: p.lng }}
+              title={p.name}
+              description={[p.area, 'Google Maps'].filter(Boolean).join(' · ')}
+              anchor={{ x: 0.5, y: 1 }}
+              onCalloutPress={() => openGoogle(p)}>
+              <MapPin color={theme.star} />
+            </Marker>
+          ))}
           {shown.map((p) => {
             const st = stats.get(p.id);
             return (
@@ -355,6 +490,15 @@ export default function ExploreScreen() {
             {chip('all', 'All', !drink, () => setDrink(null))}
             {drinkChips.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
           </ScrollView>
+          {GOOGLE_SEARCH && moved && (
+            <Pressable onPress={searchHere} disabled={googleBusy} accessibilityRole="button" style={styles.searchHere}>
+              <Surface style={styles.searchHerePill}>
+                <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                  {googleBusy ? 'Searching…' : 'Search here'}
+                </ThemedText>
+              </Surface>
+            </Pressable>
+          )}
         </View>
 
         {locationOff && !cityChosen ? (
@@ -406,14 +550,22 @@ export default function ExploreScreen() {
             )}
           </Surface>
         ) : (
-          <Surface style={[styles.sheet, { bottom: insets.bottom + 10 }]}>
+          <Surface
+            style={[styles.sheet, { bottom: insets.bottom + 10 }]}
+            onLayout={(e) => {
+              box.current.sheetTop = e.nativeEvent.layout.y;
+            }}>
             <ThemedText style={styles.sheetTitle}>
-              Nearby · {nearby.length} {nearby.length === 1 ? 'spot' : 'spots'}
+              Nearby · {total} {total === 1 ? 'spot' : 'spots'}
             </ThemedText>
-            {nearby.length === 0 ? (
+            {total === 0 ? (
               <ThemedText type="small">No spots here{drink ? ' for this drink' : ''}. Move the map to look around.</ThemedText>
             ) : (
-              <ScrollView style={{ maxHeight: 200 }}>{nearby.slice(0, 20).map(cafeRow)}</ScrollView>
+              <ScrollView style={{ maxHeight: 200 }}>
+                {nearby.slice(0, 20).map(cafeRow)}
+                {googleNearby.map(googleRow)}
+                {googleNearby.length > 0 && <GoogleAttribution />}
+              </ScrollView>
             )}
           </Surface>
         )}
@@ -438,7 +590,7 @@ export default function ExploreScreen() {
   };
 
   const count = { cafes: cafes.length, drinks: drinks.length, people: people.length, lists: lists.length, events: events.length };
-  const nothing = q && cafes.length + drinks.length + people.length + lists.length + events.length === 0;
+  const nothing = q && googleCafes.length + cafes.length + drinks.length + people.length + lists.length + events.length === 0;
   const section = (key: Exclude<Tab, 'all'>, title: string, rows: ReactNode[]) =>
     (tab === 'all' || tab === key) &&
     rows.length > 0 && (
@@ -591,6 +743,37 @@ export default function ExploreScreen() {
           </Surface>
         )}
 
+        {/* Google first while testing it (GOOGLE_SEARCH). */}
+        {q && GOOGLE_SEARCH && googleCafes.length > 0 && (tab === 'all' || tab === 'cafes') && (
+          <View style={styles.gap}>
+            <ThemedText type="small" style={styles.section}>
+              Google Maps
+            </ThemedText>
+            <Surface style={styles.card}>
+              {googleCafes.map((p, i) => (
+                <Pressable
+                  key={p.placeId}
+                  onPress={() => openGoogle(p)}
+                  accessibilityRole="button"
+                  style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                      {p.name}
+                    </ThemedText>
+                    {p.area && (
+                      <ThemedText type="small" numberOfLines={1}>
+                        {p.area}
+                      </ThemedText>
+                    )}
+                  </View>
+                  <ThemedText type="small">›</ThemedText>
+                </Pressable>
+              ))}
+              <GoogleAttribution />
+            </Surface>
+          </View>
+        )}
+
         {q &&
           !nothing && [
             section('cafes', 'Spots', cafes.map(cafeRow)),
@@ -712,6 +895,8 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
   recent: { paddingVertical: 6 },
+  searchHere: { alignSelf: 'center' },
+  searchHerePill: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
   suggestCard: { borderRadius: 20, padding: 14, gap: 4 },
   suggestButton: { marginTop: 10, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, // card radius 20 is wider than its 14 padding, so the pill stays round
   empty: { alignItems: 'center', gap: 8, paddingTop: 40, paddingBottom: 12, paddingHorizontal: 12 },

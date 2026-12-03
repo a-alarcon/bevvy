@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
-import { newSessionToken, placeRowFor, searchGoogle, searchOsm, type GooglePlace, type OsmPlace } from '@/lib/places';
+import { GOOGLE_SEARCH, newSessionToken, placeRowFor, searchGoogle, searchOsm, type GooglePlace, type OsmPlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -17,9 +17,7 @@ type BevvyPlace = { id: string; name: string; area: string | null; osm_id: strin
 // Treat % and _ in what people type as plain characters, not search wildcards.
 export const escapeLike = (s: string) => s.replace(/[%_\\]/g, '\\$&');
 
-// shortcut: Google results are for testing with the free Maps Demo Key, which forbids production use;
-// set EXPO_PUBLIC_GOOGLE_SEARCH to anything but "on" (or remove it) before launch.
-const GOOGLE = process.env.EXPO_PUBLIC_GOOGLE_SEARCH === 'on';
+const GOOGLE = GOOGLE_SEARCH;
 
 export function SpotPicker({ onPick }: { onPick: (place: Place) => void }) {
   const theme = useTheme();

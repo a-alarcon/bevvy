@@ -3,6 +3,10 @@ import { supabase } from '@/lib/supabase';
 // SpotPicker searches OpenStreetMap (searchOsm). Google results show too only while testing with
 // EXPO_PUBLIC_GOOGLE_SEARCH=on (free Maps Demo Key, no production use). Profile shows names for Google spots.
 
+// shortcut: Google results are for testing with the free Maps Demo Key, which forbids production use;
+// set EXPO_PUBLIC_GOOGLE_SEARCH to anything but "on" (or remove it) before launch.
+export const GOOGLE_SEARCH = process.env.EXPO_PUBLIC_GOOGLE_SEARCH === 'on';
+
 /** A Google result. Never save name/area to the database: Google's terms only allow storing the place ID. */
 export type GooglePlace = { placeId: string; name: string; area: string | null };
 
@@ -22,11 +26,24 @@ export async function searchGoogle(input: string, sessionToken: string): Promise
 }
 
 /** Live name + area for each Google place ID. Each ID is one billed Google request. */
-export async function googleDetails(placeIds: string[], sessionToken?: string): Promise<GooglePlace[]> {
+export async function googleDetails(
+  placeIds: string[],
+  sessionToken?: string,
+): Promise<(GooglePlace & { lat: number | null; lng: number | null })[]> {
   if (placeIds.length === 0) return [];
   const { data, error } = await supabase.functions.invoke('places', {
     body: { action: 'details', placeIds, sessionToken },
   });
+  if (error) throw error;
+  return data.places;
+}
+
+/** A Google cafe with its location, for map pins. Shown only; never stored except the place ID. */
+export type GooglePin = GooglePlace & { lat: number; lng: number };
+
+/** Google cafes inside a circle (meters), for "Search here" on the map. */
+export async function searchGoogleNearby(lat: number, lng: number, radius: number): Promise<GooglePin[]> {
+  const { data, error } = await supabase.functions.invoke('places', { body: { action: 'nearby', lat, lng, radius } });
   if (error) throw error;
   return data.places;
 }
