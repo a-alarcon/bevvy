@@ -13,6 +13,7 @@ export const light = {
   error: '#B3432F',
   primary: '#3A1612',
   onPrimary: '#FBF6EC',
+  onDrink: '#FFFDF7', // text on drink colors, pink and error fills
   drink: {
     matcha: '#4E6A37',
     ube: '#8D6B93',
@@ -35,6 +36,7 @@ export const dark: Theme = {
   error: '#E5715C',
   primary: '#F3E8D6',
   onPrimary: '#2A1A15',
+  onDrink: '#1B100D', // dark-mode drink colors are light, so dark text reads better
   drink: {
     matcha: '#8FAE6B',
     ube: '#B491BA',

@@ -64,7 +64,7 @@ Finish one step, test it on the phone in Expo Go, commit, then start the next.
 20. ✅ **Share cards** (PDF 44–46). Share a stamp, the passport or a monthly recap as an image (react-native-view-shot plus the share sheet).
 21. ✅ **Safety and account** (PDF 48–49, 94–95). Block, report, delete account (needs an Edge Function) and report a bug.
 22. ✅ **Rest of onboarding** (PDF 1–3, 7–10). Welcome slides, taste picks, location ask, suggested people and "passport ready".
-23. **States and polish** (PDF 55–57). Offline, failed post (saved and retried), location off, then a dark mode pass.
+23. ✅ **States and polish** (PDF 55–57). Offline, failed post (saved and retried), location off, then a dark mode pass.
 
 ## Phase D: needs a development build (free EAS tier; Apple items need a paid Apple Developer account)
 

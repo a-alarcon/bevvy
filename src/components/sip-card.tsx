@@ -57,7 +57,7 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
       style={[styles.card, { backgroundColor: drinkColor(theme, sip.drink_type) }]}>
       {photo && <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
       {!photo && sip.notes && (
-        <ThemedText style={styles.notes} numberOfLines={3}>
+        <ThemedText style={[styles.notes, { color: theme.onDrink }]} numberOfLines={3}>
           “{sip.notes}”
         </ThemedText>
       )}
@@ -89,6 +89,6 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { height: 240, borderRadius: 24, padding: 10, justifyContent: 'flex-end', overflow: 'hidden' },
-  notes: { color: '#FFFDF7', fontSize: 18, lineHeight: 24, padding: 10, marginBottom: 'auto' },
+  notes: { fontSize: 18, lineHeight: 24, padding: 10, marginBottom: 'auto' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14 }, // card radius 24 minus its 10 padding, so the corners run parallel
 });

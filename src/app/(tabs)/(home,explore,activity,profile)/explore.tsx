@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import * as Location from 'expo-location';
+import { AppState, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,7 @@ import { escapeLike } from '@/components/spot-picker';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { useProfile } from '@/hooks/use-profile';
+import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -30,7 +31,7 @@ import {
   type DrinkStat,
 } from '@/lib/explore';
 import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
-import { findMe } from '@/lib/location';
+import { cityRegion, findMe } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
@@ -77,6 +78,46 @@ export default function ExploreScreen() {
   const [myTypes, setMyTypes] = useState<string[]>([]);
   const map = useRef<MapView>(null);
   const [controlsBottom, setControlsBottom] = useState(0);
+  const [locationOff, setLocationOff] = useState(false);
+  const [city, setCity] = useState<string | null>(null); // null = not typing a city
+  const [cityError, setCityError] = useState<string | null>(null);
+  const [cityChosen, setCityChosen] = useState(false); // after picking a city, don't ask again this session
+  const homeCity = profile?.home_city;
+
+  // "Location is off" (design p.57): checked when Explore opens and when you come back from Settings.
+  // Without location, start at your home city if you picked one.
+  useEffect(() => {
+    let flown = false;
+    const check = () =>
+      Location.getForegroundPermissionsAsync().then(async ({ status }) => {
+        setLocationOff(status === 'denied');
+        if (status !== 'granted' && homeCity && !flown) {
+          flown = true;
+          const r = await cityRegion(homeCity);
+          if (r) map.current?.animateToRegion(r, 0);
+        }
+      });
+    check();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => sub.remove();
+  }, [homeCity]);
+
+  async function goToCity() {
+    const name = city?.trim();
+    if (!name) return;
+    setCityError(null);
+    const r = await cityRegion(name);
+    if (!r) return setCityError("Couldn't find that city. Try another spelling.");
+    map.current?.animateToRegion(r, 500);
+    setCity(null);
+    setCityChosen(true);
+    if (userId)
+      supabase
+        .from('profiles')
+        .update({ home_city: name })
+        .eq('id', userId)
+        .then(() => refreshProfile()); // remembered for next time
+  }
 
   /** Fly the map back to you; asks for location the first time. */
   async function flyToMe() {
@@ -306,16 +347,66 @@ export default function ExploreScreen() {
           </ScrollView>
         </View>
 
-        <Surface style={[styles.sheet, { bottom: insets.bottom + 10 }]}>
-          <ThemedText style={styles.sheetTitle}>
-            Nearby · {nearby.length} {nearby.length === 1 ? 'spot' : 'spots'}
-          </ThemedText>
-          {nearby.length === 0 ? (
-            <ThemedText type="small">No spots here{drink ? ' for this drink' : ''}. Move the map to look around.</ThemedText>
-          ) : (
-            <ScrollView style={{ maxHeight: 200 }}>{nearby.slice(0, 20).map(cafeRow)}</ScrollView>
-          )}
-        </Surface>
+        {locationOff && !cityChosen ? (
+          <Surface style={[styles.sheet, styles.offSheet, { bottom: insets.bottom + 10 }]}>
+            <View style={[styles.offIcon, { backgroundColor: theme.text + '14' }]}>
+              <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'location_off' }} size={22} tintColor={theme.star} />
+            </View>
+            <ThemedText style={[styles.sheetTitle, styles.center]}>Location is off</ThemedText>
+            <ThemedText type="small" style={styles.center}>
+              Turn it on to see cafes near you. You can also pick a city and keep exploring.
+            </ThemedText>
+            {city !== null && (
+              <TextInput
+                style={[styles.cityInput, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }]}
+                value={city}
+                onChangeText={setCity}
+                onSubmitEditing={goToCity}
+                placeholder="e.g. Makati"
+                placeholderTextColor={theme.text + '66'}
+                returnKeyType="go"
+                autoFocus
+                accessibilityLabel="City"
+              />
+            )}
+            {cityError && (
+              <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
+                {cityError}
+              </ThemedText>
+            )}
+            {city === null ? (
+              <>
+                <Pressable
+                  onPress={() => Linking.openSettings()}
+                  accessibilityRole="button"
+                  style={[styles.offButton, { backgroundColor: theme.primary }]}>
+                  <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Open Settings</ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => setCity(homeCity ?? '')}
+                  accessibilityRole="button"
+                  style={[styles.offButton, { backgroundColor: theme.paper }]}>
+                  <ThemedText style={{ fontWeight: '600' }}>Choose a city</ThemedText>
+                </Pressable>
+              </>
+            ) : (
+              <Pressable onPress={goToCity} accessibilityRole="button" style={[styles.offButton, { backgroundColor: theme.primary }]}>
+                <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Go</ThemedText>
+              </Pressable>
+            )}
+          </Surface>
+        ) : (
+          <Surface style={[styles.sheet, { bottom: insets.bottom + 10 }]}>
+            <ThemedText style={styles.sheetTitle}>
+              Nearby · {nearby.length} {nearby.length === 1 ? 'spot' : 'spots'}
+            </ThemedText>
+            {nearby.length === 0 ? (
+              <ThemedText type="small">No spots here{drink ? ' for this drink' : ''}. Move the map to look around.</ThemedText>
+            ) : (
+              <ScrollView style={{ maxHeight: 200 }}>{nearby.slice(0, 20).map(cafeRow)}</ScrollView>
+            )}
+          </Surface>
+        )}
       </View>
     );
   }
@@ -563,4 +654,8 @@ const styles = StyleSheet.create({
   recent: { paddingVertical: 6 },
   suggestButton: { marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 28 },
+  offSheet: { alignItems: 'stretch', gap: 10 },
+  offIcon: { alignSelf: 'center', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  offButton: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  cityInput: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 12 },
 });

@@ -20,8 +20,10 @@ export function EventRow({ event, note }: { event: BevvyEvent; note?: string }) 
       accessibilityRole="button"
       style={styles.row}>
       <View style={[styles.tile, { backgroundColor: tile }]}>
-        <ThemedText style={styles.month}>{start.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}</ThemedText>
-        <ThemedText style={styles.day}>{start.getDate()}</ThemedText>
+        <ThemedText style={[styles.month, { color: theme.onDrink }]}>
+          {start.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
+        </ThemedText>
+        <ThemedText style={[styles.day, { color: theme.onDrink }]}>{start.getDate()}</ThemedText>
       </View>
       <View style={styles.flex}>
         <ThemedText type="small" style={{ fontWeight: '700', letterSpacing: 0.5 }}>
@@ -45,6 +47,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   tile: { width: 58, alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  month: { color: '#FFFDF7', fontSize: 12, fontWeight: '700', lineHeight: 14 },
-  day: { color: '#FFFDF7', fontSize: 24, fontWeight: '700', lineHeight: 28 },
+  month: { fontSize: 12, fontWeight: '700', lineHeight: 14 },
+  day: { fontSize: 24, fontWeight: '700', lineHeight: 28 },
 });

@@ -28,7 +28,7 @@ export function PassportStamp({
   sticker?: boolean;
 }) {
   const theme = useTheme();
-  const ink = sticker ? '#FFFDF7' : INKS(theme)[index % 5];
+  const ink = sticker ? theme.onDrink : INKS(theme)[index % 5];
   const shape = sticker ? 'circle' : SHAPES[index % 3];
   const scale = size / 104;
 
@@ -48,11 +48,7 @@ export function PassportStamp({
           transform: [{ rotate: `${((index * 37) % 11) - 5}deg` }], // a slight, stable tilt
         },
       ]}>
-      <View
-        style={[
-          styles.inner,
-          { borderColor: ink, borderRadius: shape === 'circle' ? size / 2 : 10 * scale, padding: 6 * scale },
-        ]}>
+      <View style={[styles.inner, { borderColor: ink, borderRadius: shape === 'circle' ? size / 2 : 10 * scale, padding: 6 * scale }]}>
         <ThemedText numberOfLines={2} style={[styles.name, { color: ink, fontSize: 12 * scale, lineHeight: 14 * scale }]}>
           {name?.toUpperCase()}
         </ThemedText>

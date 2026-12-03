@@ -10,10 +10,23 @@ import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import 'expo-sqlite/localStorage/install';
+
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Tab = 'following' | 'feed';
+type Saved = { sips: FeedSip[]; liked: string[] };
+
+// The last feed that loaded, per tab, shown when offline (design p.55).
+const cacheKey = (tab: Tab, userId: string) => `bevvy.feed.${userId}.${tab}`;
+function savedFeed(tab: Tab, userId: string): Saved | null {
+  try {
+    return JSON.parse(localStorage.getItem(cacheKey(tab, userId)) ?? 'null');
+  } catch {
+    return null;
+  }
+}
 
 // shortcut: no Featured tab (needs events and suggestions, plan steps 15 and 19), no drink filter chips,
 // and only the latest 30 sips; add paging when feeds get long.
@@ -35,9 +48,19 @@ export default function HomeScreen() {
       .order('created_at', { ascending: false })
       .order('created_at', { referencedTable: 'sip_photos' })
       .limit(30);
+    // Couldn't reach Bevvy (offline): keep showing the saved feed instead of an empty one.
+    const showSaved = () => {
+      const saved = savedFeed(tab, userId);
+      if (!saved) return false;
+      setSips(saved.sips);
+      setLiked(new Set(saved.liked));
+      setError(null);
+      return true;
+    };
     if (tab === 'following') {
       // shortcut: sends the whole followee list in the URL; fine for a few hundred follows, use a database view beyond that.
-      const { data } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);
+      const { data, error: followsError } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);
+      if (followsError && showSaved()) return;
       const ids = (data ?? []).map((f) => f.followee_id);
       if (ids.length === 0) {
         setSips([]);
@@ -49,6 +72,7 @@ export default function HomeScreen() {
       query = query.neq('visibility', 'private');
     }
     const { data, error } = await query;
+    if (error && showSaved()) return;
     const rows = (data as FeedSip[] | null) ?? [];
     const mine = await supabase
       .from('likes')
@@ -61,6 +85,8 @@ export default function HomeScreen() {
     setError(error?.message ?? null);
     setLiked(new Set((mine.data ?? []).map((l) => l.sip_id)));
     setSips(rows);
+    if (!error && !mine.error)
+      localStorage.setItem(cacheKey(tab, userId), JSON.stringify({ sips: rows, liked: (mine.data ?? []).map((l) => l.sip_id) }));
   }, [tab, userId]);
 
   // Reload when the tab opens or the Following/Feed switch changes.

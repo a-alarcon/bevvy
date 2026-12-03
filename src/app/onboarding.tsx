@@ -175,7 +175,7 @@ export default function OnboardingScreen() {
                     <ThemedText style={{ fontSize: 13, fontWeight: '700' }}>✓</ThemedText>
                   </View>
                 )}
-                <ThemedText style={styles.tileText}>{d.label}</ThemedText>
+                <ThemedText style={[styles.tileText, { color: theme.onDrink }]}>{d.label}</ThemedText>
               </Pressable>
             );
           })}
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 38, fontWeight: '700' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   tile: { width: '48.5%', height: 76, borderRadius: 16, borderWidth: 2, padding: 12, justifyContent: 'flex-end' },
-  tileText: { color: '#FFFDF7', fontFamily: fonts.serif, fontSize: 20, lineHeight: 24, fontWeight: '700' },
+  tileText: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 24, fontWeight: '700' },
   check: {
     position: 'absolute',
     top: 8,

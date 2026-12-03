@@ -19,3 +19,13 @@ export async function findMe() {
     return null;
   }
 }
+
+/** The map region for a city name, e.g. "Makati", or null if it can't be found. */
+export async function cityRegion(city: string) {
+  try {
+    const [hit] = await Location.geocodeAsync(city);
+    return hit ? { latitude: hit.latitude, longitude: hit.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 } : null;
+  } catch {
+    return null;
+  }
+}

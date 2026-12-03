@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Appearance } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
@@ -69,6 +70,7 @@ export default function RootLayout() {
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
+      <OfflineBanner />
     </ThemeProvider>
   );
 }

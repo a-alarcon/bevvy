@@ -8,7 +8,7 @@ import { BackHeader } from '@/components/back-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
-import { savedAppearance } from '@/lib/appearance';
+import { useAppearanceChoice } from '@/lib/appearance';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -22,6 +22,7 @@ const SECTIONS = [
 
 // shortcut: Account settings, Notifications and Help rows come with plan steps 21 and 24.
 export default function SettingsScreen() {
+  const appearance = useAppearanceChoice();
   const theme = useTheme();
   const { profile } = useProfile();
   const name = profile?.display_name || profile?.username || '';
@@ -76,7 +77,7 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           style={[styles.card, styles.row, { backgroundColor: theme.card }]}>
           <ThemedText style={styles.flex}>Preferences</ThemedText>
-          <ThemedText type="small">{APPEARANCE_LABEL[savedAppearance()]} ›</ThemedText>
+          <ThemedText type="small">{APPEARANCE_LABEL[appearance]} ›</ThemedText>
         </Pressable>
 
         <View style={[styles.card, { backgroundColor: theme.card, paddingVertical: 6 }]}>

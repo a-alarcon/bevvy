@@ -1,3 +1,4 @@
+import 'expo-sqlite/localStorage/install';
 import { useSyncExternalStore } from 'react';
 
 import { supabase } from '@/lib/supabase';
@@ -27,8 +28,20 @@ export async function refreshProfile() {
   const { data: auth } = await supabase.auth.getSession();
   const userId = auth.session?.user.id ?? null;
   // '*' so this still loads if a newer migration hasn't been run yet.
-  const { data } = userId ? await supabase.from('profiles').select('*').eq('id', userId).maybeSingle() : { data: null };
-  state = { userId, profile: data };
+  const { data, error } = userId ? await supabase.from('profiles').select('*').eq('id', userId).maybeSingle() : { data: null, error: null };
+  const key = `bevvy.profile.${userId}`;
+  let profile: Profile | null = data;
+  if (error && userId) {
+    // Offline: use the last copy, so opening the app doesn't send you back to "Set up your profile".
+    try {
+      profile = state.userId === userId && state.profile ? state.profile : JSON.parse(localStorage.getItem(key) ?? 'null');
+    } catch {
+      profile = null;
+    }
+  } else if (data) {
+    localStorage.setItem(key, JSON.stringify(data));
+  }
+  state = { userId, profile };
   listeners.forEach((l) => l());
 }
 

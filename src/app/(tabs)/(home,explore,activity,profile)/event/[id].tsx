@@ -35,14 +35,21 @@ export default function EventScreen() {
     let cancelled = false;
     Promise.all([
       supabase.from('events').select(EVENT_COLUMNS).eq('id', id).single(),
-      supabase.from('event_vendors').select('host, note, place:places(id, name, area, ig_handle)').eq('event_id', id).order('host', { ascending: false }),
+      supabase
+        .from('event_vendors')
+        .select('host, note, place:places(id, name, area, ig_handle)')
+        .eq('event_id', id)
+        .order('host', { ascending: false }),
       supabase
         .from('event_attendees')
         .select('user_id, status, profile:profiles(username, display_name)')
         .eq('event_id', id)
         .order('created_at')
         .limit(500),
-      supabase.from('follows').select('followee_id').eq('follower_id', userId ?? ''),
+      supabase
+        .from('follows')
+        .select('followee_id')
+        .eq('follower_id', userId ?? ''),
     ]).then(([e, v, a, f]) => {
       if (cancelled) return;
       setEvent(e.data as unknown as BevvyEvent | null);
@@ -119,10 +126,12 @@ export default function EventScreen() {
       <BackHeader title="" />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={[styles.hero, { backgroundColor: tint }]}>
-          <ThemedText style={styles.kind}>{KIND_LABEL[event.kind].toUpperCase()}</ThemedText>
-          <ThemedText style={styles.title}>{event.name}</ThemedText>
-          <ThemedText style={styles.heroText}>{whenText(event)}</ThemedText>
-          <ThemedText style={styles.heroText}>{[whereText(event), event.venue && event.address].filter(Boolean).join(' · ')}</ThemedText>
+          <ThemedText style={[styles.kind, { color: theme.onDrink }]}>{KIND_LABEL[event.kind].toUpperCase()}</ThemedText>
+          <ThemedText style={[styles.title, { color: theme.onDrink }]}>{event.name}</ThemedText>
+          <ThemedText style={[styles.heroText, { color: theme.onDrink }]}>{whenText(event)}</ThemedText>
+          <ThemedText style={[styles.heroText, { color: theme.onDrink }]}>
+            {[whereText(event), event.venue && event.address].filter(Boolean).join(' · ')}
+          </ThemedText>
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -150,7 +159,8 @@ export default function EventScreen() {
         </ScrollView>
 
         <ThemedText type="small">
-          {friends.length > 0 && `${friends.slice(0, 2).map(nameOf).join(', ')}${friends.length > 2 ? ` and ${friends.length - 2} more` : ''} · `}
+          {friends.length > 0 &&
+            `${friends.slice(0, 2).map(nameOf).join(', ')}${friends.length > 2 ? ` and ${friends.length - 2} more` : ''} · `}
           {c.going} going · {c.interested} interested
         </ThemedText>
 
@@ -259,9 +269,9 @@ const styles = StyleSheet.create({
   pad: { padding: 20 },
   container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
   hero: { borderRadius: 24, padding: 20, gap: 4 },
-  kind: { color: '#FFFDF7', fontSize: 12, fontWeight: '700', letterSpacing: 1 },
-  title: { color: '#FFFDF7', fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  heroText: { color: '#FFFDF7', opacity: 0.9 },
+  kind: { fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  title: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  heroText: { opacity: 0.9 },
   chips: { gap: 8 },
   buttons: { flexDirection: 'row', gap: 10 },
   button: { flex: 1, minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

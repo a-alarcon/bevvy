@@ -62,7 +62,7 @@ export default function DeleteAccountScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: !ready || busy }}
               style={[styles.button, { backgroundColor: theme.error, opacity: ready && !busy ? 1 : 0.4 }]}>
-              <ThemedText style={{ color: '#FFFDF7', fontWeight: '700' }}>{busy ? 'Deleting…' : 'Delete account'}</ThemedText>
+              <ThemedText style={{ color: theme.onDrink, fontWeight: '700' }}>{busy ? 'Deleting…' : 'Delete account'}</ThemedText>
             </Pressable>
             <Pressable onPress={() => router.back()} disabled={busy} accessibilityRole="button" style={styles.cancel}>
               <ThemedText style={{ fontWeight: '600' }}>Cancel</ThemedText>
