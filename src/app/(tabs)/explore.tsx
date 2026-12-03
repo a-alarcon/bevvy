@@ -1,36 +1,69 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
+import { FollowButton } from '@/components/follow-button';
+import { drinkColor } from '@/components/sip-card';
+import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  distanceKm,
+  kmText,
+  loadCafeStats,
+  recentSearches,
+  searchDrinks,
+  type CafeStats,
+  type DrinkStat,
+} from '@/lib/explore';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
 type Person = { id: string; username: string | null; display_name: string | null };
+type Tab = 'all' | 'cafes' | 'drinks' | 'people';
 
 // Same default center as cafe search in src/lib/places.ts.
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.15, longitudeDelta: 0.15 };
-const openCafe = (id: string) => router.push({ pathname: '/cafe/[id]', params: { id } });
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'cafes', label: 'Cafes' },
+  { value: 'drinks', label: 'Drinks' },
+  { value: 'people', label: 'People' },
+];
 
-// shortcut: no drink filters, nearby sheet, people, lists, events or cities yet (schema has no hours/ratings view).
+// shortcut: no Lists tab (plan step 17), Happening soon (step 19), Browse by city, opening hours or Suggest a spot (step 16).
+// Distances are from the middle of the map, so no location permission is needed.
 export default function ExploreScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { userId } = useProfile();
   const [mode, setMode] = useState<'map' | 'search'>('map');
   const [pins, setPins] = useState<Spot[]>([]);
+  const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
+  const [region, setRegion] = useState(MANILA);
+  const [drink, setDrink] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Spot[]>([]);
+  const [tab, setTab] = useState<Tab>('all');
+  const [cafes, setCafes] = useState<Spot[]>([]);
+  const [drinks, setDrinks] = useState<DrinkStat[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [recent, setRecent] = useState(recentSearches);
 
   const q = query.trim();
+  const center = { latitude: region.latitude, longitude: region.longitude };
 
-  // Only spots with a location (from OpenStreetMap) can be pinned; hand-added ones show up in Search.
+  // Only spots with a location can be pinned; hand-added ones show up in Search.
   useEffect(() => {
     // shortcut: loads up to 500 spots at once; switch to loading by visible map area when Bevvy has more.
     supabase
@@ -41,6 +74,23 @@ export default function ExploreScreen() {
       .then(({ data }) => setPins(data ?? []));
   }, []);
 
+  // Ratings, drink types and who you follow change as people log, so refresh on focus.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      Promise.all([loadCafeStats(), userId ? supabase.from('follows').select('followee_id').eq('follower_id', userId) : null]).then(
+        ([s, f]) => {
+          if (cancelled) return;
+          setStats(s.stats);
+          setFollowing(new Set((f?.data ?? []).map((r) => r.followee_id as string)));
+        },
+      );
+      return () => {
+        cancelled = true;
+      };
+    }, [userId]),
+  );
+
   useEffect(() => {
     if (!q) return;
     let cancelled = false;
@@ -48,16 +98,22 @@ export default function ExploreScreen() {
       const like = `%${escapeLike(q.replace(/^@/, ''))}%`;
       // Two simple queries instead of one .or() filter, so commas or brackets in what people type can't break it.
       const person = (column: string) =>
-        supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(5);
-      const [cafes, byUsername, byName] = await Promise.all([
-        supabase.from('places').select('id, name, area, lat, lng').eq('kind', 'venue').ilike('name', `%${escapeLike(q)}%`).order('name').limit(30),
+        supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
+      const [byName, d, byUsername, byDisplay] = await Promise.all([
+        supabase.from('places').select('id, name, area, lat, lng').eq('kind', 'venue').ilike('name', like).order('name').limit(30),
+        searchDrinks(like),
         person('username'),
         person('display_name'),
       ]);
+      // Cafes where a matching drink was logged, after the ones whose name matches.
+      const named = new Set((byName.data ?? []).map((c) => c.id));
+      const extraIds = d.cafeIds.filter((id) => !named.has(id)).slice(0, 30);
+      const extra = extraIds.length ? await supabase.from('places').select('id, name, area, lat, lng').in('id', extraIds) : null;
       if (cancelled) return;
-      setResults(cafes.data ?? []);
-      const found = new Map([...(byUsername.data ?? []), ...(byName.data ?? [])].map((p) => [p.id, p]));
-      setPeople([...found.values()].slice(0, 5));
+      setCafes([...(byName.data ?? []), ...(extra?.data ?? [])]);
+      setDrinks(d.drinks);
+      const found = new Map([...(byUsername.data ?? []), ...(byDisplay.data ?? [])].map((p) => [p.id, p]));
+      setPeople([...found.values()]);
     }, 300);
     return () => {
       cancelled = true;
@@ -65,101 +121,289 @@ export default function ExploreScreen() {
     };
   }, [q]);
 
-  const tab = (value: 'map' | 'search', label: string) => (
-    <Pressable
-      onPress={() => setMode(value)}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: mode === value }}
-      style={[styles.segment, mode === value && { backgroundColor: theme.paper }]}>
-      <ThemedText type="small" style={{ opacity: 1, fontWeight: mode === value ? '600' : '400' }}>
-        {label}
-      </ThemedText>
+  const remember = () => {
+    if (!q) return;
+    addRecentSearch(q);
+    setRecent(recentSearches());
+  };
+  const openCafe = (id: string) => {
+    remember();
+    router.push({ pathname: '/cafe/[id]', params: { id } });
+  };
+  const at = (s: Spot) => (s.lat != null && s.lng != null ? { latitude: s.lat, longitude: s.lng } : null);
+
+  const chip = (key: string, label: string, on: boolean, onPress: () => void) => (
+    <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      {on ? (
+        <View style={[styles.chip, { backgroundColor: theme.primary }]}>
+          <ThemedText type="small" style={{ opacity: 1, color: theme.onPrimary }}>
+            {label}
+          </ThemedText>
+        </View>
+      ) : (
+        <Surface style={styles.chip}>
+          <ThemedText type="small" style={{ opacity: 1 }}>
+            {label}
+          </ThemedText>
+        </Surface>
+      )}
     </Pressable>
   );
 
   const toggle = (
-    <View style={[styles.toggle, { backgroundColor: theme.card }]} accessibilityRole="tablist">
-      {tab('map', 'Map')}
-      {tab('search', 'Search')}
-    </View>
+    <Surface style={styles.toggle}>
+      {(['map', 'search'] as const).map((value) => (
+        <Pressable
+          key={value}
+          onPress={() => setMode(value)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: mode === value }}
+          style={[styles.segment, mode === value && { backgroundColor: theme.paper }]}>
+          <ThemedText type="small" style={{ opacity: 1, fontWeight: mode === value ? '600' : '400' }}>
+            {value === 'map' ? 'Map' : 'Search'}
+          </ThemedText>
+        </Pressable>
+      ))}
+    </Surface>
   );
 
+  /** A cafe row: drink-colored square, name, area · distance · matching drink, rating. */
+  const cafeRow = (s: Spot, i: number) => {
+    const st = stats.get(s.id);
+    const where = at(s);
+    const match = q ? [...(st?.drinks.keys() ?? [])].find((d) => d.toLowerCase().includes(q.toLowerCase())) : null;
+    const line = [s.area?.split(',')[0], where && kmText(distanceKm(center, where)), match?.toLowerCase(), st && `${st.sips} sips`]
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <Pressable
+        key={s.id}
+        onPress={() => openCafe(s.id)}
+        accessibilityRole="button"
+        style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+        {/* Same tile for every cafe; only the cup's tint hints at its most-logged drink. */}
+        <View style={[styles.square, { backgroundColor: theme.bg }]}>
+          <SymbolView
+            name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }}
+            size={22}
+            tintColor={st?.topType ? drinkColor(theme, st.topType) : theme.text + '55'}
+          />
+        </View>
+        <View style={styles.flex}>
+          <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+            {s.name}
+          </ThemedText>
+          <ThemedText type="small" numberOfLines={2}>
+            {line}
+          </ThemedText>
+        </View>
+        {st && <ThemedText style={{ fontWeight: '600' }}>★ {st.avg.toFixed(1)}</ThemedText>}
+      </Pressable>
+    );
+  };
+
   if (mode === 'map') {
+    const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink)) : pins;
+    // "Nearby": spots inside the visible map, nearest to its middle first.
+    const nearby = shown
+      .filter(
+        (p) =>
+          Math.abs((p.lat ?? 999) - region.latitude) < region.latitudeDelta / 2 &&
+          Math.abs((p.lng ?? 999) - region.longitude) < region.longitudeDelta / 2,
+      )
+      .sort((a, b) => distanceKm(center, at(a) ?? center) - distanceKm(center, at(b) ?? center));
+
     return (
       <View style={styles.flex}>
-        <MapView style={styles.flex} initialRegion={MANILA} showsUserLocation>
-          {pins.map((p) => (
-            <Marker
-              key={p.id}
-              coordinate={{ latitude: p.lat!, longitude: p.lng! }}
-              title={p.name}
-              description={p.area ?? undefined}
-              pinColor={theme.pink}
-              onCalloutPress={() => openCafe(p.id)}
-            />
-          ))}
+        <MapView style={styles.flex} initialRegion={MANILA} showsUserLocation onRegionChangeComplete={setRegion}>
+          {shown.map((p) => {
+            const st = stats.get(p.id);
+            return (
+              <Marker
+                key={`${p.id}-${st?.topType}`}
+                coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
+                title={p.name}
+                description={st ? `★ ${st.avg.toFixed(1)} · ${st.sips} sips` : (p.area ?? undefined)}
+                pinColor={st?.topType ? drinkColor(theme, st.topType) : theme.pink}
+                onCalloutPress={() => openCafe(p.id)}
+              />
+            );
+          })}
         </MapView>
-        <View style={[styles.floating, { top: insets.top + 8 }]}>{toggle}</View>
-        {/* Map tiles are Apple's on iOS and Google's on Android; both draw their own credit. */}
+
+        <View style={[styles.floating, { top: insets.top + 8 }]}>
+          <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
+            {toggle}
+            <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
+              <Surface style={styles.fakeInput}>
+                <ThemedText type="small">⌕ Find a cafe</ThemedText>
+              </Surface>
+            </Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {chip('all', 'All', !drink, () => setDrink(null))}
+            {DRINK_TYPES.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
+          </ScrollView>
+        </View>
+
+        <Surface style={[styles.sheet, { bottom: insets.bottom + 10 }]}>
+          <ThemedText style={styles.sheetTitle}>
+            Nearby · {nearby.length} {nearby.length === 1 ? 'spot' : 'spots'}
+          </ThemedText>
+          {nearby.length === 0 ? (
+            <ThemedText type="small">No spots here{drink ? ' for this drink' : ''}. Move the map to look around.</ThemedText>
+          ) : (
+            <ScrollView style={{ maxHeight: 200 }}>{nearby.slice(0, 20).map(cafeRow)}</ScrollView>
+          )}
+        </Surface>
       </View>
     );
   }
 
+  const count = { cafes: cafes.length, drinks: drinks.length, people: people.length };
+  const nothing = q && cafes.length + drinks.length + people.length === 0;
+  const section = (key: Exclude<Tab, 'all'>, title: string, rows: ReactNode[]) =>
+    (tab === 'all' || tab === key) &&
+    rows.length > 0 && (
+      <View key={key} style={styles.gap}>
+        <ThemedText type="small" style={styles.section}>
+          {tab === 'all' ? title : `${rows.length} ${title}`}
+        </ThemedText>
+        <Surface style={styles.card}>
+          {tab === 'all' ? rows.slice(0, 3) : rows}
+          {tab === 'all' && rows.length > 3 && (
+            <Pressable onPress={() => setTab(key)} accessibilityRole="button" style={styles.seeAll}>
+              <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
+                See all {count[key]} {title.toLowerCase()}
+              </ThemedText>
+            </Pressable>
+          )}
+        </Surface>
+      </View>
+    );
+
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
-        keyboardShouldPersistTaps="handled">
-        {toggle}
-        <TextInput
-          style={[styles.input, { backgroundColor: theme.paper, color: theme.text, borderColor: theme.text + '33' }]}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Find a cafe or person"
-          placeholderTextColor={theme.text + '66'}
-          autoCorrect={false}
-          autoFocus
-          accessibilityLabel="Find a cafe or person"
-        />
-        {!q && <ThemedText type="small">Search cafes and people on Bevvy.</ThemedText>}
-        {q && results.length === 0 && people.length === 0 && (
-          <ThemedText type="small">Nothing matches &quot;{q}&quot; yet.</ThemedText>
-        )}
-        {q && people.length > 0 && (
-          <ThemedText type="small" style={styles.section}>
-            People
-          </ThemedText>
-        )}
-        {q &&
-          people.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
-              accessibilityRole="button"
-              style={[styles.row, styles.person, { backgroundColor: theme.card }]}>
-              <Avatar name={p.display_name || p.username || ''} size={40} />
-              <View style={styles.flex}>
-                <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
-                <ThemedText type="small">@{p.username}</ThemedText>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]} keyboardShouldPersistTaps="handled">
+        <View style={styles.topRow}>
+          {toggle}
+          <Surface style={styles.inputWrap}>
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={remember}
+              returnKeyType="search"
+              placeholder='Try "ube latte"'
+              placeholderTextColor={theme.text + '66'}
+              autoCorrect={false}
+              autoFocus
+              clearButtonMode="while-editing"
+              accessibilityLabel="Search cafes, drinks and people"
+            />
+          </Surface>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chipsPad}>
+          {TABS.map((t) => chip(t.value, t.label, tab === t.value, () => setTab(t.value)))}
+        </ScrollView>
+
+        {!q &&
+          (recent.length ? (
+            <View style={styles.gap}>
+              <View style={styles.headingRow}>
+                <ThemedText style={styles.heading}>Recent</ThemedText>
+                <Pressable
+                  onPress={() => {
+                    clearRecentSearches();
+                    setRecent([]);
+                  }}
+                  accessibilityRole="button"
+                  hitSlop={8}>
+                  <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                    Clear
+                  </ThemedText>
+                </Pressable>
               </View>
-            </Pressable>
+              {recent.map((r) => (
+                <Pressable key={r} onPress={() => setQuery(r)} accessibilityRole="button" style={styles.recent}>
+                  <ThemedText>⌕ {r}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <ThemedText type="small">Search cafes, drinks and people on Bevvy.</ThemedText>
           ))}
-        {q && results.length > 0 && (
-          <ThemedText type="small" style={styles.section}>
-            Cafes
-          </ThemedText>
+
+        {nothing && (
+          <Surface style={[styles.card, styles.empty]}>
+            <ThemedText style={{ fontWeight: '700' }}>No results for &quot;{q}&quot;</ThemedText>
+            <ThemedText type="small" style={styles.center}>
+              Check the spelling or try a cafe, drink or @username.
+            </ThemedText>
+          </Surface>
         )}
+
         {q &&
-          results.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => openCafe(p.id)}
-              accessibilityRole="button"
-              style={[styles.row, { backgroundColor: theme.card }]}>
-              <ThemedText style={{ fontWeight: '600' }}>{p.name}</ThemedText>
-              {p.area && <ThemedText type="small">{p.area}</ThemedText>}
-            </Pressable>
-          ))}
+          !nothing && [
+            section('cafes', 'Cafes', cafes.map(cafeRow)),
+            section(
+              'drinks',
+              'Drinks',
+              drinks.map((d, i) => (
+                <Pressable
+                  key={d.name}
+                  onPress={() => {
+                    setQuery(d.name);
+                    setTab('cafes');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityHint="Shows the cafes that serve it"
+                  style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }}>{d.name}</ThemedText>
+                    <ThemedText type="small">
+                      {d.cafes} {d.cafes === 1 ? 'cafe' : 'cafes'} · {d.sips} {d.sips === 1 ? 'sip' : 'sips'}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={{ fontWeight: '600' }}>★ {d.avg.toFixed(1)}</ThemedText>
+                </Pressable>
+              )),
+            ),
+            section(
+              'people',
+              'People',
+              people.map((p, i) => (
+                <Pressable
+                  key={p.id}
+                  onPress={() => {
+                    remember();
+                    router.push({ pathname: '/user/[id]', params: { id: p.id } });
+                  }}
+                  accessibilityRole="button"
+                  style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <Avatar name={p.display_name || p.username || ''} size={40} />
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
+                    <ThemedText type="small">@{p.username}</ThemedText>
+                  </View>
+                  {p.id !== userId && (
+                    <FollowButton
+                      targetId={p.id}
+                      following={following.has(p.id)}
+                      onChange={(on) =>
+                        setFollowing((prev) => {
+                          const next = new Set(prev);
+                          if (on) next.add(p.id);
+                          else next.delete(p.id);
+                          return next;
+                        })
+                      }
+                    />
+                  )}
+                </Pressable>
+              )),
+            ),
+          ]}
       </ScrollView>
     </ThemedView>
   );
@@ -167,12 +411,29 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingBottom: 120 },
-  floating: { position: 'absolute', left: 20 },
-  toggle: { flexDirection: 'row', alignSelf: 'flex-start', padding: 4, borderRadius: 22 },
-  segment: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18 },
-  input: { fontFamily: fonts.sans, fontSize: 17, borderWidth: 1, borderRadius: 12, padding: 14 },
-  row: { gap: 2, padding: 14, borderRadius: 14 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, marginTop: 6 },
+  gap: { gap: 8 },
+  center: { textAlign: 'center' },
+  container: { gap: 14, padding: 20, paddingBottom: 140 },
+  floating: { position: 'absolute', left: 0, right: 0, gap: 10 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
+  segment: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
+  fakeInput: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
+  inputWrap: { flex: 1, borderRadius: 22 },
+  input: { fontFamily: fonts.sans, fontSize: 16, paddingHorizontal: 16, paddingVertical: 11 },
+  chips: { gap: 8, paddingHorizontal: 20 },
+  bleed: { marginHorizontal: -20 },
+  chipsPad: { gap: 8, paddingHorizontal: 20 },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18 },
+  sheet: { position: 'absolute', left: 12, right: 12, borderRadius: 24, padding: 16, gap: 6 },
+  sheetTitle: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  square: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
+  card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
+  seeAll: { alignItems: 'center', paddingVertical: 12 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
+  recent: { paddingVertical: 6 },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: 28 },
 });
