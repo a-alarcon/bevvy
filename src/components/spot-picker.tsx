@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
 import { placeRowFor, searchOsm, type OsmPlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';

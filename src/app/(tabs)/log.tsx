@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { SipForm } from '@/components/sip-form';
 import { SpotPicker, type Place } from '@/components/spot-picker';
@@ -20,7 +21,8 @@ export default function LogScreen() {
   const [place, setPlace] = useState<Place | null>(null);
   const { userId } = useProfile();
   const [formKey, setFormKey] = useState(0); // bumping it gives a fresh, empty form
-  const { placeId } = useLocalSearchParams<{ placeId?: string }>();
+  // From a cafe page (placeId) or a drink page (drinkName, drinkType).
+  const { placeId, drinkName, drinkType } = useLocalSearchParams<{ placeId?: string; drinkName?: string; drinkType?: string }>();
 
   // "Log a sip" on a cafe page opens this tab with that spot already picked.
   useEffect(() => {
@@ -43,9 +45,7 @@ export default function LogScreen() {
   return (
     <ThemedView style={styles.flex}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={[styles.container, { paddingTop: insets.top + 16 }]}
-          keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
           <ThemedText type="title">Log a sip</ThemedText>
 
           {!place ? (
@@ -67,11 +67,16 @@ export default function LogScreen() {
               </View>
 
               <SipForm
-                key={formKey}
+                key={`${formKey}-${drinkName ?? ''}`}
+                prefill={drinkName ? { drink_name: drinkName, drink_type: drinkType ?? null } : undefined}
                 submitLabel="Post sip"
                 onSubmit={async (fields, photos) => {
                   if (!place || !userId) return 'Pick a spot first.'; // a real check, not `place!`: the React Compiler can run that during render
-                  const { data, error } = await supabase.from('sips').insert({ ...fields, place_id: place.id }).select('id').single();
+                  const { data, error } = await supabase
+                    .from('sips')
+                    .insert({ ...fields, place_id: place.id })
+                    .select('id')
+                    .single();
                   if (error) return error.message;
                   // The sip is saved either way; don't leave the form up, or posting again would duplicate it.
                   await savePhotos(userId, data.id, photos).catch((e: Error) =>
@@ -83,8 +88,8 @@ export default function LogScreen() {
                   const stampNumber = new Set((mine ?? []).map((s) => s.place_id)).size;
                   setPlace(null);
                   setFormKey((k) => k + 1);
-                  router.setParams({ placeId: undefined }); // so the same cafe can prefill again next time
-                  router.navigate('/profile');
+                  router.setParams({ placeId: undefined, drinkName: undefined, drinkType: undefined }); // so they can prefill again next time
+                  router.navigate('/(tabs)/(profile)/profile');
                   if (atThisCafe === 1) {
                     router.push({ pathname: '/stamp/[id]', params: { id: place.id, n: String(stampNumber), day: fields.sipped_on } });
                   }

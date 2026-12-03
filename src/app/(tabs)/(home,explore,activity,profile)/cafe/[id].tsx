@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { ActionChip } from '@/components/action-chip';
 import { ReviewCard } from '@/components/review-card';
 import { ThemedText } from '@/components/themed-text';
@@ -340,7 +341,9 @@ export default function CafeScreen() {
                   </View>
                   <View style={[styles.menu, { backgroundColor: theme.card }]}>
                     {menu.map((m, i) => (
-                      <View
+                      <Pressable
+                        onPress={() => router.push({ pathname: '/drink/[name]', params: { name: m.name } })}
+                        accessibilityRole="button"
                         key={m.name}
                         style={[
                           styles.menuRow,
@@ -349,7 +352,6 @@ export default function CafeScreen() {
                             borderColor: theme.text + '22',
                           },
                         ]}
-                        accessible
                         accessibilityLabel={`${m.name}, rated ${m.rating.toFixed(1)}, ${m.sips} sips`}>
                         <View style={styles.flex}>
                           <ThemedText style={{ fontWeight: '600' }}>{m.name}</ThemedText>
@@ -359,7 +361,7 @@ export default function CafeScreen() {
                           </ThemedText>
                         </View>
                         <ThemedText style={{ fontWeight: '600' }}>★ {m.rating.toFixed(1)}</ThemedText>
-                      </View>
+                      </Pressable>
                     ))}
                   </View>
                 </>

@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
+import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { PassportStamp } from '@/components/passport-stamp';
 import { drinkColor } from '@/components/sip-card';

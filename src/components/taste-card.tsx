@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { drinkColor } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { TASTE_UNLOCK, type Taste } from '@/lib/taste';

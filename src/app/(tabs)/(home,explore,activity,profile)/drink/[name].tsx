@@ -1,0 +1,311 @@
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { Pressable } from '@/components/pressable';
+import { ReviewCard } from '@/components/review-card';
+import { BackHeader } from '@/components/back-header';
+import { drinkColor } from '@/components/sip-card';
+import { DRINK_TYPES } from '@/components/sip-form';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { useProfile } from '@/hooks/use-profile';
+import { spotColor } from '@/lib/lists';
+import { authorOf, byRelevance, loadDrinkSips, type DrinkSip } from '@/lib/reviews';
+import { supabase } from '@/lib/supabase';
+import { fonts, useTheme } from '@/theme';
+
+/** A cafe is ranked once it has this many sips of the drink (design p.109). */
+const RANKED_AT = 3;
+type Filter = 'top' | 'friends' | 'tried' | 'not';
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'top', label: 'Top rated' },
+  { value: 'friends', label: 'Friends' },
+  { value: 'tried', label: 'Tried' },
+  { value: 'not', label: 'Not tried' },
+];
+
+type Cafe = {
+  id: string;
+  name: string | null;
+  area: string | null;
+  sips: number;
+  avg: number;
+  price: number | null;
+  variant: string;
+  friends: string[];
+  tried: boolean;
+};
+
+const pct = (n: number, total: number) => Math.round((n / total) * 100);
+
+// shortcut: no Nearby filter (no location), Most ordered (sips don't record iced/milk/sweetness), bookmark or share.
+export default function DrinkScreen() {
+  const { name } = useLocalSearchParams<{ name: string }>();
+  const theme = useTheme();
+  const { userId } = useProfile();
+  const [sips, setSips] = useState<DrinkSip[] | null>(null);
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [liked, setLiked] = useState<Set<string>>(new Set());
+  const [loads, setLoads] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('top');
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        const r = await loadDrinkSips(name);
+        const ids = r.sips.slice(0, 50).map((s) => s.id);
+        const [f, l] = await Promise.all([
+          supabase
+            .from('follows')
+            .select('followee_id')
+            .eq('follower_id', userId ?? ''),
+          supabase
+            .from('likes')
+            .select('sip_id')
+            .eq('user_id', userId ?? '')
+            .in('sip_id', ids),
+        ]);
+        if (cancelled) return;
+        setSips(r.sips);
+        setError(r.error);
+        setFollowing(new Set((f.data ?? []).map((x) => x.followee_id as string)));
+        setLiked(new Set((l.data ?? []).map((x) => x.sip_id as string)));
+        setLoads((n) => n + 1);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [name, userId]),
+  );
+
+  const all = sips ?? [];
+  const total = all.length;
+  const avg = total ? all.reduce((sum, s) => sum + Number(s.taste), 0) / total : null;
+
+  // The drink type most people log it as, e.g. "ube".
+  const typeCounts = new Map<string, number>();
+  for (const s of all) typeCounts.set(s.drink_type, (typeCounts.get(s.drink_type) ?? 0) + 1);
+  const type = [...typeCounts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const typeLabel = DRINK_TYPES.find((d) => d.value === type)?.label;
+
+  const flavors = new Map<string, number>();
+  for (const s of all) for (const f of s.flavors ?? []) flavors.set(f, (flavors.get(f) ?? 0) + 1);
+  const topFlavors = [...flavors].sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+  // Per cafe: rating, price, which name it goes by there, and who you follow that tried it.
+  const byCafe = new Map<string, Cafe & { sum: number; prices: number[]; names: Map<string, number> }>();
+  for (const s of all) {
+    if (!s.places) continue;
+    const c = byCafe.get(s.place_id) ?? {
+      id: s.place_id,
+      name: s.places.name,
+      area: s.places.area,
+      sips: 0,
+      avg: 0,
+      sum: 0,
+      price: null,
+      prices: [] as number[],
+      variant: '',
+      names: new Map(),
+      friends: [] as string[],
+      tried: false,
+    };
+    c.sips += 1;
+    c.sum += Number(s.taste);
+    if (s.price != null) c.prices.push(Number(s.price));
+    const n = s.drink_name.trim();
+    c.names.set(n, (c.names.get(n) ?? 0) + 1);
+    if (s.user_id === userId) c.tried = true;
+    else if (following.has(s.user_id) && !c.friends.includes(authorOf(s))) c.friends.push(authorOf(s));
+    byCafe.set(s.place_id, c);
+  }
+  const cafes: Cafe[] = [...byCafe.values()].map((c) => ({
+    ...c,
+    avg: c.sum / c.sips,
+    price: c.prices.length ? c.prices.reduce((a, b) => a + b, 0) / c.prices.length : null,
+    variant: [...c.names].sort((a, b) => b[1] - a[1])[0][0],
+  }));
+  const ranked = cafes.filter((c) => c.sips >= RANKED_AT).sort((a, b) => b.avg - a.avg || b.sips - a.sips);
+  const gathering = cafes.filter((c) => c.sips < RANKED_AT).sort((a, b) => b.sips - a.sips);
+  const shown = ranked.filter((c) =>
+    filter === 'friends' ? c.friends.length > 0 : filter === 'tried' ? c.tried : filter === 'not' ? !c.tried : true,
+  );
+
+  const top = [...all].sort(byRelevance)[0];
+  const carousel = top ? [top, ...all.filter((s) => s.id !== top.id).slice(0, 4)] : [];
+
+  const stat = (value: string, label: string) => (
+    <View style={styles.stat} accessible accessibilityLabel={`${value} ${label}`}>
+      <ThemedText style={styles.statValue}>{value}</ThemedText>
+      <ThemedText type="small">{label}</ThemedText>
+    </View>
+  );
+
+  const cafeRow = (c: Cafe, i: number, rank: number | null) => (
+    <Pressable
+      key={c.id}
+      onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: c.id } })}
+      accessibilityRole="button"
+      style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+      <ThemedText style={[styles.rank, { color: theme.pink }]}>{rank ?? '·'}</ThemedText>
+      <View style={[styles.square, { backgroundColor: spotColor(theme, c.id) }]} />
+      <View style={styles.flex}>
+        <View style={styles.nameRow}>
+          <ThemedText style={{ fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
+            {c.name}
+          </ThemedText>
+          {c.tried && (
+            <View style={[styles.tick, { backgroundColor: theme.drink.matcha }]} accessible accessibilityLabel="You tried it here">
+              <ThemedText style={{ color: theme.paper, fontSize: 10, lineHeight: 12, fontWeight: '700' }}>✓</ThemedText>
+            </View>
+          )}
+        </View>
+        <ThemedText type="small" numberOfLines={2}>
+          {[c.variant, c.price != null && `₱${Math.round(c.price)}`, c.area?.split(',')[0]].filter(Boolean).join(' · ')}
+        </ThemedText>
+        {c.friends.length > 0 && (
+          <ThemedText type="small" numberOfLines={1}>
+            {c.friends.length > 2 ? `${c.friends.slice(0, 2).join(', ')} and ${c.friends.length - 2} more` : c.friends.join(' and ')} tried
+          </ThemedText>
+        )}
+      </View>
+      <View style={styles.right}>
+        <ThemedText style={{ fontWeight: '700' }}>{rank ? `★ ${c.avg.toFixed(1)}` : 'New'}</ThemedText>
+        <ThemedText type="small">
+          {c.sips} {c.sips === 1 ? 'sip' : 'sips'}
+        </ThemedText>
+      </View>
+    </Pressable>
+  );
+
+  return (
+    <ThemedView style={styles.flex}>
+      <BackHeader title="" />
+      <ScrollView contentContainerStyle={styles.container}>
+        {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
+        {typeLabel && type && (
+          <View style={[styles.pill, { backgroundColor: drinkColor(theme, type) }]}>
+            <ThemedText type="small" style={[styles.caps, { color: theme.paper }]}>
+              {typeLabel}
+            </ThemedText>
+          </View>
+        )}
+        <ThemedText style={styles.title}>{name}</ThemedText>
+        {sips && (
+          <ThemedText type="small">
+            {total ? `Served at ${cafes.length} ${cafes.length === 1 ? 'cafe' : 'cafes'} on Bevvy` : 'No one has logged this yet.'}
+          </ThemedText>
+        )}
+
+        {total > 0 && (
+          <View style={[styles.stats, { backgroundColor: theme.card }]}>
+            {stat(avg != null ? avg.toFixed(1) : '–', 'Avg taste')}
+            {stat(total.toLocaleString(), total === 1 ? 'Sip' : 'Sips')}
+            {stat(String(cafes.length), cafes.length === 1 ? 'Cafe' : 'Cafes')}
+          </View>
+        )}
+
+        <Pressable
+          onPress={() => router.navigate({ pathname: '/log', params: { drinkName: name, drinkType: type ?? undefined } })}
+          accessibilityRole="button"
+          style={[styles.button, { backgroundColor: theme.primary }]}>
+          <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>＋ Log this drink</ThemedText>
+        </Pressable>
+
+        {topFlavors.length > 0 && (
+          <>
+            <ThemedText style={styles.heading}>What people say</ThemedText>
+            <View style={styles.tags}>
+              {topFlavors.map(([f, n]) => (
+                <View key={f} style={[styles.tag, { backgroundColor: theme.card }]}>
+                  <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                    {f} <ThemedText type="small">{pct(n, total)}%</ThemedText>
+                  </ThemedText>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        {ranked.length > 0 && (
+          <>
+            <ThemedText style={styles.heading}>Best {name}</ThemedText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+              {FILTERS.map((f) => (
+                <Pressable
+                  key={f.value}
+                  onPress={() => setFilter(f.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === f.value }}
+                  style={[styles.chip, { backgroundColor: filter === f.value ? theme.primary : theme.card }]}>
+                  <ThemedText type="small" style={{ opacity: 1, color: filter === f.value ? theme.onPrimary : theme.text }}>
+                    {f.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={[styles.card, { backgroundColor: theme.card }]}>
+              {shown.length === 0 ? (
+                <ThemedText type="small" style={styles.empty}>
+                  No cafes match this filter.
+                </ThemedText>
+              ) : (
+                shown.map((c, i) => cafeRow(c, i, ranked.indexOf(c) + 1))
+              )}
+            </View>
+          </>
+        )}
+
+        {gathering.length > 0 && (
+          <>
+            <ThemedText type="small" style={styles.caps}>
+              Still gathering sips
+            </ThemedText>
+            <View style={[styles.card, { backgroundColor: theme.card }]}>{gathering.slice(0, 10).map((c, i) => cafeRow(c, i, null))}</View>
+            <ThemedText type="small">A cafe is ranked once it has {RANKED_AT} sips.</ThemedText>
+          </>
+        )}
+
+        {carousel.length > 0 && (
+          <>
+            <ThemedText style={styles.heading}>Sips of {name}</ThemedText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+              {carousel.map((s, i) => (
+                <ReviewCard key={`${s.id}-${loads}`} review={s} liked={liked.has(s.id)} label={i === 0 ? 'Top review' : 'Recent'} compact />
+              ))}
+            </ScrollView>
+          </>
+        )}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
+  caps: { textTransform: 'uppercase', letterSpacing: 1.2, fontSize: 11, fontWeight: '700', opacity: 1 },
+  title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 42, fontWeight: '700' },
+  stats: { flexDirection: 'row', paddingVertical: 14, borderRadius: 18 },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
+  button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16 },
+  bleed: { marginHorizontal: -20 },
+  chips: { gap: 8, paddingHorizontal: 20 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
+  empty: { paddingVertical: 14, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  rank: { fontFamily: fonts.serif, fontSize: 18, width: 18, textAlign: 'center' },
+  square: { width: 48, height: 48, borderRadius: 12 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tick: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  right: { alignItems: 'flex-end' },
+});

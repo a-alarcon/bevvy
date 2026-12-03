@@ -46,28 +46,6 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session && !needsSetup}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="cafe/[id]" />
-          <Stack.Screen name="cafe/reviews/[id]" />
-          <Stack.Screen name="edit-profile" />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="preferences" />
-          <Stack.Screen name="user/[id]" />
-          <Stack.Screen name="follows/[id]" />
-          <Stack.Screen name="sip/[id]" />
-          <Stack.Screen name="sip/edit/[id]" />
-          <Stack.Screen name="sip/comments/[id]" />
-          <Stack.Screen name="favorites/[id]" />
-          <Stack.Screen name="visits/[id]" />
-          <Stack.Screen name="taste/[id]" />
-          <Stack.Screen name="suggest" />
-          <Stack.Screen name="lists/[id]" />
-          <Stack.Screen name="list/[id]" />
-          <Stack.Screen name="list/edit" />
-          <Stack.Screen name="bookmarks" />
-          <Stack.Screen
-            name="save/[id]"
-            options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
-          />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={needsSetup}>

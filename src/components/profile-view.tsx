@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { drinkColor } from '@/components/sip-card';

@@ -1,4 +1,5 @@
 import { countOf } from '@/components/sip-card';
+import { escapeLike } from '@/components/spot-picker';
 import { supabase } from '@/lib/supabase';
 
 /** A sip shown as a review on a cafe's pages. RLS already hides private and non-mutual sips. */
@@ -34,6 +35,22 @@ export async function loadReviews(placeId: string) {
     .order('created_at', { ascending: false })
     .limit(500);
   return { reviews: (data as unknown as Review[] | null) ?? [], error: error?.message ?? null };
+}
+
+/** A review plus the cafe it was logged at, for drink pages. */
+export type DrinkSip = Review & { place_id: string; places: { id: string; name: string | null; area: string | null } | null };
+
+/** Every sip you can see whose drink name contains this one, e.g. "Ube Latte" also finds "Iced Ube Latte". */
+// shortcut: loads up to 1000 sips and ranks cafes here; move to a database view when drinks get popular.
+export async function loadDrinkSips(name: string) {
+  const like = `%${escapeLike(name.trim())}%`;
+  const { data, error } = await supabase
+    .from('sips')
+    .select(COLUMNS + ', place_id, places(id, name, area)')
+    .ilike('drink_name', like)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  return { sips: (data as unknown as DrinkSip[] | null) ?? [], error: error?.message ?? null };
 }
 
 /** Which sips at this cafe you liked, and who you follow (for the Friends filter). */

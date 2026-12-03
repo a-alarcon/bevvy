@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { ListMosaic } from '@/components/list-mosaic';
 import { ThemedText } from '@/components/themed-text';

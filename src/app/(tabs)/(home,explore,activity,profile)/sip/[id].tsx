@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
@@ -25,8 +26,7 @@ type Sip = FeedSip & {
   price: number | null;
 };
 
-const labelOf = (options: readonly { value: string; label: string }[], v: string | null) =>
-  options.find((o) => o.value === v)?.label;
+const labelOf = (options: readonly { value: string; label: string }[], v: string | null) => options.find((o) => o.value === v)?.label;
 
 // shortcut: no save, share, mute or report yet (plan steps 9, 11, 20, 21).
 export default function SipScreen() {
@@ -189,7 +189,12 @@ export default function SipScreen() {
           </Pressable>
         </View>
 
-        <ThemedText type="title">{sip.drink_name}</ThemedText>
+        <Pressable
+          onPress={() => router.push({ pathname: '/drink/[name]', params: { name: sip.drink_name.trim() } })}
+          accessibilityRole="link"
+          accessibilityHint="Opens the drink's page">
+          <ThemedText type="title">{sip.drink_name}</ThemedText>
+        </Pressable>
         <View style={styles.ratings}>
           {rating('Taste', sip.taste)}
           {rating('Value', sip.value)}

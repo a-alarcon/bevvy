@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { FollowButton } from '@/components/follow-button';
 import { ProfileView } from '@/components/profile-view';
 import { ThemedText } from '@/components/themed-text';

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { LikeButton } from '@/components/like-button';
 import { ThemedText } from '@/components/themed-text';
@@ -89,5 +90,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { height: 240, borderRadius: 24, padding: 10, justifyContent: 'flex-end', overflow: 'hidden' },
   notes: { color: '#FFFDF7', fontSize: 18, lineHeight: 24, padding: 10, marginBottom: 'auto' },
-  label: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16 },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14 }, // card radius 24 minus its 10 padding, so the corners run parallel
 });

@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { ListMosaic } from '@/components/list-mosaic';
@@ -243,7 +244,8 @@ export default function ExploreScreen() {
             {toggle}
             <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
               <Surface style={styles.fakeInput}>
-                <ThemedText type="small">⌕ Find a cafe</ThemedText>
+                <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={20} tintColor={theme.text} />
+                <ThemedText type="small">Find a cafe</ThemedText>
               </Surface>
             </Pressable>
           </View>
@@ -377,11 +379,11 @@ export default function ExploreScreen() {
                 <Pressable
                   key={d.name}
                   onPress={() => {
-                    setQuery(d.name);
-                    setTab('cafes');
+                    remember();
+                    router.push({ pathname: '/drink/[name]', params: { name: d.name } });
                   }}
                   accessibilityRole="button"
-                  accessibilityHint="Shows the cafes that serve it"
+                  accessibilityHint="Opens the drink's page"
                   style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
                   <View style={styles.flex}>
                     <ThemedText style={{ fontWeight: '600' }}>{d.name}</ThemedText>
@@ -467,7 +469,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
   segment: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
-  fakeInput: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
+  fakeInput: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
   inputWrap: { flex: 1, borderRadius: 22 },
   input: { fontFamily: fonts.sans, fontSize: 16, paddingHorizontal: 16, paddingVertical: 11 },
   chips: { gap: 8, paddingHorizontal: 20 },

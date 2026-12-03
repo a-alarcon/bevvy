@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { FEED_SIP_COLUMNS, SipCard, type FeedSip } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -90,7 +91,7 @@ export default function HomeScreen() {
             bevvy
           </ThemedText>
           <Pressable
-            onPress={() => router.navigate('/explore')}
+            onPress={() => router.navigate('/(tabs)/(explore)/explore')}
             accessibilityRole="button"
             accessibilityLabel="Search"
             hitSlop={8}
@@ -119,7 +120,7 @@ export default function HomeScreen() {
               </ThemedText>
               <View style={styles.emptyButtons}>
                 <Pressable
-                  onPress={() => router.navigate('/explore')}
+                  onPress={() => router.navigate('/(tabs)/(explore)/explore')}
                   accessibilityRole="button"
                   style={[styles.button, { backgroundColor: theme.primary }]}>
                   <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Find people</ThemedText>
@@ -145,8 +146,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700' },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', padding: 4, borderRadius: 22 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 18 },
+  toggle: { flexDirection: 'row', padding: 4, borderRadius: 999 },
+  segment: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
   empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 24 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '600' },
   center: { textAlign: 'center' },

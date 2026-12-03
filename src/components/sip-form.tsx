@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { ChipRow } from '@/components/chip-row';
 import { DateField, toDay } from '@/components/date-field';
 import { PhotoPicker } from '@/components/photo-picker';
@@ -64,17 +65,22 @@ export type SipFields = {
 export function SipForm({
   initial,
   initialPhotos = [],
+  prefill,
   submitLabel,
   onSubmit,
 }: {
   initial?: SipFields;
   initialPhotos?: PhotoDraft[];
+  /** Starts a new sip with this drink, e.g. "Log this drink" on a drink page. */
+  prefill?: { drink_name: string; drink_type: string | null };
   submitLabel: string;
   onSubmit: (fields: SipFields, photos: PhotoDraft[]) => Promise<string | null>;
 }) {
   const theme = useTheme();
-  const [drinkName, setDrinkName] = useState(initial?.drink_name ?? '');
-  const [drinkType, setDrinkType] = useState<DrinkType | null>(initial?.drink_type ?? null);
+  const [drinkName, setDrinkName] = useState(initial?.drink_name ?? prefill?.drink_name ?? '');
+  const [drinkType, setDrinkType] = useState<DrinkType | null>(
+    initial?.drink_type ?? (DRINK_TYPES.find((d) => d.value === prefill?.drink_type)?.value || null),
+  );
   // numeric columns can arrive as strings from the database; StarRating needs numbers.
   const [taste, setTaste] = useState<number | null>(initial ? Number(initial.taste) : null);
   const [value, setValue] = useState<number | null>(initial ? Number(initial.value) : null);

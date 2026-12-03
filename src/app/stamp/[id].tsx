@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/pressable';
 import { PassportStamp } from '@/components/passport-stamp';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -52,7 +53,11 @@ export default function StampScreen() {
       </View>
 
       <Pressable
-        onPress={() => userId && router.replace({ pathname: '/visits/[id]', params: { id: userId, tab: 'passport' } })}
+        onPress={() => {
+          if (!userId) return;
+          router.back(); // close the stamp, then open the passport inside the Profile tab
+          router.navigate({ pathname: '/(tabs)/(profile)/visits/[id]', params: { id: userId, tab: 'passport' } });
+        }}
         accessibilityRole="button"
         style={[styles.button, { backgroundColor: theme.primary }]}>
         <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>View passport</ThemedText>
