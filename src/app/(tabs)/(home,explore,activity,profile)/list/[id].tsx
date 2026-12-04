@@ -18,7 +18,7 @@ import { fonts, useTheme } from '@/theme';
 
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
 
-// shortcut: no Follow list, save counts, per-spot notes, sharing or drag-to-reorder (Edit has up/down instead).
+// shortcut: no per-spot notes, sharing or drag-to-reorder (Edit has up/down instead).
 export default function ListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -29,6 +29,7 @@ export default function ListScreen() {
   const [bookmarked, setBookmarked] = useState<Set<string>>(new Set());
   const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [followers, setFollowers] = useState<string[]>([]); // user IDs following this list
 
   useFocusEffect(
     useCallback(() => {
@@ -37,7 +38,7 @@ export default function ListScreen() {
         const { data, error } = await supabase.from('lists').select(LIST_COLUMNS).eq('id', id).maybeSingle();
         const l = data as unknown as List | null;
         const ids = l ? l.list_spots.map((s) => s.place_id) : [];
-        const [v, b, s] = await Promise.all([
+        const [v, b, s, lf] = await Promise.all([
           supabase
             .from('sips')
             .select('place_id')
@@ -45,6 +46,7 @@ export default function ListScreen() {
             .in('place_id', ids),
           supabase.from('bookmarks').select('place_id').in('place_id', ids),
           loadCafeStats(),
+          supabase.from('list_follows').select('user_id').eq('list_id', id),
         ]);
         if (cancelled) return;
         setList(l);
@@ -52,6 +54,7 @@ export default function ListScreen() {
         setVisited(new Set((v.data ?? []).map((r) => r.place_id as string)));
         setBookmarked(new Set((b.data ?? []).map((r) => r.place_id as string)));
         setStats(s.stats);
+        setFollowers((lf.data ?? []).map((r) => r.user_id as string));
       })();
       return () => {
         cancelled = true;
@@ -63,6 +66,22 @@ export default function ListScreen() {
   const mine = list?.user_id === userId;
   const author = list?.profiles?.display_name || list?.profiles?.username || '';
   const beenTo = spots.filter((s) => visited.has(s.id)).length;
+  const followingList = !!userId && followers.includes(userId);
+
+  // Follow list: shows at once, undone if the database says no.
+  async function toggleFollow() {
+    if (!userId) return;
+    const on = !followingList;
+    const before = followers;
+    setFollowers(on ? [...followers, userId] : followers.filter((f) => f !== userId));
+    const { error } = on
+      ? await supabase.from('list_follows').insert({ list_id: id })
+      : await supabase.from('list_follows').delete().eq('list_id', id).eq('user_id', userId);
+    if (error && error.code !== '23505') {
+      setFollowers(before);
+      setError(error.message);
+    }
+  }
 
   async function toggleBookmark(placeId: string) {
     const on = !bookmarked.has(placeId);
@@ -116,7 +135,9 @@ export default function ListScreen() {
                   <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>
                     {mine ? 'You' : author}
                   </ThemedText>{' '}
-                  · {spotsText(spots.length)} · {VISIBILITY_LABEL[list.visibility]}
+                  · {spotsText(spots.length)}
+                  {followers.length > 0 ? ` · ${followers.length} ${followers.length === 1 ? 'follower' : 'followers'}` : ''} ·{' '}
+                  {VISIBILITY_LABEL[list.visibility]}
                 </ThemedText>
                 {spots.length > 0 && (
                   <ThemedText type="small">
@@ -135,12 +156,23 @@ export default function ListScreen() {
                   <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Edit list</ThemedText>
                 </Pressable>
               ) : (
-                <Pressable
-                  onPress={saveAll}
-                  accessibilityRole="button"
-                  style={[styles.button, styles.flex, { backgroundColor: theme.primary }]}>
-                  <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Save all to Want to try</ThemedText>
-                </Pressable>
+                <>
+                  <Pressable
+                    onPress={toggleFollow}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: followingList }}
+                    style={[styles.button, styles.flex, { backgroundColor: followingList ? theme.card : theme.primary }]}>
+                    <ThemedText style={{ color: followingList ? theme.text : theme.onPrimary, fontWeight: '600' }}>
+                      {followingList ? '✓ Following' : 'Follow list'}
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable
+                    onPress={saveAll}
+                    accessibilityRole="button"
+                    style={[styles.button, styles.flex, { backgroundColor: theme.card }]}>
+                    <ThemedText style={{ fontWeight: '600' }}>Save all</ThemedText>
+                  </Pressable>
+                </>
               )}
             </View>
 

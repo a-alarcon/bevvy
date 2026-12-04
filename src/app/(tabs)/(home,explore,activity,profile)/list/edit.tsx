@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SymbolView } from 'expo-symbols';
@@ -191,7 +191,7 @@ export default function EditListScreen() {
     // Rows slide to their new place when moved, and fade in and out when added or removed.
     <Animated.View
       key={s.id}
-      layout={LinearTransition.springify().damping(18)}
+      layout={LinearTransition.duration(200).easing(Easing.out(Easing.cubic))}
       entering={FadeIn.duration(180)}
       exiting={FadeOut.duration(150)}
       style={[styles.spot, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
@@ -300,7 +300,9 @@ export default function EditListScreen() {
           {spots.length > 0 && (
             <>
               {heading(`On this list · ${spots.length}`)}
-              <Animated.View layout={LinearTransition.springify().damping(18)} style={[styles.card, { backgroundColor: theme.card }]}>
+              <Animated.View
+                layout={LinearTransition.duration(200).easing(Easing.out(Easing.cubic))}
+                style={[styles.card, { backgroundColor: theme.card }]}>
                 {spots.map((s, i) =>
                   spotRow(
                     s,

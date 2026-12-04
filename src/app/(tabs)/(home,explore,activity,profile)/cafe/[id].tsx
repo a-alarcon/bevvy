@@ -22,7 +22,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { loadLists } from '@/lib/lists';
-import { googleDetails } from '@/lib/places';
+import { GOOGLE_SEARCH, googleContact, googleDetails, type GoogleContact } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { EVENT_COLUMNS, isPast, whenText, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
@@ -66,6 +66,9 @@ export default function CafeScreen() {
   const [bookmark, setBookmark] = useState(false);
   const [markBusy, setMarkBusy] = useState(false);
   const [following, setFollowing] = useState<Set<string>>(new Set());
+  // Hours and phone, live from Google for Google spots (never stored). today: index into Google's Monday-first week.
+  const [contact, setContact] = useState<(GoogleContact & { today: number }) | null>(null);
+  const [showWeek, setShowWeek] = useState(false);
 
   // Reload on focus so likes and new sips show after you come back.
   useFocusEffect(
@@ -139,6 +142,19 @@ export default function CafeScreen() {
       .eq('follower_id', userId)
       .then(({ data }) => setFollowing(new Set((data ?? []).map((f) => f.followee_id as string))));
   }, [userId]);
+
+  const googleId = cafe?.google_place_id;
+  useEffect(() => {
+    if (!googleId || !GOOGLE_SEARCH) return; // shortcut: Google is testing-only, so other spots have no hours or phone yet
+    let cancelled = false;
+    googleContact(googleId).then(
+      (c) => !cancelled && setContact({ ...c, today: (new Date().getDay() + 6) % 7 }),
+      () => {}, // the card just leaves the rows out
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [googleId]);
 
   // Events held here, or that this cafe or pop-up takes part in: upcoming soonest first, then past ones.
   useEffect(() => {
@@ -553,12 +569,30 @@ export default function CafeScreen() {
                 </>
               )}
 
-              {/* Details (design p.99). shortcut: no hours or phone rows, the schema has neither. */}
+              {/* Details (design p.99). */}
               <ThemedText style={styles.heading}>Details</ThemedText>
               <View style={[styles.menu, { backgroundColor: theme.card }]}>
                 {[
                   cafe.area && { label: 'Address', value: cafe.area },
                   { label: 'Category', value: vendor ? 'Pop-up' : (kindLabel ?? 'Cafe') },
+                  contact &&
+                    contact.hours.length > 0 && {
+                      label: showWeek ? 'Hours · tap to close' : 'Hours · tap for the week',
+                      value: showWeek
+                        ? contact.hours.join('\n')
+                        : [
+                            contact.openNow === null ? null : contact.openNow ? 'Open now' : 'Closed now',
+                            contact.hours[contact.today]?.replace(/^[^:]+:\s*/, ''),
+                          ]
+                            .filter(Boolean)
+                            .join(' · '),
+                      onPress: () => setShowWeek((w) => !w),
+                    },
+                  contact?.phone && {
+                    label: 'Phone',
+                    value: contact.phone,
+                    onPress: () => Linking.openURL(`tel:${(contact.dial ?? contact.phone ?? '').replace(/[^+\d]/g, '')}`),
+                  },
                   cafe.ig_handle && {
                     label: 'Instagram',
                     value: `@${cafe.ig_handle}`,

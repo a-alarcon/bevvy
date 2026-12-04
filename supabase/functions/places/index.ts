@@ -90,6 +90,26 @@ Deno.serve(async (req) => {
     return json({ places: places.filter(Boolean) });
   }
 
+  // Phone and opening hours for one spot's Details card. Shown live, never stored (Google's terms).
+  if (body.action === 'contact') {
+    const id = typeof body.placeId === 'string' && PLACE_ID.test(body.placeId) ? body.placeId : null;
+    if (!id) return json({ error: 'Bad place ID' }, 400);
+    const res = await fetch(`${BASE}/places/${id}`, {
+      headers: {
+        'X-Goog-Api-Key': KEY,
+        'X-Goog-FieldMask': 'nationalPhoneNumber,internationalPhoneNumber,regularOpeningHours,currentOpeningHours',
+      },
+    });
+    if (!res.ok) return json({ error: `Google lookup failed (${res.status}): ${await res.text()}` }, 502);
+    const p = await res.json();
+    return json({
+      phone: p.nationalPhoneNumber ?? null,
+      dial: p.internationalPhoneNumber ?? null, // for the tel: link
+      openNow: p.currentOpeningHours?.openNow ?? null,
+      hours: p.regularOpeningHours?.weekdayDescriptions ?? [], // "Monday: 8:00 AM – 10:00 PM", Monday first
+    });
+  }
+
   // "Search here" on the Explore map: cafes inside a circle. Results are shown, never stored (only IDs may be).
   if (body.action === 'nearby') {
     const lat = Number(body.lat);

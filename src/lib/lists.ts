@@ -15,7 +15,7 @@ export type List = {
 };
 
 export const LIST_COLUMNS =
-  'id, user_id, name, description, visibility, ranked, created_at, profiles(username, display_name), ' +
+  'id, user_id, name, description, visibility, ranked, created_at, profiles!lists_user_id_fkey(username, display_name), ' +
   'list_spots(place_id, position, places(id, name, area, lat, lng))';
 
 export const VISIBILITY_LABEL = { public: 'Public', mutuals: 'Mutuals', private: 'Private' } as const;

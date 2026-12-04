@@ -38,6 +38,15 @@ export async function googleDetails(
   return data.places;
 }
 
+export type GoogleContact = { phone: string | null; dial: string | null; openNow: boolean | null; hours: string[] };
+
+/** Phone and weekly hours ("Monday: 8:00 AM – 10:00 PM", Monday first) for one spot. One billed Google request. */
+export async function googleContact(placeId: string): Promise<GoogleContact> {
+  const { data, error } = await supabase.functions.invoke('places', { body: { action: 'contact', placeId } });
+  if (error) throw error;
+  return data;
+}
+
 /** A Google cafe with its location, for map pins. Shown only; never stored except the place ID. */
 export type GooglePin = GooglePlace & { lat: number; lng: number };
 

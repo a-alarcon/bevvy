@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Pressable as PlainPressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
@@ -62,7 +62,7 @@ export function DialogHost() {
 
       {d.kind === 'sheet' ? (
         <Animated.View
-          entering={SlideInDown.springify().damping(20)}
+          entering={SlideInDown.duration(240).easing(Easing.out(Easing.cubic))}
           exiting={SlideOutDown.duration(180)}
           style={[styles.sheetWrap, { paddingBottom: insets.bottom + 8 }]}>
           <View style={[styles.group, { backgroundColor: theme.card }]}>
@@ -88,7 +88,7 @@ export function DialogHost() {
       ) : (
         <View style={styles.center} pointerEvents="box-none">
           <Animated.View
-            entering={ZoomIn.springify().damping(18)}
+            entering={FadeIn.duration(160)}
             exiting={FadeOut.duration(120)}
             style={[styles.card, { backgroundColor: theme.card }]}>
             <ThemedText style={styles.title}>{d.title}</ThemedText>

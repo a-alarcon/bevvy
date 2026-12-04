@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/pressable';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/theme';
 
-// Close to the iOS tab bar's highlight: quick, with a slight settle.
-const SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
+// A quick glide that eases to a stop, with no overshoot or bounce.
+const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 // Where each carryOver switch's pill last sat, so a switch drawn again on a new screen (Explore's Map/Search) slides from there.
 const lastSpot = new Map<string, { x: number; width: number }>();
 
@@ -54,15 +54,15 @@ export function Segmented<T extends string>({
       return;
     }
     if (placed.current) {
-      x.set(withSpring(box.x, SPRING));
-      width.set(withSpring(box.width, SPRING));
+      x.set(withTiming(box.x, GLIDE));
+      width.set(withTiming(box.width, GLIDE));
     } else {
       const from = carryOver ? lastSpot.get(carryOver) : undefined;
       x.set(from?.x ?? box.x);
       width.set(from?.width ?? box.width);
       if (from) {
-        x.set(withSpring(box.x, SPRING));
-        width.set(withSpring(box.width, SPRING));
+        x.set(withTiming(box.x, GLIDE));
+        width.set(withTiming(box.width, GLIDE));
       }
       placed.current = true;
     }
