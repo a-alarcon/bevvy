@@ -47,7 +47,7 @@ export default function BlockedScreen() {
               const name = r.profile?.display_name || r.profile?.username || 'Someone';
               return (
                 <View key={r.blocked_id} style={styles.row}>
-                  <Avatar name={name} size={40} />
+                  <Avatar name={name} size={40} userId={r.blocked_id} />
                   <View style={styles.flex}>
                     <ThemedText style={{ fontWeight: '600' }}>{name}</ThemedText>
                     {r.profile?.username && <ThemedText type="small">@{r.profile.username}</ThemedText>}

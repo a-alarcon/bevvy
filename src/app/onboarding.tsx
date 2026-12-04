@@ -257,7 +257,7 @@ export default function OnboardingScreen() {
             const name = p.display_name || p.username || 'Someone';
             return (
               <View key={p.id} style={styles.row}>
-                <Avatar name={name} size={40} />
+                <Avatar name={name} size={40} userId={p.id} />
                 <View style={styles.flex}>
                   <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
                     {name}

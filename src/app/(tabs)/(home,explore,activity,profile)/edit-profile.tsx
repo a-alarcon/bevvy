@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EditableAvatar } from '@/components/avatar';
 import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
@@ -19,7 +20,7 @@ const cleanInstagram = (s: string) =>
     .replace(/[^a-z0-9._]/g, '')
     .slice(0, 30);
 
-// shortcut: no photo (plan step 9) and no 30-day limit on username changes.
+// shortcut: no 30-day limit on username changes.
 export default function EditProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -93,10 +94,8 @@ export default function EditProfileScreen() {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
-          <View style={[styles.avatar, { backgroundColor: theme.pink }]}>
-            <ThemedText style={[styles.initial, { color: theme.onPrimary }]}>
-              {(name.trim() || username || '?')[0].toUpperCase()}
-            </ThemedText>
+          <View style={styles.avatar}>
+            <EditableAvatar name={name.trim() || username} userId={userId} />
           </View>
 
           {error && (
@@ -166,8 +165,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 18, fontWeight: '600' },
   save: { minWidth: 70, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   container: { gap: 8, padding: 20 },
-  avatar: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  initial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '600' },
+  avatar: { marginBottom: 8 },
   label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, marginTop: 8 },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   bio: { minHeight: 90, textAlignVertical: 'top' },

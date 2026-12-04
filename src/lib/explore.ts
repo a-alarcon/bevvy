@@ -90,6 +90,26 @@ export function distanceKm(a: { latitude: number; longitude: number }, b: { lati
 }
 export { distanceText as kmText } from '@/lib/preferences'; // km or miles, from Preferences
 
+/** "Near you" means within this many km: a short ride. */
+export const NEAR_KM = 3;
+type Point = { latitude: number; longitude: number };
+
+/** IDs of Bevvy spots within km of you: a box query on lat/lng, trimmed to the circle. */
+export async function placesNear(me: Point, km = NEAR_KM) {
+  const dLat = km / 111;
+  const dLng = km / (111 * Math.cos((me.latitude * Math.PI) / 180));
+  const { data, error } = await supabase
+    .from('places')
+    .select('id, lat, lng')
+    .gte('lat', me.latitude - dLat)
+    .lte('lat', me.latitude + dLat)
+    .gte('lng', me.longitude - dLng)
+    .lte('lng', me.longitude + dLng)
+    .limit(300); // shortcut: the ids go in a URL afterwards; use a database function when one area has more spots
+  if (error) throw error;
+  return (data ?? []).filter((p) => distanceKm(me, { latitude: p.lat, longitude: p.lng }) <= km).map((p) => p.id as string);
+}
+
 // Recent searches live on this phone only.
 const RECENT_KEY = 'bevvy.recentSearches';
 export function recentSearches(): string[] {

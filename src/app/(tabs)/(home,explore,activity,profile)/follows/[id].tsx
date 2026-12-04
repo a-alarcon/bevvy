@@ -146,7 +146,7 @@ export default function FollowsScreen() {
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
             accessibilityRole="button"
             style={[styles.row, { borderColor: theme.text + '14' }]}>
-            <Avatar name={p.display_name || p.username || ''} size={44} />
+            <Avatar name={p.display_name || p.username || ''} size={44} userId={p.id} />
             <View style={styles.flex}>
               <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
               {p.username && <ThemedText type="small">@{p.username}</ThemedText>}

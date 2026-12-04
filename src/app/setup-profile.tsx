@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EditableAvatar } from '@/components/avatar';
 import { Pressable } from '@/components/pressable';
 import { SetupProgress } from '@/components/setup-progress';
 import { ThemedText } from '@/components/themed-text';
@@ -60,10 +61,8 @@ export default function SetupProfileScreen() {
           <ThemedText type="title">Set up your profile</ThemedText>
           <ThemedText type="small">This is how friends will find you.</ThemedText>
 
-          <View style={[styles.avatar, { backgroundColor: theme.pink }]} accessible={false}>
-            <ThemedText style={[styles.initial, { color: theme.onPrimary }]}>
-              {(name.trim() || username || '?')[0].toUpperCase()}
-            </ThemedText>
+          <View style={styles.avatar}>
+            <EditableAvatar name={name.trim() || username} userId={userId} />
           </View>
 
           <TextInput
@@ -107,16 +106,7 @@ export default function SetupProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flexGrow: 1, gap: 14, padding: 20 },
-  avatar: {
-    alignSelf: 'center',
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 12,
-  },
-  initial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '600' },
+  avatar: { marginVertical: 12 },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

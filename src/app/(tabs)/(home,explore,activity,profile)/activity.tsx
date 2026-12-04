@@ -173,7 +173,7 @@ export default function ActivityScreen() {
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: i.userId } })}
           accessibilityRole="link"
           accessibilityLabel={`${who}'s profile`}>
-          <Avatar name={who} size={44} />
+          <Avatar name={who} size={44} userId={i.userId} />
           <View style={[styles.badge, { backgroundColor: badge.color, borderColor: theme.card }]}>
             <SymbolView name={badge.icon} size={10} tintColor={theme.onPrimary} />
           </View>

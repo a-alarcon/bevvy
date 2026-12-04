@@ -45,7 +45,7 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
         accessibilityRole="link"
         style={styles.header}>
-        <Avatar name={who} size={36} />
+        <Avatar name={who} size={36} userId={sip.user_id} />
         <View style={styles.flex}>
           <ThemedText numberOfLines={1}>
             <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText>

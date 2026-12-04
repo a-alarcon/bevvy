@@ -20,6 +20,7 @@ export function PhotoViewer({
   start,
   onClose,
   author,
+  authorId,
   caption,
   likes,
 }: {
@@ -27,6 +28,7 @@ export function PhotoViewer({
   start: number | null; // null = closed
   onClose: () => void;
   author: string;
+  authorId: string;
   caption: string;
   likes: number;
 }) {
@@ -95,7 +97,7 @@ export function PhotoViewer({
 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.row}>
-            <Avatar name={author} size={36} />
+            <Avatar name={author} size={36} userId={authorId} />
             <View style={styles.flex}>
               <ThemedText style={styles.white}>{author}</ThemedText>
               <ThemedText type="small" style={[styles.white, { opacity: 0.7 }]} numberOfLines={1}>

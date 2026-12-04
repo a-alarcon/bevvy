@@ -99,7 +99,7 @@ export default function CommentsScreen() {
       accessibilityHint={canDelete(c) ? 'Long press to delete' : undefined}
       style={[styles.comment, reply && styles.reply]}>
       <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: c.user_id } })} accessibilityRole="link">
-        <Avatar name={nameOf(c)} size={reply ? 28 : 36} />
+        <Avatar name={nameOf(c)} size={reply ? 28 : 36} userId={c.user_id} />
       </Pressable>
       <View style={styles.flex}>
         <ThemedText>
@@ -165,7 +165,7 @@ export default function CommentsScreen() {
             </ThemedText>
           )}
           <View style={[styles.inputRow, { backgroundColor: theme.card }]}>
-            <Avatar name={profile?.display_name || profile?.username || '?'} size={30} />
+            <Avatar name={profile?.display_name || profile?.username || '?'} size={30} userId={userId} />
             <TextInput
               style={[styles.input, { color: theme.text }]}
               value={body}

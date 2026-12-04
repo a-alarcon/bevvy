@@ -133,7 +133,7 @@ export type DrinkSip = Review & {
   milk: string | null;
   sweetness: number | null;
   place_id: string;
-  places: { id: string; name: string | null; area: string | null } | null;
+  places: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null;
 };
 
 /** Every sip you can see with a drink whose name contains this one, e.g. "Ube Latte" also finds "Iced Ube Latte". */
@@ -142,7 +142,7 @@ export async function loadDrinkSips(name: string) {
   const like = `%${escapeLike(name.trim())}%`;
   const { data, error } = await supabase
     .from('sips')
-    .select(COLUMNS + ', place_id, served, milk, sweetness, places(id, name, area)')
+    .select(COLUMNS + ', place_id, served, milk, sweetness, places(id, name, area, lat, lng)')
     .ilike('all_drink_names', like)
     .order('created_at', { ascending: false })
     .limit(1000);

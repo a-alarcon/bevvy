@@ -29,7 +29,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Progress bar across sign-in, code, profile, onboarding.
 - ✅ Code screen: one box per digit (8), "Resend code in 0:59".
 - ☐ Continue with Apple / Google (skipped: needs an Apple developer account and OAuth setup).
-- ◐ Profile setup: "✓ Available" check is done; no camera badge / photo.
+- ✅ Profile setup: "✓ Available" check and a photo with a camera badge.
 
 **Onboarding (p.7–9)**
 - ✅ Location step illustration (rings with a cafe pin).
@@ -38,7 +38,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Home (p.11–14)** ✅
 - ✅ Following posts, Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
 - ✅ Empty Following: Invite friends, Suggested for you, Browse Featured instead.
-- ☐ "Near you" drink chip (Home doesn't ask for location).
+- ✅ "Near you" chip on the Feed (asks for location when tapped; sips at spots within 3 km).
 
 **Sip page and comments (p.15–18)** ✅
 - ✅ "1 / 3" counter and dots, three rating boxes, "Also had", meta line.
@@ -47,7 +47,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Explore (p.19–26)**
 - ✅ Map/Search segmented, Recent searches, Happening soon, Browse by city, "No results" + "Can't find a cafe?".
-- ◐ Nearby rows have thumbnails, area · km and a chevron; no "Open" (needs hours).
+- ✅ Nearby rows have thumbnails, area · km, a chevron and "Open"/"Closed" (Google hours, testing switch only).
 
 **Suggest (p.27–30)**
 - ✅ "Thanks!" screen.
@@ -88,7 +88,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Remove follower (with the confirm card) on your own Followers list.
 - ✅ "Followed by …" line under names.
 
-**Edit profile (p.84)** ◐ Uppercase labels, Home city, Instagram. ☐ Photo with camera badge (needs profile photos).
+**Edit profile (p.84)** ✅ Uppercase labels, Home city, Instagram, photo with camera badge (change or remove).
 
 **Settings (p.90–95)**
 - ✅ Profile card with Edit profile, Preferences with appearance choice, Log out confirm, Report a bug page.
@@ -107,7 +107,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Pop-up vendor (p.104–105)** ✅ Header card, action tiles, Next appearance, Appearances with date column, reviews, menu.
 
 **Drink page (p.107–109)** ✅ Color blobs, stat card, Log this drink + bookmark + share, What people say %, Most ordered, numbered ranking, Still gathering sips.
-- ☐ "Nearby" filter (no location on this page).
+- ✅ "Nearby" filter (ranked cafes within 3 km of you).
 - ✅ "Your cafe serves it? Add it to its menu" card.
 
 **Events (p.110–116)**
@@ -119,4 +119,4 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 ## Suggested order (what's left)
 
-1. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
+1. **Needs new features first:** push notifications.

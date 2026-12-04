@@ -192,7 +192,7 @@ export default function SipScreen() {
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
             accessibilityRole="link"
             style={[styles.author, styles.flex]}>
-            <Avatar name={who} size={40} />
+            <Avatar name={who} size={40} userId={sip.user_id} />
             <View style={styles.flex}>
               <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText>
               <ThemedText type="small" numberOfLines={1}>
@@ -306,6 +306,7 @@ export default function SipScreen() {
           start={viewing}
           onClose={() => setViewing(null)}
           author={who}
+          authorId={sip.user_id}
           caption={[sip.drink_name, sip.places?.name].filter(Boolean).join(' · ')}
           likes={countOf(sip.likes)}
         />

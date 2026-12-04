@@ -70,7 +70,7 @@ export function FriendsPicker({
         const name = p ? nameOf(p) : 'Someone';
         return (
           <View key={id} style={[styles.row, { borderBottomColor: theme.text + '22' }]}>
-            <Avatar name={name} size={32} />
+            <Avatar name={name} size={32} userId={id} />
             <ThemedText style={styles.flex} numberOfLines={1}>
               {name}
             </ThemedText>
@@ -110,7 +110,7 @@ export function FriendsPicker({
           accessibilityRole="button"
           accessibilityLabel={`Add ${nameOf(p)}`}
           style={styles.match}>
-          <Avatar name={nameOf(p)} size={32} />
+          <Avatar name={nameOf(p)} size={32} userId={p.id} />
           <View style={styles.flex}>
             <ThemedText numberOfLines={1}>{nameOf(p)}</ThemedText>
             {p.username && <ThemedText type="small">@{p.username}</ThemedText>}

@@ -178,7 +178,7 @@ export default function EventScreen() {
     <View style={styles.stack}>
       {list.slice(0, 4).map((p, i) => (
         <View key={p.user_id} style={[styles.stacked, { marginLeft: i ? -10 : 0, borderColor: theme.bg }]}>
-          <Avatar name={nameOf(p)} size={28} />
+          <Avatar name={nameOf(p)} size={28} userId={p.user_id} />
         </View>
       ))}
       {list.length > 4 && (
@@ -195,7 +195,7 @@ export default function EventScreen() {
       onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.user_id } })}
       accessibilityRole="button"
       style={styles.row}>
-      <Avatar name={nameOf(p)} size={40} />
+      <Avatar name={nameOf(p)} size={40} userId={p.user_id} />
       <View style={styles.flex}>
         <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
           {nameOf(p)}

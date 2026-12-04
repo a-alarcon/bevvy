@@ -48,7 +48,7 @@ export function ReviewCard({ review: r, liked, label, compact }: { review: Revie
           accessibilityRole="link"
           accessibilityLabel={name}
           style={[styles.row, styles.flex]}>
-          <Avatar name={name} size={36} />
+          <Avatar name={name} size={36} userId={r.user_id} />
           <View style={styles.flex}>
             <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
               {name}

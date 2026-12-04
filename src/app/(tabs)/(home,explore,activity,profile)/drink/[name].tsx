@@ -12,7 +12,9 @@ import { DRINK_TYPES, MILKS, SERVED } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { distanceKm, kmText, NEAR_KM } from '@/lib/explore';
 import { spotColor } from '@/lib/lists';
+import { findMe } from '@/lib/location';
 import { authorOf, byRelevance, drinksOf, loadDrinkSips, type DrinkSip } from '@/lib/reviews';
 import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
@@ -20,9 +22,10 @@ import { fonts, useTheme } from '@/theme';
 
 /** A cafe is ranked once it has this many sips of the drink (design p.109). */
 const RANKED_AT = 3;
-type Filter = 'top' | 'friends' | 'tried' | 'not';
+type Filter = 'top' | 'near' | 'friends' | 'tried' | 'not';
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'top', label: 'Top rated' },
+  { value: 'near', label: 'Nearby' },
   { value: 'friends', label: 'Friends' },
   { value: 'tried', label: 'Tried' },
   { value: 'not', label: 'Not tried' },
@@ -38,11 +41,11 @@ type Cafe = {
   variant: string;
   friends: string[];
   tried: boolean;
+  at: { latitude: number; longitude: number } | null;
 };
 
 const pct = (n: number, total: number) => Math.round((n / total) * 100);
 
-// shortcut: no Nearby filter (no location).
 export default function DrinkScreen() {
   const insets = useSafeAreaInsets();
   const { name } = useLocalSearchParams<{ name: string }>();
@@ -54,6 +57,7 @@ export default function DrinkScreen() {
   const [loads, setLoads] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('top');
+  const [me, setMe] = useState<{ latitude: number; longitude: number } | null>(null); // for Nearby
   const [saved, setSaved] = useState(false);
 
   useFocusEffect(
@@ -167,6 +171,7 @@ export default function DrinkScreen() {
       names: new Map(),
       friends: [] as string[],
       tried: false,
+      at: s.places.lat != null && s.places.lng != null ? { latitude: s.places.lat, longitude: s.places.lng } : null,
     };
     c.sips += 1;
     c.sum += Number(s.taste);
@@ -186,13 +191,30 @@ export default function DrinkScreen() {
   const ranked = cafes.filter((c) => c.sips >= RANKED_AT).sort((a, b) => b.avg - a.avg || b.sips - a.sips);
   const gathering = cafes.filter((c) => c.sips < RANKED_AT).sort((a, b) => b.sips - a.sips);
   const shown = ranked.filter((c) =>
-    filter === 'friends' ? c.friends.length > 0 : filter === 'tried' ? c.tried : filter === 'not' ? !c.tried : true,
+    filter === 'near'
+      ? !!me && !!c.at && distanceKm(me, c.at) <= NEAR_KM
+      : filter === 'friends'
+        ? c.friends.length > 0
+        : filter === 'tried'
+          ? c.tried
+          : filter === 'not'
+            ? !c.tried
+            : true,
   );
 
   // Whole posts here, so one post never shows twice.
   const posts = sips ?? [];
   const top = [...posts].sort(byRelevance)[0];
   const carousel = top ? [top, ...posts.filter((s) => s.id !== top.id).slice(0, 4)] : [];
+
+  async function pickFilter(f: Filter) {
+    if (f === 'near' && !me) {
+      const here = await findMe();
+      if (!here) return;
+      setMe({ latitude: here.latitude, longitude: here.longitude });
+    }
+    setFilter(f);
+  }
 
   const stat = (value: string, label: string, first = false) => (
     <View
@@ -350,7 +372,7 @@ export default function DrinkScreen() {
               {FILTERS.map((f) => (
                 <Pressable
                   key={f.value}
-                  onPress={() => setFilter(f.value)}
+                  onPress={() => pickFilter(f.value)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: filter === f.value }}
                   style={[styles.chip, { backgroundColor: filter === f.value ? theme.primary : theme.card }]}>
@@ -363,7 +385,7 @@ export default function DrinkScreen() {
             <View style={[styles.card, { backgroundColor: theme.card }]}>
               {shown.length === 0 ? (
                 <ThemedText type="small" style={styles.empty}>
-                  No cafes match this filter.
+                  {filter === 'near' ? `No ranked cafes within ${kmText(NEAR_KM)} of you.` : 'No cafes match this filter.'}
                 </ThemedText>
               ) : (
                 shown.map((c, i) => cafeRow(c, i, ranked.indexOf(c) + 1))

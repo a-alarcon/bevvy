@@ -145,7 +145,7 @@ export default function ListScreen() {
               onPress={() => router.push({ pathname: '/user/[id]', params: { id: list.user_id } })}
               accessibilityRole="link"
               style={styles.row}>
-              <Avatar name={author} size={32} />
+              <Avatar name={author} size={32} userId={list.user_id} />
               <View style={styles.flex}>
                 <ThemedText type="small" style={{ opacity: 1 }}>
                   <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>

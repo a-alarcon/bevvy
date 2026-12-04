@@ -88,7 +88,7 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
           accessibilityRole="link"
           accessibilityLabel={`${who}'s profile`}
           hitSlop={6}>
-          <Avatar name={who} size={32} />
+          <Avatar name={who} size={32} userId={sip.user_id} />
         </Pressable>
         <View style={styles.flex}>
           <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>

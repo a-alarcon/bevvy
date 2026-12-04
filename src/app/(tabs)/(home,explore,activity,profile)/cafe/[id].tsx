@@ -532,7 +532,7 @@ export default function CafeScreen() {
                   <View style={styles.faces}>
                     {friends.slice(0, 3).map((r, i) => (
                       <View key={r.user_id} style={[styles.face, i > 0 && styles.faceOverlap, { borderColor: theme.card }]}>
-                        <Avatar name={friendName(r)} size={30} />
+                        <Avatar name={friendName(r)} size={30} userId={r.user_id} />
                       </View>
                     ))}
                   </View>

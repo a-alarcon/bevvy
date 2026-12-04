@@ -52,7 +52,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
   const [bookmarkCount, setBookmarkCount] = useState<number | null>(null);
   const [google, setGoogle] = useState<Map<string, GooglePlace>>(new Map());
   const viewer = useProfile().userId;
-  const [mutuals, setMutuals] = useState<{ names: string[]; count: number } | null>(null); // people you follow who follow them
+  const [mutuals, setMutuals] = useState<{ names: string[]; ids: string[]; count: number } | null>(null); // people you follow who follow them
   const [error, setError] = useState<string | null>(null);
 
   // Reload every time the page shows, so new sips and follows show up.
@@ -110,14 +110,21 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
           const { data: m, count } = ids.length
             ? await supabase
                 .from('follows')
-                .select('person:profiles!follows_follower_id_fkey(username, display_name)', { count: 'exact' })
+                .select('follower_id, person:profiles!follows_follower_id_fkey(username, display_name)', { count: 'exact' })
                 .eq('followee_id', userId)
                 .in('follower_id', ids)
                 .limit(3)
             : { data: [], count: 0 };
           if (cancelled) return;
-          const people = (m ?? []) as unknown as { person: { username: string | null; display_name: string | null } | null }[];
-          setMutuals({ names: people.map((p) => p.person?.display_name || p.person?.username || 'Someone'), count: count ?? 0 });
+          const people = (m ?? []) as unknown as {
+            follower_id: string;
+            person: { username: string | null; display_name: string | null } | null;
+          }[];
+          setMutuals({
+            names: people.map((p) => p.person?.display_name || p.person?.username || 'Someone'),
+            ids: people.map((p) => p.follower_id),
+            count: count ?? 0,
+          });
         }
         setStats({
           visits: all.length,
@@ -185,7 +192,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
       <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}>
         {topBar}
         <View style={styles.header}>
-          <Avatar name={name} size={88} />
+          <Avatar name={name} size={88} userId={profile.id} />
           <ThemedText type="title" style={styles.center}>
             {name}
           </ThemedText>
@@ -207,7 +214,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
               <View style={styles.stack}>
                 {mutuals.names.map((n, i) => (
                   <View key={`${n}-${i}`} style={[styles.stackItem, { borderColor: theme.bg, marginLeft: i ? -8 : 0 }]}>
-                    <Avatar name={n} size={22} />
+                    <Avatar name={n} size={22} userId={mutuals.ids[i]} />
                   </View>
                 ))}
               </View>

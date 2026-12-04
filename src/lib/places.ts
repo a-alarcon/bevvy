@@ -48,7 +48,7 @@ export async function googleContact(placeId: string): Promise<GoogleContact> {
 }
 
 /** A Google cafe with its location, for map pins. Shown only; never stored except the place ID. */
-export type GooglePin = GooglePlace & { lat: number; lng: number };
+export type GooglePin = GooglePlace & { lat: number; lng: number; openNow: boolean | null };
 
 /** Google cafes inside a circle (meters), for "Search here" on the map. */
 export async function searchGoogleNearby(lat: number, lng: number, radius: number): Promise<GooglePin[]> {
@@ -60,6 +60,11 @@ export async function searchGoogleNearby(lat: number, lng: number, radius: numbe
 export type GoogleRating = { rating: number; count: number };
 // Looked up once per spot per app session (null = Google has no match), so scrolling Explore doesn't re-bill.
 const ratingCache = new Map<string, GoogleRating | null>();
+// Comes with the ratings call, for Explore's Nearby rows.
+// shortcut: kept for the whole app run, so it can be an hour out of date; refetch on focus if that matters.
+const openCache = new Map<string, boolean>();
+/** Whether Google says this Bevvy spot is open now; undefined when unknown. Filled by googleRatings. */
+export const googleOpenNow = (spotId: string) => openCache.get(spotId);
 
 /**
  * Google's star rating for Bevvy spots, keyed by place id: by Google ID when the spot has one, else a name match
@@ -80,7 +85,10 @@ export async function googleRatings(
     });
     if (!error) {
       for (const s of ask) ratingCache.set(s.id, null);
-      for (const r of (data.ratings ?? []) as (GoogleRating & { key: string })[]) ratingCache.set(r.key, { rating: r.rating, count: r.count });
+      for (const r of (data.ratings ?? []) as { key: string; rating: number | null; count: number; openNow: boolean | null }[]) {
+        if (r.rating) ratingCache.set(r.key, { rating: r.rating, count: r.count });
+        if (r.openNow !== null) openCache.set(r.key, r.openNow);
+      }
     }
   }
   const out = new Map<string, GoogleRating>();

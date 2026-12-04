@@ -41,6 +41,7 @@ import { cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import {
   GOOGLE_SEARCH,
+  googleOpenNow,
   googleRatings,
   newSessionToken,
   placeRowFor,
@@ -360,6 +361,14 @@ export default function ExploreScreen() {
     />
   );
 
+  // "Open" / "Closed" from Google's hours (testing only); nothing when Google doesn't know.
+  const openText = (open: boolean | null | undefined) =>
+    open == null ? null : (
+      <ThemedText type="small" style={{ opacity: 1, fontWeight: '600', color: open ? theme.drink.matcha : theme.text + '99' }}>
+        {open ? 'Open' : 'Closed'}
+      </ThemedText>
+    );
+
   /** A cafe row: drink-colored square, name, area · distance · matching drink, rating. */
   const cafeRow = (s: Spot, i: number) => {
     const st = stats.get(s.id);
@@ -400,6 +409,7 @@ export default function ExploreScreen() {
           <ThemedText type="small" numberOfLines={2}>
             {line}
           </ThemedText>
+          {mode === 'map' && openText(googleOpenNow(s.id))}
         </View>
         {rating && <ThemedText style={{ fontWeight: '600' }}>★ {rating.avg.toFixed(1)}</ThemedText>}
         <Chevron />
@@ -418,7 +428,8 @@ export default function ExploreScreen() {
     .sort((a, b) => distanceKm(center, at(a) ?? center) - distanceKm(center, at(b) ?? center));
 
   // Spots on screen with fewer than BEVVY_TRUSTED_AT sips borrow Google's stars (testing only, see googleRatings).
-  const thin = (mode === 'map' ? nearby.slice(0, 20) : cafes).filter((c) => (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
+  // On the map every Nearby row is asked, for "Open" too.
+  const thin = mode === 'map' ? nearby.slice(0, 20) : cafes.filter((c) => (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
   const loadRatings = useEffectEvent(() => {
     googleRatings(thin).then(setGRatings, () => {});
   });
@@ -458,6 +469,7 @@ export default function ExploreScreen() {
           <ThemedText type="small" numberOfLines={1}>
             {[p.area, kmText(distanceKm(center, { latitude: p.lat, longitude: p.lng }))].filter(Boolean).join(' · ')}
           </ThemedText>
+          {openText(p.openNow)}
         </View>
         <Chevron />
       </Pressable>
@@ -721,7 +733,10 @@ export default function ExploreScreen() {
               </View>
               {recent.map((r) => (
                 <Pressable key={r} onPress={() => setQuery(r)} accessibilityRole="button" style={styles.recent}>
-                  <ThemedText>⌕ {r}</ThemedText>
+                  <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={theme.text + '99'} />
+                  <ThemedText style={styles.flex} numberOfLines={1}>
+                    {r}
+                  </ThemedText>
                 </Pressable>
               ))}
             </View>
@@ -869,7 +884,7 @@ export default function ExploreScreen() {
                   }}
                   accessibilityRole="button"
                   style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
-                  <Avatar name={p.display_name || p.username || ''} size={40} />
+                  <Avatar name={p.display_name || p.username || ''} size={40} userId={p.id} />
                   <View style={styles.flex}>
                     <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
                     <ThemedText type="small">@{p.username}</ThemedText>
@@ -952,7 +967,7 @@ const styles = StyleSheet.create({
   seeAll: { alignItems: 'center', paddingVertical: 12 },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600' },
-  recent: { paddingVertical: 6 },
+  recent: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   searchHere: { alignSelf: 'center' },
   searchHerePill: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18 },
   suggestCard: { borderRadius: 20, padding: 14, gap: 4 },

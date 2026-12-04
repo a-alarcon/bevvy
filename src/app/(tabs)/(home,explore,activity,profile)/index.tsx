@@ -17,7 +17,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { loadUpcoming, whereText, type BevvyEvent } from '@/lib/events';
+import { kmText, NEAR_KM, placesNear } from '@/lib/explore';
 import { loadFeaturedDrinks, type FeaturedDrink } from '@/lib/featured';
+import { findMe } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -35,13 +37,14 @@ function savedFeed(tab: Tab, userId: string): Saved | null {
   }
 }
 
-// shortcut: only the latest 30 sips (add paging when feeds get long); no "Near you" chip, as Home doesn't ask for location.
+// shortcut: only the latest 30 sips (add paging when feeds get long).
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { userId, profile } = useProfile();
   const [tab, setTab] = useState<Tab>('following');
   const [drink, setDrink] = useState<string | null>(null); // Feed filter
+  const [near, setNear] = useState<{ latitude: number; longitude: number } | null>(null); // "Near you" chip: where you were when you tapped it
   const [sips, setSips] = useState<FeedSip[] | null>(null);
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [soon, setSoon] = useState<BevvyEvent | null>(null);
@@ -70,7 +73,7 @@ export default function HomeScreen() {
     // People you muted (Mute on their profile) stay out of both feeds; only you can read your mutes.
     const mutedIds = async () => ((await supabase.from('mutes').select('muted_id')).data ?? []).map((m) => m.muted_id as string);
     const showSaved = () => {
-      const saved = drink ? null : savedFeed(tab, userId);
+      const saved = drink || near ? null : savedFeed(tab, userId);
       if (!saved) return false;
       setSips(saved.sips);
       setLiked(new Set(saved.liked));
@@ -103,6 +106,15 @@ export default function HomeScreen() {
       // RLS already limits this to public sips, mutuals' sips and your own; keep your private ones out of the Feed.
       query = query.neq('visibility', 'private');
       if (drink) query = query.eq('drink_type', drink);
+      if (near) {
+        const ids = await placesNear(near).catch(() => null);
+        if (!ids?.length) {
+          setError(ids ? null : "Couldn't load spots near you.");
+          setSips([]);
+          return;
+        }
+        query = query.in('place_id', ids);
+      }
       const muted = await mutedIds();
       if (muted.length) query = query.not('user_id', 'in', `(${muted.join(',')})`);
     }
@@ -120,9 +132,9 @@ export default function HomeScreen() {
     setError(error?.message ?? null);
     setLiked(new Set((mine.data ?? []).map((l) => l.sip_id)));
     setSips(rows);
-    if (!error && !mine.error && !drink)
+    if (!error && !mine.error && !drink && !near)
       localStorage.setItem(cacheKey(tab, userId), JSON.stringify({ sips: rows, liked: (mine.data ?? []).map((l) => l.sip_id) }));
-  }, [tab, userId, drink]);
+  }, [tab, userId, drink, near]);
 
   // Reload when the tab opens, the Following/Featured/Feed switch changes or a drink is picked.
   useFocusEffect(
@@ -298,7 +310,7 @@ export default function HomeScreen() {
                   onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
                   accessibilityRole="button"
                   style={[styles.person, { backgroundColor: theme.card }]}>
-                  <Avatar name={name} size={56} />
+                  <Avatar name={name} size={56} userId={p.id} />
                   <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
                     {name}
                   </ThemedText>
@@ -366,14 +378,32 @@ export default function HomeScreen() {
 
         {tab === 'feed' && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipStrip}>
+            <Pressable
+              onPress={async () => {
+                if (near) return;
+                const here = await findMe();
+                if (!here) return;
+                setSips(null);
+                setDrink(null);
+                setNear({ latitude: here.latitude, longitude: here.longitude });
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !!near }}
+              style={[styles.chip, styles.nearChip, { backgroundColor: near ? theme.primary : theme.text + '12' }]}>
+              <SymbolView name={{ ios: 'location.fill', android: 'near_me' }} size={12} tintColor={near ? theme.onPrimary : theme.text} />
+              <ThemedText type="small" style={{ opacity: 1, color: near ? theme.onPrimary : theme.text }}>
+                Near you
+              </ThemedText>
+            </Pressable>
             {[{ value: null, label: 'All' }, ...DRINK_TYPES].map((d) => {
-              const on = drink === d.value;
+              const on = !near && drink === d.value;
               return (
                 <Pressable
                   key={d.label}
                   onPress={() => {
                     if (on) return;
                     setSips(null);
+                    setNear(null);
                     setDrink(d.value);
                   }}
                   accessibilityRole="button"
@@ -397,7 +427,13 @@ export default function HomeScreen() {
         {tab === 'featured' && featured}
         {tab === 'following' && sips?.length === 0 && quiet}
         {tab === 'feed' && sips?.length === 0 && (
-          <ThemedText type="small">{drink ? 'No sips of this drink yet.' : 'No sips yet. Be the first: tap Log.'}</ThemedText>
+          <ThemedText type="small">
+            {near
+              ? `No sips within ${kmText(NEAR_KM)} of you yet.`
+              : drink
+                ? 'No sips of this drink yet.'
+                : 'No sips yet. Be the first: tap Log.'}
+          </ThemedText>
         )}
 
         {tab === 'following' && sips?.map((s) => <SipPost key={s.id} sip={s} liked={liked.has(s.id)} />)}
@@ -415,6 +451,7 @@ const styles = StyleSheet.create({
   chipStrip: { marginHorizontal: -20 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  nearChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   headingRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
   heading: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   // Happening soon

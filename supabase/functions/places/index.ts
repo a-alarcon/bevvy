@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       headers: {
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': KEY,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location',
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location,places.currentOpeningHours.openNow',
       },
       body: JSON.stringify({
         includedTypes: CAFE_TYPES,
@@ -150,21 +150,29 @@ Deno.serve(async (req) => {
         displayName?: { text?: string };
         shortFormattedAddress?: string;
         location?: { latitude: number; longitude: number };
+        currentOpeningHours?: { openNow?: boolean };
       }) => ({
         placeId: p.id,
         name: p.displayName?.text ?? '',
         area: p.shortFormattedAddress ?? null,
         lat: p.location?.latitude ?? null,
         lng: p.location?.longitude ?? null,
+        openNow: p.currentOpeningHours?.openNow ?? null,
       }),
     );
     return json({ places: places.filter((p: { lat: number | null }) => p.lat !== null) });
   }
 
-  // Google's star rating for Bevvy spots with few reviews, so Explore can lean on it until Bevvy has enough.
+  // Google's star rating for Bevvy spots with few reviews, so Explore can lean on it until Bevvy has enough,
+  // plus whether the spot is open now for Explore's Nearby rows.
   // By place ID when we have one, else the best name match near our pin. Shown live, never stored (Google's terms).
   if (body.action === 'ratings') {
     type Ask = { key: string; placeId?: string; name?: string; lat?: number; lng?: number };
+    type Hit = { rating?: number; userRatingCount?: number; currentOpeningHours?: { openNow?: boolean } };
+    const hit = (key: string, p: Hit) => {
+      const openNow = p.currentOpeningHours?.openNow ?? null;
+      return p.rating || openNow !== null ? { key, rating: p.rating ?? null, count: p.userRatingCount ?? 0, openNow } : null;
+    };
     const asks = (Array.isArray(body.spots) ? body.spots : [])
       .filter((x): x is Ask => !!x && typeof (x as Ask).key === 'string' && (x as Ask).key.length <= 64)
       .slice(0, MAX_RATINGS);
@@ -173,11 +181,11 @@ Deno.serve(async (req) => {
       asks.map(async (a) => {
         if (typeof a.placeId === 'string' && PLACE_ID.test(a.placeId)) {
           const res = await fetch(`${BASE}/places/${a.placeId}`, {
-            headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'rating,userRatingCount' },
+            headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'rating,userRatingCount,currentOpeningHours.openNow' },
           });
           if (!res.ok) return null;
           const p = await res.json();
-          return p.rating ? { key: a.key, rating: p.rating, count: p.userRatingCount ?? 0 } : null;
+          return hit(a.key, p);
         }
         const name = typeof a.name === 'string' ? a.name.trim().slice(0, 100) : '';
         const at = { latitude: Number(a.lat), longitude: Number(a.lng) };
@@ -187,14 +195,14 @@ Deno.serve(async (req) => {
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': KEY,
-            'X-Goog-FieldMask': 'places.location,places.rating,places.userRatingCount',
+            'X-Goog-FieldMask': 'places.location,places.rating,places.userRatingCount,places.currentOpeningHours.openNow',
           },
           body: JSON.stringify({ textQuery: name, pageSize: 1, locationBias: { circle: { center: at, radius: MATCH_METERS } } }),
         });
         if (!res.ok) return null;
         const p = (await res.json()).places?.[0];
-        if (!p?.rating || !p.location || meters(at, p.location) > MATCH_METERS) return null;
-        return { key: a.key, rating: p.rating, count: p.userRatingCount ?? 0 };
+        if (!p?.location || meters(at, p.location) > MATCH_METERS) return null;
+        return hit(a.key, p);
       }),
     );
     return json({ ratings: found.filter(Boolean) });
