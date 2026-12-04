@@ -28,7 +28,7 @@ export default function ProfileScreen() {
               accessibilityLabel="Settings"
               hitSlop={8}
               style={[styles.circle, { backgroundColor: theme.card }]}>
-              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={theme.text} />
+              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={20} tintColor={theme.text} />
             </Pressable>
           }
         />
@@ -48,6 +48,6 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, // as tall as the tab title
   pill: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, marginTop: 4 },
 });

@@ -19,5 +19,6 @@ export function TabHeader({ title, right, brand = false }: { title: string; righ
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
-  title: { flexShrink: 1, fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700' },
+  // The small inset lines the first letter up with the rounded pills and cards below rather than their outer edge.
+  title: { flexShrink: 1, fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, fontWeight: '700', paddingLeft: 2 },
 });

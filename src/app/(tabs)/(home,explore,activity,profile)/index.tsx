@@ -341,7 +341,7 @@ export default function HomeScreen() {
               accessibilityLabel="Search"
               hitSlop={8}
               style={[styles.circle, { backgroundColor: theme.card }]}>
-              <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={22} tintColor={theme.text} />
+              <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={theme.text} />
             </Pressable>
           }
         />
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   container: { gap: 14, padding: 20, paddingBottom: 120 },
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, // as tall as the tab title
   chipStrip: { marginHorizontal: -20 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
