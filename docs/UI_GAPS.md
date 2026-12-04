@@ -83,8 +83,9 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Followers (p.81–83)**
 - ✅ Segmented Followers / Following.
-- ☐ Search box, "Followed by …" line under names.
-- ☐ Remove follower (with the confirm card).
+- ✅ Search box.
+- ✅ Remove follower (with the confirm card) on your own Followers list.
+- ☐ "Followed by …" line under names.
 
 **Edit profile (p.84)** ◐ Uppercase labels, Home city, Instagram. ☐ Photo with camera badge (needs profile photos).
 
@@ -117,8 +118,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 ## Suggested order (what's left)
 
-1. **Followers:** search box and Remove follower.
-2. **Cafe:** "Save to" sheet, socials sheet.
-3. **Settings:** Account settings and Help pages, Preferences tiles.
-4. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
-5. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
+1. **Cafe:** "Save to" sheet, socials sheet.
+2. **Settings:** Account settings and Help pages, Preferences tiles.
+3. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
+4. **Needs new features first:** profile photos, push notifications, opening hours, confetti.

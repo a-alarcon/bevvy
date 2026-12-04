@@ -1,23 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
+import { showConfirm } from '@/components/dialogs';
 import { FollowButton } from '@/components/follow-button';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
-import { useTheme } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 type Person = { id: string; username: string | null; display_name: string | null };
 type Tab = 'followers' | 'following';
 
-// shortcut: no search box or "followed by" line; first 200 people only. Add paging when someone has more.
+// shortcut: no "followed by" line; search filters the first 200 people only. Add paging and a server search when someone has more.
 export default function FollowsScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: Tab }>();
@@ -28,6 +30,8 @@ export default function FollowsScreen() {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [mine, setMine] = useState<Set<string>>(new Set()); // who I follow, for the buttons
+  const [query, setQuery] = useState('');
+  const myFollowers = tab === 'followers' && params.id === userId;
 
   useEffect(() => {
     if (!userId) return;
@@ -62,6 +66,26 @@ export default function FollowsScreen() {
     };
   }, [params.id, tab, userId]);
 
+  // Remove follower (design p.83). They aren't told; they can follow again unless you block them.
+  function remove(p: Person) {
+    const name = p.display_name || p.username || 'them';
+    showConfirm({
+      title: `Remove ${name}?`,
+      message: "They won't be told. They'll stop seeing your mutuals-only sips.",
+      confirmLabel: 'Remove follower',
+      destructive: true,
+      onConfirm: async () => {
+        const { error } = await supabase.from('follows').delete().eq('follower_id', p.id).eq('followee_id', params.id);
+        if (error) return Alert.alert('Could not remove', error.message);
+        setPeople((list) => list?.filter((x) => x.id !== p.id) ?? null);
+        setCounts((c) => ({ ...c, followers: Math.max(0, c.followers - 1) }));
+      },
+    });
+  }
+
+  const q = query.trim().toLowerCase().replace(/^@/, '');
+  const shown = q ? people?.filter((p) => [p.username, p.display_name].some((s) => s?.toLowerCase().includes(q))) : people;
+
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title={owner?.username ? `@${owner.username}` : ''} />
@@ -73,13 +97,29 @@ export default function FollowsScreen() {
           ]}
           value={tab}
           onChange={(v) => v && setTab(v)}
-          style={{ marginBottom: 12 }}
+          style={{ marginBottom: 8 }}
         />
+        <View style={[styles.search, { backgroundColor: theme.text + '0D' }]}>
+          <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={theme.text + '88'} />
+          <TextInput
+            style={[styles.input, { color: theme.text }]}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search"
+            placeholderTextColor={theme.text + '66'}
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+            accessibilityLabel={`Search ${tab}`}
+          />
+        </View>
 
         {people?.length === 0 && (
           <ThemedText type="small">{tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</ThemedText>
         )}
-        {people?.map((p) => (
+        {!!q && shown?.length === 0 && <ThemedText type="small">No one by that name.</ThemedText>}
+        {shown?.map((p) => (
           <Pressable
             key={p.id}
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
@@ -90,18 +130,30 @@ export default function FollowsScreen() {
               <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
               {p.username && <ThemedText type="small">@{p.username}</ThemedText>}
             </View>
-            <FollowButton
-              targetId={p.id}
-              following={mine.has(p.id)}
-              onChange={(f) =>
-                setMine((s) => {
-                  const next = new Set(s);
-                  if (f) next.add(p.id);
-                  else next.delete(p.id);
-                  return next;
-                })
-              }
-            />
+            {myFollowers ? (
+              <Pressable
+                onPress={() => remove(p)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${p.display_name || p.username} as a follower`}
+                style={[styles.remove, { backgroundColor: theme.text + '14' }]}>
+                <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                  Remove
+                </ThemedText>
+              </Pressable>
+            ) : (
+              <FollowButton
+                targetId={p.id}
+                following={mine.has(p.id)}
+                onChange={(f) =>
+                  setMine((s) => {
+                    const next = new Set(s);
+                    if (f) next.add(p.id);
+                    else next.delete(p.id);
+                    return next;
+                  })
+                }
+              />
+            )}
           </Pressable>
         ))}
       </ScrollView>
@@ -112,5 +164,9 @@ export default function FollowsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { gap: 4, padding: 20 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 22, paddingHorizontal: 14, marginBottom: 8 },
+  input: { flex: 1, height: 44, fontFamily: fonts.sans, fontSize: 16, padding: 0 },
+  // Same size as FollowButton, so rows line up whichever button they show.
+  remove: { minWidth: 96, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });
