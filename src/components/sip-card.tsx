@@ -7,6 +7,7 @@ import { Avatar } from '@/components/avatar';
 import { LikeButton } from '@/components/like-button';
 import { ThemedText } from '@/components/themed-text';
 import { photoUrl } from '@/lib/photos';
+import { drinksText, postTaste, type ExtraDrink } from '@/lib/reviews';
 import { useTheme, type Theme } from '@/theme';
 
 export type FeedSip = {
@@ -20,6 +21,8 @@ export type FeedSip = {
   sipped_on: string;
   created_at: string;
   flavors: string[] | null;
+  per_drink: boolean;
+  extra_drinks: ExtraDrink[];
   profiles: { username: string | null; display_name: string | null } | null;
   places: { name: string | null; area: string | null } | null;
   likes: { count: number }[];
@@ -29,7 +32,7 @@ export type FeedSip = {
 
 /** Columns a FeedSip needs, for .select(). */
 export const FEED_SIP_COLUMNS =
-  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, created_at, flavors, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count), sip_photos(path, created_at)';
+  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, created_at, flavors, per_drink, extra_drinks, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count), sip_photos(path, created_at)';
 
 /** Embedded counts arrive as [{ count }]. */
 export const countOf = (rows: { count: number }[] | undefined) => rows?.[0]?.count ?? 0;
@@ -69,7 +72,7 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
     <Pressable
       onPress={() => router.push({ pathname: '/sip/[id]', params: { id: sip.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${sip.drink_name}, ${who} at ${where}, rated ${sip.taste} stars`}
+      accessibilityLabel={`${drinksText(sip)}, ${who} at ${where}, rated ${Number(postTaste(sip).toFixed(1))} stars`}
       style={[styles.card, { ...tileFill(drinkColor(theme, sip.drink_type)) }]}>
       {photo && <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
       {!photo && sip.notes && (
@@ -87,14 +90,14 @@ export function SipCard({ sip, liked }: { sip: FeedSip; liked: boolean }) {
         </Pressable>
         <View style={styles.flex}>
           <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
-            {sip.drink_name}
+            {drinksText(sip)}
           </ThemedText>
           <ThemedText type="small" numberOfLines={1}>
             {who} at {where}
           </ThemedText>
         </View>
         <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
-          ★ {sip.taste}
+          ★ {Number(postTaste(sip).toFixed(1))}
         </ThemedText>
         <LikeButton key={`${liked}-${countOf(sip.likes)}`} sipId={sip.id} liked={liked} count={countOf(sip.likes)} />
       </View>

@@ -2,6 +2,94 @@ import { countOf } from '@/components/sip-card';
 import { escapeLike } from '@/components/spot-picker';
 import { supabase } from '@/lib/supabase';
 
+/** Drink 2+ of a sip post (sips.extra_drinks). Everything past name and type is set only when per_drink. */
+export type ExtraDrink = {
+  drink_name: string;
+  drink_type: string;
+  taste?: number | null;
+  value?: number | null;
+  notes?: string | null;
+  price?: number | null;
+  served?: string | null;
+  milk?: string | null;
+  sweetness?: number | null;
+  flavors?: string[] | null;
+};
+
+/** One drink of a post with its effective review: its own in per-drink mode, else the post's. */
+export type PostDrink = {
+  drink_name: string;
+  drink_type: string;
+  taste: number;
+  value: number;
+  notes: string | null;
+  price: number | null;
+  served: string | null;
+  milk: string | null;
+  sweetness: number | null;
+  flavors: string[] | null;
+};
+
+type DrinkSource = {
+  drink_name: string;
+  drink_type: string;
+  taste: number;
+  value?: number;
+  notes: string | null;
+  price?: number | null;
+  served?: string | null;
+  milk?: string | null;
+  sweetness?: number | null;
+  flavors?: string[] | null;
+  per_drink?: boolean;
+  extra_drinks?: ExtraDrink[] | null;
+};
+
+/** Every drink in a sip post, first one first. The one place the all-in-one vs per-drink rule lives. */
+export function drinksOf(s: DrinkSource): PostDrink[] {
+  const first = {
+    drink_name: s.drink_name,
+    drink_type: s.drink_type,
+    taste: Number(s.taste),
+    value: Number(s.value ?? s.taste),
+    notes: s.notes,
+    price: s.price ?? null,
+    served: s.served ?? null,
+    milk: s.milk ?? null,
+    sweetness: s.sweetness ?? null,
+    flavors: s.flavors ?? null,
+  };
+  return [
+    first,
+    ...(s.extra_drinks ?? []).map((d) => ({
+      drink_name: d.drink_name,
+      drink_type: d.drink_type,
+      taste: s.per_drink && d.taste != null ? Number(d.taste) : first.taste,
+      value: s.per_drink && d.value != null ? Number(d.value) : first.value,
+      notes: s.per_drink ? (d.notes ?? null) : first.notes,
+      price: d.price ?? null,
+      // How it was ordered belongs to each drink; with one shared review, the flavors are shared too.
+      served: d.served ?? null,
+      milk: d.milk ?? null,
+      sweetness: d.sweetness ?? null,
+      flavors: s.per_drink ? (d.flavors ?? null) : first.flavors,
+    })),
+  ];
+}
+
+/** "Matcha Latte", "Matcha Latte & Ube Latte", or "Matcha Latte, Ube Latte + 2 more". */
+export function drinksText(s: DrinkSource) {
+  const names = drinksOf(s).map((d) => d.drink_name);
+  if (names.length <= 2) return names.join(' & ');
+  return `${names.slice(0, 2).join(', ')} + ${names.length - 2} more`;
+}
+
+/** The post's star rating: the drink's, or the average across drinks when each was rated on its own. */
+export function postTaste(s: DrinkSource) {
+  const drinks = drinksOf(s);
+  return drinks.reduce((sum, d) => sum + d.taste, 0) / drinks.length;
+}
+
 /** A sip shown as a review on a cafe's pages. RLS already hides private and non-mutual sips. */
 export type Review = {
   id: string;
@@ -15,6 +103,8 @@ export type Review = {
   flavors: string[] | null;
   price: number | null;
   visibility: string;
+  per_drink: boolean;
+  extra_drinks: ExtraDrink[];
   created_at: string;
   profiles: { username: string | null; display_name: string | null } | null;
   likes: { count: number }[];
@@ -23,7 +113,7 @@ export type Review = {
 };
 
 const COLUMNS =
-  'id, user_id, drink_name, drink_type, taste, value, ambiance, notes, flavors, price, visibility, created_at, ' +
+  'id, user_id, drink_name, drink_type, taste, value, ambiance, notes, flavors, price, visibility, per_drink, extra_drinks, created_at, ' +
   'profiles!sips_user_id_fkey(username, display_name), likes(count), comments(count), sip_photos(path)';
 
 // shortcut: loads the newest 500 sips and works out tags, menu and averages here; move to database views when cafes get busy.
@@ -38,16 +128,22 @@ export async function loadReviews(placeId: string) {
 }
 
 /** A review plus the cafe it was logged at, for drink pages. */
-export type DrinkSip = Review & { place_id: string; places: { id: string; name: string | null; area: string | null } | null };
+export type DrinkSip = Review & {
+  served: string | null;
+  milk: string | null;
+  sweetness: number | null;
+  place_id: string;
+  places: { id: string; name: string | null; area: string | null } | null;
+};
 
-/** Every sip you can see whose drink name contains this one, e.g. "Ube Latte" also finds "Iced Ube Latte". */
+/** Every sip you can see with a drink whose name contains this one, e.g. "Ube Latte" also finds "Iced Ube Latte". */
 // shortcut: loads up to 1000 sips and ranks cafes here; move to a database view when drinks get popular.
 export async function loadDrinkSips(name: string) {
   const like = `%${escapeLike(name.trim())}%`;
   const { data, error } = await supabase
     .from('sips')
-    .select(COLUMNS + ', place_id, places(id, name, area)')
-    .ilike('drink_name', like)
+    .select(COLUMNS + ', place_id, served, milk, sweetness, places(id, name, area)')
+    .ilike('all_drink_names', like)
     .order('created_at', { ascending: false })
     .limit(1000);
   return { sips: (data as unknown as DrinkSip[] | null) ?? [], error: error?.message ?? null };
@@ -84,12 +180,12 @@ export function tagsFrom(reviews: Review[]) {
 /** The menu, built from the drink names people logged here (case and spacing ignored), most logged first. */
 export function menuFrom(reviews: Review[]) {
   const items = new Map<string, { name: string; sips: number; tastes: number[]; prices: number[] }>();
-  for (const r of reviews) {
-    const key = r.drink_name.trim().toLowerCase();
-    const item = items.get(key) ?? { name: r.drink_name.trim(), sips: 0, tastes: [], prices: [] };
+  for (const d of reviews.flatMap(drinksOf)) {
+    const key = d.drink_name.trim().toLowerCase();
+    const item = items.get(key) ?? { name: d.drink_name.trim(), sips: 0, tastes: [], prices: [] };
     item.sips += 1;
-    item.tastes.push(Number(r.taste));
-    if (r.price != null) item.prices.push(Number(r.price));
+    item.tastes.push(d.taste);
+    if (d.price != null) item.prices.push(Number(d.price));
     items.set(key, item);
   }
   return [...items.values()]

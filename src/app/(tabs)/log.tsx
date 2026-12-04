@@ -31,7 +31,7 @@ function savedPending(): Pending | null {
 }
 let posting = false; // one post at a time, so Retry and the automatic retry can't both post the same sip
 
-// shortcut: no drink modifiers or menu items; events are offered only when they run today (or you came from the event page).
+// shortcut: modifiers (iced/hot, milk, sweetness) and flavors are asked only for the first drink; no menu items. Events are offered only when they run today (or you came from the event page).
 // shortcut: a sip that reached Bevvy but whose reply was lost can post twice on retry; add a client-made id if that shows up.
 // shortcut: waiting sips retry only while this tab is loaded, and draft photos are cache files the phone may clear; move to a background task if that bites.
 export default function LogScreen() {

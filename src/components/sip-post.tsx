@@ -8,6 +8,7 @@ import { Pressable } from '@/components/pressable';
 import { countOf, drinkColor, tileFill, type FeedSip } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
 import { photoUrl } from '@/lib/photos';
+import { drinksOf, drinksText } from '@/lib/reviews';
 import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
 
@@ -19,12 +20,18 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const photo = sip.sip_photos?.[0]?.path;
   const open = () => router.push({ pathname: '/sip/[id]', params: { id: sip.id } });
   const comments = countOf(sip.comments);
+  const drinks = drinksOf(sip);
+  const stars = (taste: number) => (
+    <ThemedText style={{ color: theme.star, letterSpacing: 1 }} accessibilityLabel={`${taste} stars`}>
+      {'★'.repeat(Math.round(taste))}
+    </ThemedText>
+  );
 
   return (
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${who} logged ${sip.drink_name}`}
+      accessibilityLabel={`${who} logged ${drinksText(sip)}`}
       style={[styles.card, { backgroundColor: theme.card }]}>
       <Pressable
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
@@ -33,7 +40,7 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
         <Avatar name={who} size={36} />
         <View style={styles.flex}>
           <ThemedText numberOfLines={1}>
-            <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText> logged a drink
+            <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText> logged {drinks.length > 1 ? `${drinks.length} drinks` : 'a drink'}
           </ThemedText>
           <ThemedText type="small" numberOfLines={1}>
             {[where, sip.created_at && timeAgo(sip.created_at)].filter(Boolean).join(' · ')}
@@ -49,18 +56,35 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
           </ThemedText>
         )}
         <ThemedText type="small" style={[styles.tileLabel, { color: theme.onDrink }]} numberOfLines={1}>
-          {sip.drink_name}
+          {drinksText(sip)}
         </ThemedText>
       </View>
 
-      <View style={styles.titleRow}>
-        <ThemedText style={styles.drink} numberOfLines={1}>
-          {sip.drink_name}
-        </ThemedText>
-        <ThemedText style={{ color: theme.star, letterSpacing: 1 }} accessibilityLabel={`${sip.taste} stars`}>
-          {'★'.repeat(Math.round(Number(sip.taste)))}
-        </ThemedText>
-      </View>
+      {sip.per_drink ? (
+        // A section per drink, each with its own stars and words.
+        drinks.map((d, i) => (
+          <View key={i} style={[styles.section, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '1A' }]}>
+            <View style={styles.titleRow}>
+              <ThemedText style={styles.drink} numberOfLines={1}>
+                {d.drink_name}
+              </ThemedText>
+              {stars(d.taste)}
+            </View>
+            {i > 0 && d.notes && (
+              <ThemedText type="small" numberOfLines={2}>
+                {d.notes}
+              </ThemedText>
+            )}
+          </View>
+        ))
+      ) : (
+        <View style={styles.titleRow}>
+          <ThemedText style={styles.drink} numberOfLines={2}>
+            {drinksText(sip)}
+          </ThemedText>
+          {stars(Number(sip.taste))}
+        </View>
+      )}
 
       {!!sip.flavors?.length && (
         <View style={styles.chips}>
@@ -98,6 +122,7 @@ const styles = StyleSheet.create({
   tileLabel: { opacity: 0.9, fontWeight: '600' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2 },
   drink: { flex: 1, fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  section: { gap: 4, paddingTop: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 2 },

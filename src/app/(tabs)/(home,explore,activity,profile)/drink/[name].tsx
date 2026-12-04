@@ -7,12 +7,12 @@ import { Pressable } from '@/components/pressable';
 import { ReviewCard } from '@/components/review-card';
 import { BackHeader } from '@/components/back-header';
 import { drinkColor } from '@/components/sip-card';
-import { DRINK_TYPES } from '@/components/sip-form';
+import { DRINK_TYPES, MILKS, SERVED } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { spotColor } from '@/lib/lists';
-import { authorOf, byRelevance, loadDrinkSips, type DrinkSip } from '@/lib/reviews';
+import { authorOf, byRelevance, drinksOf, loadDrinkSips, type DrinkSip } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -40,7 +40,7 @@ type Cafe = {
 
 const pct = (n: number, total: number) => Math.round((n / total) * 100);
 
-// shortcut: no Nearby filter (no location), Most ordered (sips don't record iced/milk/sweetness) or bookmark (no table for saved drinks).
+// shortcut: no Nearby filter (no location).
 export default function DrinkScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const theme = useTheme();
@@ -51,6 +51,7 @@ export default function DrinkScreen() {
   const [loads, setLoads] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('top');
+  const [saved, setSaved] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -58,7 +59,7 @@ export default function DrinkScreen() {
       (async () => {
         const r = await loadDrinkSips(name);
         const ids = r.sips.slice(0, 50).map((s) => s.id);
-        const [f, l] = await Promise.all([
+        const [f, l, b] = await Promise.all([
           supabase
             .from('follows')
             .select('followee_id')
@@ -68,6 +69,12 @@ export default function DrinkScreen() {
             .select('sip_id')
             .eq('user_id', userId ?? '')
             .in('sip_id', ids),
+          supabase
+            .from('drink_bookmarks')
+            .select('drink_name')
+            .eq('user_id', userId ?? '')
+            .eq('drink_name', name.trim())
+            .maybeSingle(),
         ]);
         if (cancelled) return;
         setSips(r.sips);
@@ -75,6 +82,7 @@ export default function DrinkScreen() {
         setFollowing(new Set((f.data ?? []).map((x) => x.followee_id as string)));
         setLiked(new Set((l.data ?? []).map((x) => x.sip_id as string)));
         setLoads((n) => n + 1);
+        setSaved(!!b.data);
       })();
       return () => {
         cancelled = true;
@@ -82,7 +90,11 @@ export default function DrinkScreen() {
     }, [name, userId]),
   );
 
-  const all = sips ?? [];
+  // One row per matching drink: a post with two matching drinks counts twice, each with its own rating.
+  const needle = name.trim().toLowerCase();
+  const all: DrinkSip[] = (sips ?? []).flatMap((s) =>
+    drinksOf(s).flatMap((d, i) => (!d.drink_name.toLowerCase().includes(needle) ? [] : i === 0 ? [s] : [{ ...s, ...d }])),
+  );
   const total = all.length;
   const avg = total ? all.reduce((sum, s) => sum + Number(s.taste), 0) / total : null;
 
@@ -91,6 +103,44 @@ export default function DrinkScreen() {
   for (const s of all) typeCounts.set(s.drink_type, (typeCounts.get(s.drink_type) ?? 0) + 1);
   const type = [...typeCounts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const typeLabel = DRINK_TYPES.find((d) => d.value === type)?.label;
+
+  // Most ordered (design p.107): the commonest choice for each, as a share of sips that recorded it.
+  const mostOf = (values: (string | null)[], label: (v: string) => string) => {
+    const counts = new Map<string, number>();
+    for (const v of values) if (v !== null) counts.set(v, (counts.get(v) ?? 0) + 1);
+    const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+    const recorded = [...counts.values()].reduce((a, b) => a + b, 0);
+    return best ? { label: label(best[0]), pct: pct(best[1], recorded) } : null;
+  };
+  const labelIn = (options: readonly { value: string; label: string }[]) => (v: string) => options.find((o) => o.value === v)?.label ?? v;
+  const mostOrdered = [
+    mostOf(
+      all.map((s) => s.served),
+      labelIn(SERVED),
+    ),
+    mostOf(
+      all.map((s) => s.milk),
+      labelIn(MILKS),
+    ),
+    mostOf(
+      all.map((s) => (s.sweetness === null ? null : String(s.sweetness))),
+      (v) => `${v}% sweet`,
+    ),
+  ].filter((x): x is { label: string; pct: number } => !!x);
+
+  // Save for later: shows at once, undone if the database says no.
+  async function toggleSaved() {
+    if (!userId) return;
+    const on = !saved;
+    setSaved(on);
+    const { error } = on
+      ? await supabase.from('drink_bookmarks').insert({ drink_name: name.trim(), drink_type: type })
+      : await supabase.from('drink_bookmarks').delete().eq('user_id', userId).eq('drink_name', name.trim());
+    if (error && error.code !== '23505') {
+      setSaved(!on);
+      setError(error.message);
+    }
+  }
 
   const flavors = new Map<string, number>();
   for (const s of all) for (const f of s.flavors ?? []) flavors.set(f, (flavors.get(f) ?? 0) + 1);
@@ -135,8 +185,10 @@ export default function DrinkScreen() {
     filter === 'friends' ? c.friends.length > 0 : filter === 'tried' ? c.tried : filter === 'not' ? !c.tried : true,
   );
 
-  const top = [...all].sort(byRelevance)[0];
-  const carousel = top ? [top, ...all.filter((s) => s.id !== top.id).slice(0, 4)] : [];
+  // Whole posts here, so one post never shows twice.
+  const posts = sips ?? [];
+  const top = [...posts].sort(byRelevance)[0];
+  const carousel = top ? [top, ...posts.filter((s) => s.id !== top.id).slice(0, 4)] : [];
 
   const stat = (value: string, label: string, first = false) => (
     <View
@@ -228,6 +280,18 @@ export default function DrinkScreen() {
             <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>＋ Log this drink</ThemedText>
           </Pressable>
           <Pressable
+            onPress={toggleSaved}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Remove from saved drinks' : 'Save this drink'}
+            accessibilityState={{ selected: saved }}
+            style={[styles.round, { backgroundColor: theme.card }]}>
+            <SymbolView
+              name={{ ios: saved ? 'bookmark.fill' : 'bookmark', android: saved ? 'bookmark' : 'bookmark_border' }}
+              size={20}
+              tintColor={saved ? theme.star : theme.text}
+            />
+          </Pressable>
+          <Pressable
             onPress={() =>
               Share.share({
                 message: `${name} on Bevvy${avg != null ? `: ★ ${avg.toFixed(1)} from ${total} ${total === 1 ? 'sip' : 'sips'}` : ''}`,
@@ -249,6 +313,26 @@ export default function DrinkScreen() {
                   <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
                     {f} <ThemedText type="small">{pct(n, total)}%</ThemedText>
                   </ThemedText>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        {mostOrdered.length > 0 && (
+          <>
+            <ThemedText style={styles.heading}>Most ordered</ThemedText>
+            <View style={styles.actions}>
+              {mostOrdered.map((m) => (
+                <View
+                  key={m.label}
+                  style={[styles.ordered, { backgroundColor: theme.card }]}
+                  accessible
+                  accessibilityLabel={`${m.label}, ${m.pct}%`}>
+                  <ThemedText style={{ fontWeight: '700' }} numberOfLines={1}>
+                    {m.label}
+                  </ThemedText>
+                  <ThemedText type="small">{m.pct}%</ThemedText>
                 </View>
               ))}
             </View>
@@ -317,6 +401,7 @@ const styles = StyleSheet.create({
   blobSmall: { width: 90, height: 90, borderRadius: 45 },
   actions: { flexDirection: 'row', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  ordered: { flex: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16 },
   pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   caps: { textTransform: 'uppercase', letterSpacing: 1.2, fontSize: 11, fontWeight: '700', opacity: 1 },
   title: { fontFamily: fonts.serif, fontSize: 36, lineHeight: 42, fontWeight: '700' },

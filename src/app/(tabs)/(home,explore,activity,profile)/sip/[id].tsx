@@ -9,7 +9,7 @@ import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
 import { LikeButton } from '@/components/like-button';
 import { FEED_SIP_COLUMNS, countOf, drinkColor, tileFill, type FeedSip } from '@/components/sip-card';
-import { ORDER_METHODS, VISIBILITY } from '@/components/sip-form';
+import { MILKS, ORDER_METHODS, SERVED, VISIBILITY } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -17,6 +17,7 @@ import { photoUrl } from '@/lib/photos';
 import { showConfirm, showSheet } from '@/components/dialogs';
 import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
+import { drinksOf } from '@/lib/reviews';
 import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
 
@@ -25,6 +26,9 @@ type Sip = FeedSip & {
   ambiance: number | null;
   visibility: string;
   order_method: string | null;
+  served: string | null;
+  milk: string | null;
+  sweetness: number | null;
   flavors: string[];
   price: number | null;
 };
@@ -51,7 +55,7 @@ export default function SipScreen() {
       (async () => {
         const { data, error } = await supabase
           .from('sips')
-          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method, flavors, price`)
+          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method, served, milk, sweetness, flavors, price`)
           .order('created_at', { referencedTable: 'sip_photos' })
           .eq('id', id)
           .maybeSingle();
@@ -126,6 +130,9 @@ export default function SipScreen() {
     sip.price != null && `₱${Number(sip.price)}`,
     labelOf(VISIBILITY, sip.visibility),
     labelOf(ORDER_METHODS, sip.order_method),
+    labelOf(SERVED, sip.served),
+    labelOf(MILKS, sip.milk),
+    sip.sweetness != null && `${sip.sweetness}% sweet`,
     sip.sipped_on,
   ].filter(Boolean);
 
@@ -240,6 +247,69 @@ export default function SipScreen() {
           </View>
         )}
         {sip.notes && <ThemedText>{sip.notes}</ThemedText>}
+
+        {/* More drinks in this post: their own section when each was rated, else one line under the shared review. */}
+        {sip.per_drink
+          ? drinksOf(sip)
+              .slice(1)
+              .map((d, i) => (
+                <View key={i} style={[styles.drinkSection, { backgroundColor: theme.card }]}>
+                  <View style={styles.titleRow}>
+                    <Pressable
+                      onPress={() => router.push({ pathname: '/drink/[name]', params: { name: d.drink_name.trim() } })}
+                      accessibilityRole="link"
+                      style={styles.flex}>
+                      <ThemedText style={styles.subtitle}>
+                        {d.drink_name}
+                        <ThemedText style={styles.chevron}> ›</ThemedText>
+                      </ThemedText>
+                    </Pressable>
+                    <ThemedText style={{ color: theme.star, letterSpacing: 1 }} accessibilityLabel={`${d.taste} stars`}>
+                      {'★'.repeat(Math.round(d.taste))}
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="small">
+                    {[
+                      `Taste ★ ${d.taste}`,
+                      `Value ★ ${d.value}`,
+                      d.price != null && `₱${Number(d.price)}`,
+                      labelOf(SERVED, d.served),
+                      labelOf(MILKS, d.milk),
+                      d.sweetness != null && `${d.sweetness}% sweet`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </ThemedText>
+                  {!!d.flavors?.length && (
+                    <View style={styles.tags}>
+                      {d.flavors.map((f) => (
+                        <View key={f} style={[styles.tag, { backgroundColor: theme.text + '10' }]}>
+                          <ThemedText type="small" style={{ opacity: 1 }}>
+                            {f}
+                          </ThemedText>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  {d.notes && <ThemedText>{d.notes}</ThemedText>}
+                </View>
+              ))
+          : sip.extra_drinks.length > 0 && (
+              <View style={styles.tags}>
+                <ThemedText type="small">Also had</ThemedText>
+                {sip.extra_drinks.map((d, i) => (
+                  <Pressable
+                    key={i}
+                    onPress={() => router.push({ pathname: '/drink/[name]', params: { name: d.drink_name.trim() } })}
+                    accessibilityRole="link"
+                    style={[styles.tag, { backgroundColor: theme.text + '10' }]}>
+                    <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                      {d.drink_name} ›
+                    </ThemedText>
+                  </Pressable>
+                ))}
+              </View>
+            )}
         <ThemedText type="small">{meta.join(' · ')}</ThemedText>
 
         <View style={[styles.actions, { borderColor: theme.text + '1A' }]}>
@@ -277,6 +347,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   chevron: { fontFamily: fonts.serif, fontSize: 24, opacity: 0.4 },
+  subtitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  drinkSection: { borderRadius: 20, padding: 16, gap: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   rating: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16 },

@@ -47,6 +47,11 @@ export const counts = (e: BevvyEvent) => ({
 });
 
 export const isPast = (e: BevvyEvent) => new Date(e.ends_at).getTime() < Date.now();
+/** Whole calendar days until it starts: 0 today (or already on), 1 tomorrow. */
+export function daysUntil(e: BevvyEvent) {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((day(new Date(e.starts_at)) - day(new Date())) / 86_400_000);
+}
 export const hasStarted = (e: BevvyEvent) => new Date(e.starts_at).getTime() <= Date.now();
 
 /** Upcoming and ongoing events, soonest first. */

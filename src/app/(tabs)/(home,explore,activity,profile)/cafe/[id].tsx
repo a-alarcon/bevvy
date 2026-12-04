@@ -24,7 +24,7 @@ import { photoUrl } from '@/lib/photos';
 import { loadLists } from '@/lib/lists';
 import { GOOGLE_SEARCH, googleContact, googleDetails, type GoogleContact } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
-import { EVENT_COLUMNS, isPast, whenText, type BevvyEvent } from '@/lib/events';
+import { daysUntil, EVENT_COLUMNS, isPast, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -69,6 +69,7 @@ export default function CafeScreen() {
   // Hours and phone, live from Google for Google spots (never stored). today: index into Google's Monday-first week.
   const [contact, setContact] = useState<(GoogleContact & { today: number }) | null>(null);
   const [showWeek, setShowWeek] = useState(false);
+  const [allAppearances, setAllAppearances] = useState(false);
 
   // Reload on focus so likes and new sips show after you come back.
   useFocusEffect(
@@ -282,6 +283,208 @@ export default function CafeScreen() {
     transform: [{ scale: interpolate(scrollY.value, [-mapHeight, 0], [2, 1], Extrapolation.CLAMP) }],
   }));
 
+  // Pop-up page (design p.105): no fixed place, so its appearances lead.
+  const upcoming = events.filter((e) => !isPast(e)); // soonest first
+  const next = upcoming[0] ?? null;
+  const inDays = next ? daysUntil(next) : 0;
+  const appearances = allAppearances ? events : events.slice(0, 4);
+  const share = () => cafe && Share.share({ message: [cafe.name, cafe.area].filter(Boolean).join(' · ') + ' on Bevvy' });
+  const eventDirections = (e: BevvyEvent) =>
+    e.venue ? openDirections(e.venue.name ?? whereText(e), e.venue.lat, e.venue.lng) : e.address && openDirections(e.address, null, null);
+  const tile = (key: string, icon: { ios: string; android: string }, label: string, onPress: () => void, dark = false, on = false) => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={[styles.tile, { backgroundColor: dark ? theme.primary : theme.card }]}>
+      <SymbolView name={icon as never} size={20} tintColor={dark ? theme.onPrimary : on ? theme.pink : theme.text} />
+      <ThemedText type="small" style={{ opacity: 1, color: dark ? theme.onPrimary : theme.text }} numberOfLines={1}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+  const vendorTop = cafe && (
+    <>
+      <View style={[styles.vendorCard, tileFill(theme.pink)]}>
+        <View style={styles.row}>
+          <View style={[styles.vendorAvatar, { backgroundColor: theme.paper }]}>
+            <ThemedText style={[styles.vendorInitial, { color: theme.pink }]}>{(cafe.name ?? '?').trim()[0]?.toUpperCase()}</ThemedText>
+          </View>
+          <View style={[styles.flex, { gap: 6 }]}>
+            <View style={[styles.vendorPill, { backgroundColor: theme.paper + 'CC' }]}>
+              <ThemedText type="small" style={[styles.caps, { color: theme.pink }]} numberOfLines={1}>
+                Pop-up · No fixed location
+              </ThemedText>
+            </View>
+            <ThemedText style={[styles.vendorName, { color: theme.onDrink }]} numberOfLines={2}>
+              {cafe.name}
+            </ThemedText>
+          </View>
+        </View>
+        <ThemedText type="small" style={{ color: theme.onDrink, opacity: 1 }}>
+          {rating !== null ? `★ ${rating.toFixed(1)} · ` : ''}
+          {count} {count === 1 ? 'sip' : 'sips'} · {events.length} {events.length === 1 ? 'appearance' : 'appearances'}
+        </ThemedText>
+      </View>
+
+      <View style={styles.tiles}>
+        {cafe.ig_handle
+          ? tile('ig', { ios: 'camera', android: 'photo_camera' }, `@${cafe.ig_handle}`, () => Linking.openURL(`https://instagram.com/${cafe.ig_handle}`), true)
+          : tile('list', { ios: 'text.badge.plus', android: 'playlist_add' }, 'Add to list', addToList)}
+        {tile('save', { ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }, bookmark ? 'Saved' : 'Save', toggleBookmark, false, bookmark)}
+        {tile('fav', { ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }, favorite ? 'Favorited' : 'Favorite', toggleFavorite, false, favorite)}
+        {tile('share', { ios: 'square.and.arrow.up', android: 'share' }, 'Share', share)}
+      </View>
+
+      {next && (
+        <View style={[styles.nextCard, { backgroundColor: theme.card }]}>
+          <View style={styles.headingRow}>
+            <ThemedText type="small" style={[styles.caps, { color: theme.drink.matcha }]}>
+              Next appearance
+            </ThemedText>
+            <View style={[styles.badge, { backgroundColor: theme.drink.matcha + '26' }]}>
+              <ThemedText type="small" style={{ opacity: 1, color: theme.drink.matcha, fontWeight: '600' }}>
+                {inDays <= 0 ? 'Now' : inDays === 1 ? 'Tomorrow' : `In ${inDays} days`}
+              </ThemedText>
+            </View>
+          </View>
+          <ThemedText style={styles.nextTitle}>{next.name}</ThemedText>
+          <ThemedText type="small">{whenText(next)}</ThemedText>
+          <ThemedText type="small" numberOfLines={1}>
+            {[whereText(next), next.venue && next.address].filter(Boolean).join(' · ')}
+          </ThemedText>
+          <View style={styles.nextButtons}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/event/[id]', params: { id: next.id } })}
+              accessibilityRole="button"
+              style={[styles.nextButton, { backgroundColor: theme.primary }]}>
+              <ThemedText style={{ fontWeight: '600', color: theme.onPrimary }}>View event</ThemedText>
+            </Pressable>
+            {(next.venue || next.address) && (
+              <Pressable
+                onPress={() => eventDirections(next)}
+                accessibilityRole="button"
+                style={[styles.nextButton, { backgroundColor: theme.text + '12' }]}>
+                <ThemedText style={{ fontWeight: '600' }}>Directions</ThemedText>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
+      {events.length > 0 && (
+        <>
+          <ThemedText style={styles.heading}>Appearances</ThemedText>
+          <View style={[styles.menu, { backgroundColor: theme.card }]}>
+            {appearances.map((e, i) => {
+              const d = new Date(e.starts_at);
+              return (
+                <Pressable
+                  key={e.id}
+                  onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${e.name}, ${whenText(e)}${isPast(e) ? ', past' : ''}`}
+                  style={[styles.menuRow, { opacity: isPast(e) ? 0.6 : 1 }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <View style={styles.dateCol}>
+                    <ThemedText style={styles.dateDay}>{String(d.getDate()).padStart(2, '0')}</ThemedText>
+                    <ThemedText type="small" style={styles.caps}>
+                      {d.toLocaleDateString(undefined, { month: 'short' })}
+                    </ThemedText>
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
+                      {e.name}
+                    </ThemedText>
+                    <ThemedText type="small" numberOfLines={1}>
+                      {whereText(e) || e.address}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={{ fontSize: 22, opacity: 0.4 }}>›</ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+          {events.length > 4 && (
+            <Pressable onPress={() => setAllAppearances((a) => !a)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+              <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
+                {allAppearances ? 'Show fewer' : `See all ${events.length} appearances`}
+              </ThemedText>
+            </Pressable>
+          )}
+        </>
+      )}
+    </>
+  );
+  const cafeTop = cafe && (
+    <>
+      {cafe.area && (
+        <View style={[styles.pill, { backgroundColor: theme.card }]}>
+          <SymbolView name={{ ios: 'mappin', android: 'location_on' }} size={12} tintColor={theme.text} />
+          <ThemedText type="small" style={styles.caps} numberOfLines={1}>
+            {neighborhood}
+          </ThemedText>
+        </View>
+      )}
+      <ThemedText type="title">{cafe.name}</ThemedText>
+      <View style={styles.metaRow}>
+        {kindLabel && (
+          <View style={[styles.kind, { backgroundColor: theme.text + '12' }]}>
+            <ThemedText type="small" style={{ opacity: 1 }}>
+              {kindLabel}
+            </ThemedText>
+          </View>
+        )}
+        <ThemedText type="small">
+          {rating !== null && (
+            <>
+              <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
+                ★{' '}
+              </ThemedText>
+              <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>
+                {rating.toFixed(1)}
+              </ThemedText>
+              {' · '}
+            </>
+          )}
+          {count} {count === 1 ? 'sip' : 'sips'}
+        </ThemedText>
+      </View>
+      {fullAddress && <ThemedText type="small">{fullAddress}</ThemedText>}
+
+      {/* One row that scrolls sideways when the chips don't fit. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+        <ActionChip
+          icon={{ ios: 'arrow.triangle.turn.up.right.diamond', android: 'directions' }}
+          label="Directions"
+          onPress={directions}
+        />
+        <ActionChip
+          icon={{ ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }}
+          label={favorite ? 'Favorited' : 'Favorite'}
+          onPress={toggleFavorite}
+          disabled={favBusy}
+          active={favorite}
+          activeColor={theme.pink}
+        />
+        <ActionChip
+          icon={{ ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }}
+          label={bookmark ? 'Saved' : 'Save'}
+          onPress={toggleBookmark}
+          disabled={markBusy}
+          active={bookmark}
+          activeColor={theme.star}
+          accessibilityLabel={bookmark ? 'Remove from Want to try' : 'Save to Want to try'}
+        />
+        <ActionChip
+          icon={{ ios: 'text.badge.plus', android: 'playlist_add' }}
+          label="Add to list"
+          onPress={addToList}
+        />
+      </ScrollView>
+    </>
+  );
+
   return (
     <ThemedView style={styles.flex}>
       {/* The spot on a quiet map, pinned behind the page: the page scrolls up over it (design p.96). */}
@@ -330,70 +533,7 @@ export default function CafeScreen() {
 
           {cafe && (
             <>
-              {(cafe.area || vendor) && (
-                <View style={[styles.pill, { backgroundColor: theme.card }]}>
-                  <SymbolView name={{ ios: 'mappin', android: 'location_on' }} size={12} tintColor={theme.text} />
-                  <ThemedText type="small" style={styles.caps} numberOfLines={1}>
-                    {vendor && !at ? 'Pop-up · No fixed location' : neighborhood}
-                  </ThemedText>
-                </View>
-              )}
-              <ThemedText type="title">{cafe.name}</ThemedText>
-              <View style={styles.metaRow}>
-                {kindLabel && (
-                  <View style={[styles.kind, { backgroundColor: theme.text + '12' }]}>
-                    <ThemedText type="small" style={{ opacity: 1 }}>
-                      {kindLabel}
-                    </ThemedText>
-                  </View>
-                )}
-                <ThemedText type="small">
-                  {rating !== null && (
-                    <>
-                      <ThemedText type="small" style={{ color: theme.star, opacity: 1 }}>
-                        ★{' '}
-                      </ThemedText>
-                      <ThemedText type="small" style={{ opacity: 1, fontWeight: '700' }}>
-                        {rating.toFixed(1)}
-                      </ThemedText>
-                      {' · '}
-                    </>
-                  )}
-                  {count} {count === 1 ? 'sip' : 'sips'}
-                </ThemedText>
-              </View>
-              {fullAddress && <ThemedText type="small">{fullAddress}</ThemedText>}
-
-              {/* One row that scrolls sideways when the chips don't fit. */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-                <ActionChip
-                  icon={{ ios: 'arrow.triangle.turn.up.right.diamond', android: 'directions' }}
-                  label="Directions"
-                  onPress={directions}
-                />
-                <ActionChip
-                  icon={{ ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }}
-                  label={favorite ? 'Favorited' : 'Favorite'}
-                  onPress={toggleFavorite}
-                  disabled={favBusy}
-                  active={favorite}
-                  activeColor={theme.pink}
-                />
-                <ActionChip
-                  icon={{ ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }}
-                  label={bookmark ? 'Saved' : 'Save'}
-                  onPress={toggleBookmark}
-                  disabled={markBusy}
-                  active={bookmark}
-                  activeColor={theme.star}
-                  accessibilityLabel={bookmark ? 'Remove from Want to try' : 'Save to Want to try'}
-                />
-                <ActionChip
-                  icon={{ ios: 'text.badge.plus', android: 'playlist_add' }}
-                  label="Add to list"
-                  onPress={addToList}
-                />
-              </ScrollView>
+              {vendor ? vendorTop : cafeTop}
 
               {friends.length > 0 && (
                 <View style={[styles.friends, { backgroundColor: theme.card }]}>
@@ -437,11 +577,9 @@ export default function CafeScreen() {
                 </Pressable>
               )}
 
-              {otherEvents.length > 0 && (
+              {!vendor && otherEvents.length > 0 && (
                 <>
-                  <ThemedText style={styles.heading}>
-                    {vendor ? `Appearances · ${events.length}` : 'More events here'}
-                  </ThemedText>
+                  <ThemedText style={styles.heading}>More events here</ThemedText>
                   <View style={[styles.eventsCard, { backgroundColor: theme.card }]}>
                     {otherEvents.map((e) => (
                       <EventRow key={e.id} event={e} note={isPast(e) ? `Past · ${whenText(e)}` : undefined} />
@@ -762,6 +900,21 @@ const styles = StyleSheet.create({
   photos: { gap: 10 },
   photo: { width: 140, height: 180, borderRadius: 18 },
   attribution: { textAlign: 'right', fontSize: 12 },
+  // Pop-up page (design p.105).
+  vendorCard: { borderRadius: 24, padding: 16, gap: 12 },
+  vendorAvatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  vendorInitial: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  vendorPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
+  vendorName: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 16 },
+  nextCard: { borderRadius: 20, padding: 16, gap: 4 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  nextTitle: { fontWeight: '700', fontSize: 18, marginTop: 4 },
+  nextButtons: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  nextButton: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dateCol: { width: 44, alignItems: 'center' },
   fab: {
     position: 'absolute',
     right: 20,

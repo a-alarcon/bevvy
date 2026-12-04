@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { EventRow } from '@/components/event-row';
+import { drinkColor } from '@/components/sip-card';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -15,15 +16,17 @@ import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
 type Spot = { id: string; name: string | null; area: string | null };
+type Drink = { drink_name: string; drink_type: string | null };
 
-/** Your bookmarks (design p.75): spots you want to try, and events you're interested in or going to. Only you see them. */
+/** Your bookmarks (design p.75): spots you want to try, saved drinks, and events you're interested in or going to. Only you see them. */
 // shortcut: no distances.
 export default function BookmarksScreen() {
   const theme = useTheme();
   const { userId } = useProfile();
   const [spots, setSpots] = useState<Spot[] | null>(null);
   const [events, setEvents] = useState<{ status: string; event: BevvyEvent }[] | null>(null);
-  const [tab, setTab] = useState<'spots' | 'events'>('spots');
+  const [drinks, setDrinks] = useState<Drink[] | null>(null);
+  const [tab, setTab] = useState<'spots' | 'drinks' | 'events'>('spots');
 
   useFocusEffect(
     useCallback(() => {
@@ -43,6 +46,13 @@ export default function BookmarksScreen() {
             );
         });
       supabase
+        .from('drink_bookmarks')
+        .select('drink_name, drink_type')
+        .eq('user_id', userId ?? '')
+        .order('created_at', { ascending: false })
+        .limit(500)
+        .then(({ data }) => !cancelled && setDrinks(data ?? []));
+      supabase
         .from('event_attendees')
         .select(`status, event:events(${EVENT_COLUMNS})`)
         .eq('user_id', userId ?? '')
@@ -58,6 +68,17 @@ export default function BookmarksScreen() {
       };
     }, [userId]),
   );
+
+  async function removeDrink(name: string) {
+    const before = drinks;
+    setDrinks((d) => d?.filter((x) => x.drink_name !== name) ?? null);
+    const { error } = await supabase
+      .from('drink_bookmarks')
+      .delete()
+      .eq('user_id', userId ?? '')
+      .eq('drink_name', name);
+    if (error) setDrinks(before);
+  }
 
   async function remove(id: string) {
     const before = spots;
@@ -76,7 +97,8 @@ export default function BookmarksScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <Segmented
           options={[
-            { value: 'spots', label: 'Want to try' },
+            { value: 'spots', label: 'Spots' },
+            { value: 'drinks', label: 'Drinks' },
             { value: 'events', label: 'Events' },
           ]}
           value={tab}
@@ -90,6 +112,33 @@ export default function BookmarksScreen() {
           <View style={[styles.card, { backgroundColor: theme.card }]}>
             {events.map((r) => (
               <EventRow key={r.event.id} event={r.event} note={r.status === 'going' ? "You're going" : 'Interested'} />
+            ))}
+          </View>
+        )}
+
+        {tab === 'drinks' && drinks?.length === 0 && (
+          <ThemedText type="small">No saved drinks yet. Tap the bookmark on a drink page to keep it here.</ThemedText>
+        )}
+        {tab === 'drinks' && !!drinks?.length && (
+          <View style={[styles.card, { backgroundColor: theme.card }]}>
+            {drinks.map((d, i) => (
+              <Pressable
+                key={d.drink_name}
+                onPress={() => router.push({ pathname: '/drink/[name]', params: { name: d.drink_name } })}
+                accessibilityRole="button"
+                style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                <View style={[styles.square, { backgroundColor: d.drink_type ? drinkColor(theme, d.drink_type) : theme.pink }]} />
+                <ThemedText style={[styles.flex, { fontWeight: '600' }]} numberOfLines={1}>
+                  {d.drink_name}
+                </ThemedText>
+                <Pressable
+                  onPress={() => removeDrink(d.drink_name)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${d.drink_name}`}
+                  hitSlop={10}>
+                  <ThemedText style={{ color: theme.star, fontSize: 20 }}>★</ThemedText>
+                </Pressable>
+              </Pressable>
             ))}
           </View>
         )}
