@@ -380,6 +380,26 @@ export default function DrinkScreen() {
           </>
         )}
 
+        {/* Design p.109: a cafe's menu is the drinks logged there, so logging it at your cafe adds it. */}
+        <View style={[styles.addCard, { backgroundColor: theme.card }]}>
+          <View style={[styles.addIcon, { backgroundColor: theme.bg }]}>
+            <SymbolView name={{ ios: 'storefront', android: 'storefront' }} size={22} tintColor={theme.text} />
+          </View>
+          <View style={styles.flex}>
+            <ThemedText style={{ fontWeight: '700' }}>Your cafe serves it?</ThemedText>
+            <ThemedText type="small">Log it there and it shows up on that cafe&apos;s menu.</ThemedText>
+          </View>
+          <Pressable
+            onPress={() => router.navigate({ pathname: '/log', params: { drinkName: name, drinkType: type ?? undefined } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${name} to a cafe's menu`}
+            style={[styles.addButton, { backgroundColor: theme.primary }]}>
+            <ThemedText type="small" style={{ opacity: 1, fontWeight: '600', color: theme.onPrimary }}>
+              Add it
+            </ThemedText>
+          </Pressable>
+        </View>
+
         {carousel.length > 0 && (
           <>
             <ThemedText style={styles.heading}>Sips of {name}</ThemedText>
@@ -396,6 +416,9 @@ export default function DrinkScreen() {
 }
 
 const styles = StyleSheet.create({
+  addCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, marginTop: 10 },
+  addIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  addButton: { paddingHorizontal: 16, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
   flex: { flex: 1 },
   container: { gap: 12, padding: 20, paddingTop: 4 },
   header: { gap: 12 },

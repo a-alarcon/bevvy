@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import * as Location from 'expo-location';
@@ -45,6 +46,7 @@ import {
   type GooglePin,
   type GooglePlace,
 } from '@/lib/places';
+import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
@@ -365,13 +367,17 @@ export default function ExploreScreen() {
         onPress={() => openCafe(s.id)}
         accessibilityRole="button"
         style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
-        {/* Same tile for every cafe; only the cup's tint hints at its most-logged drink. */}
+        {/* The newest photo here; without one, a cup tinted by its most-logged drink. */}
         <View style={[styles.square, { backgroundColor: theme.bg }]}>
-          <SymbolView
-            name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }}
-            size={22}
-            tintColor={st?.topType ? drinkColor(theme, st.topType) : theme.text + '55'}
-          />
+          {st?.photo ? (
+            <Image source={{ uri: photoUrl(st.photo) }} style={styles.thumb} contentFit="cover" />
+          ) : (
+            <SymbolView
+              name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }}
+              size={22}
+              tintColor={st?.topType ? drinkColor(theme, st.topType) : theme.text + '55'}
+            />
+          )}
         </View>
         <View style={styles.flex}>
           <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
@@ -382,6 +388,7 @@ export default function ExploreScreen() {
           </ThemedText>
         </View>
         {st && <ThemedText style={{ fontWeight: '600' }}>★ {st.avg.toFixed(1)}</ThemedText>}
+        <Chevron />
       </Pressable>
     );
   };
@@ -416,6 +423,9 @@ export default function ExploreScreen() {
           styles.listRow,
           (i > 0 || nearby.length > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
         ]}>
+        <View style={[styles.square, { backgroundColor: theme.bg }]}>
+          <SymbolView name={{ ios: 'mappin', android: 'place' }} size={20} tintColor={theme.text + '55'} />
+        </View>
         <View style={styles.flex}>
           <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
             {p.name}
@@ -660,7 +670,7 @@ export default function ExploreScreen() {
             </View>
             <Surface style={styles.card}>
               {soon.map((e) => (
-                <EventRow key={e.id} event={e} />
+                <EventRow key={e.id} event={e} dateOnly />
               ))}
             </Surface>
           </View>
@@ -768,6 +778,9 @@ export default function ExploreScreen() {
                   onPress={() => openGoogle(p)}
                   accessibilityRole="button"
                   style={[styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <View style={[styles.square, { backgroundColor: theme.bg }]}>
+                    <SymbolView name={{ ios: 'mappin', android: 'place' }} size={20} tintColor={theme.text + '55'} />
+                  </View>
                   <View style={styles.flex}>
                     <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
                       {p.name}
@@ -905,7 +918,8 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 12, right: 12, borderRadius: 24, padding: 16, gap: 6 },
   sheetTitle: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  square: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  square: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumb: { width: '100%', height: '100%' },
   section: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   seeAll: { alignItems: 'center', paddingVertical: 12 },

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
+import { MapPin } from '@/components/map-pin';
 import { Pressable } from '@/components/pressable';
 import { drinkColor, tileFill } from '@/components/sip-card';
 import { SetupProgress } from '@/components/setup-progress';
@@ -204,8 +205,15 @@ export default function OnboardingScreen() {
     body = (
       <>
         <View style={styles.flex} />
-        <View style={[styles.pin, { backgroundColor: theme.card }]}>
-          <SymbolView name={{ ios: 'location.fill', android: 'location_on' }} size={44} tintColor={theme.pink} />
+        {/* Rings around a cafe pin (design p.8), drawn rather than an image so it follows light and dark. */}
+        <View style={styles.rings} accessible={false}>
+          {[220, 160, 100].map((d, i) => (
+            <View
+              key={d}
+              style={[styles.ring, { width: d, height: d, borderRadius: d / 2, backgroundColor: theme.pink + ['14', '22', '33'][i] }]}
+            />
+          ))}
+          <MapPin color={theme.pink} size={52} />
         </View>
         <ThemedText style={[styles.title, styles.center]}>Find cafes near you</ThemedText>
         <ThemedText type="small" style={styles.center}>
@@ -345,7 +353,8 @@ const styles = StyleSheet.create({
   skip: { marginLeft: 'auto' },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
-  pin: { alignSelf: 'center', width: 110, height: 110, borderRadius: 55, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  rings: { alignSelf: 'center', width: 220, height: 220, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  ring: { position: 'absolute' },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginTop: 8 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Confetti } from '@/components/confetti';
 import { Pressable } from '@/components/pressable';
 import { PassportStamp } from '@/components/passport-stamp';
 import { ThemedText } from '@/components/themed-text';
@@ -16,7 +17,6 @@ import { fonts, useTheme } from '@/theme';
  * Shown after your first sip at a cafe. id = the place; n = its number in your passport; day = the sip's date.
  * With event = an event id, it's that event's sticker instead (design p.40).
  */
-// shortcut: no confetti animation.
 export default function StampScreen() {
   const { id, n, day, event } = useLocalSearchParams<{ id: string; n: string; day: string; event?: string }>();
   const theme = useTheme();
@@ -89,6 +89,7 @@ export default function StampScreen() {
           Done
         </ThemedText>
       </Pressable>
+      <Confetti />
     </ThemedView>
   );
 }

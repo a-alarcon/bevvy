@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
@@ -9,8 +10,20 @@ export type Spot = { id: string; name: string | null; area: string | null };
 
 const PALETTE = (t: Theme) => [t.drink.ube, t.drink.matcha, t.drink.hojicha, t.drink.coffee, t.pink, t.drink.milkTea];
 
-/** A colored tile for a cafe, cycling the drink colors by position. Opens the cafe page. */
-export function SpotTile({ spot, index, style, badge }: { spot: Spot; index: number; style?: ViewStyle; badge?: string }) {
+/** A colored tile for a cafe, cycling the drink colors by position. Opens the cafe page. corner sits top-right (e.g. a heart). */
+export function SpotTile({
+  spot,
+  index,
+  style,
+  badge,
+  corner,
+}: {
+  spot: Spot;
+  index: number;
+  style?: ViewStyle;
+  badge?: string;
+  corner?: ReactNode;
+}) {
   const theme = useTheme();
   const colors = PALETTE(theme);
   return (
@@ -27,6 +40,7 @@ export function SpotTile({ spot, index, style, badge }: { spot: Spot; index: num
             </ThemedText>
           </View>
         )}
+        {corner && <View style={styles.corner}>{corner}</View>}
       </View>
       <ThemedText style={styles.name} numberOfLines={1}>
         {spot.name}
@@ -45,4 +59,5 @@ const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
   badgeText: { opacity: 1, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   name: { fontWeight: '600', marginTop: 6 },
+  corner: { position: 'absolute', top: 8, right: 8 },
 });

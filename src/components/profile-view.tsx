@@ -73,11 +73,12 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
           supabase.from('sips').select(TASTE_COLUMNS).or(postedBy(userId)).limit(1000),
           count('follower_id'),
           count('followee_id'),
-          // The first 4 hearted are the "top 4" (design p. 42).
+          // The top 4 in your Favorites order (design p. 42); spots never rearranged follow, oldest first.
           supabase
             .from('favorites')
             .select('place:places(id, name, area)', { count: 'exact' })
             .eq('user_id', userId)
+            .order('position', { nullsFirst: false })
             .order('created_at')
             .limit(4),
           // Lists you can see (RLS hides their private ones); bookmarks are only ever your own.

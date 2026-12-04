@@ -1,7 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { PassportStamp } from '@/components/passport-stamp';
@@ -21,6 +24,14 @@ const shortDay = (day: string) =>
     day: 'numeric',
   });
 
+type Action = 'story' | 'save' | 'copy' | 'more';
+const ACTIONS: { action: Action; label: string; icon: SymbolViewProps['name'] }[] = [
+  { action: 'story', label: 'Instagram Story', icon: { ios: 'plus.circle', android: 'add_circle' } },
+  { action: 'save', label: 'Save image', icon: { ios: 'arrow.down.to.line', android: 'download' } },
+  { action: 'copy', label: 'Copy', icon: { ios: 'doc.on.doc', android: 'content_copy' } },
+  { action: 'more', label: 'More', icon: { ios: 'square.and.arrow.up', android: 'share' } },
+];
+
 type Params = {
   kind: 'stamp' | 'sticker' | 'passport' | 'recap';
   id?: string; // the place (stamp) or event (sticker)
@@ -33,7 +44,7 @@ type Params = {
  * Share cards (design p.44–46): a stamp, an event sticker, your passport or a monthly receipt, drawn as a card,
  * turned into an image and handed to the share sheet (Instagram, Messages, Save Image...).
  */
-// shortcut: one Share button that opens the system sheet; no direct Instagram Story, Copy or Save buttons.
+// shortcut: Instagram Story saves the card and opens Instagram's story camera; posting it straight in needs a Meta app ID.
 export default function ShareScreen() {
   const { kind, id, n, day, month } = useLocalSearchParams<Params>();
   const theme = useTheme();
@@ -42,7 +53,8 @@ export default function ShareScreen() {
   const [place, setPlace] = useState<{ name: string | null; area: string | null } | null>(null);
   const [ev, setEv] = useState<{ name: string; kind: EventKind; starts_at: string; ends_at: string } | null>(null);
   const [visits, setVisits] = useState<Visit[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Action | null>(null);
+  const [done, setDone] = useState<Action | null>(null); // shows "Saved" / "Copied" for a moment
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,16 +75,34 @@ export default function ShareScreen() {
     if ((kind === 'passport' || kind === 'recap') && userId) loadVisits(userId).then((v) => setVisits(v.visits));
   }, [kind, id, userId]);
 
-  async function share() {
-    setBusy(true);
+  async function run(action: Action) {
+    if (busy) return;
+    setBusy(action);
     setError(null);
     try {
-      const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share from Bevvy' });
+      if (action === 'copy') {
+        const base64 = await captureRef(card, { format: 'png', quality: 1, result: 'base64' });
+        await Clipboard.setImageAsync(base64);
+      } else {
+        const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+        if (action === 'more') await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share from Bevvy' });
+        else {
+          const { granted } = await MediaLibrary.requestPermissionsAsync(true);
+          if (!granted) throw new Error('Allow Bevvy to add photos in Settings to save the card.');
+          await MediaLibrary.Asset.create(uri);
+          // The card is now the newest photo, so it's first in Instagram's story picker.
+          if (action === 'story')
+            await Linking.openURL('instagram://story-camera').catch(() => setError("Saved to Photos. Instagram isn't installed."));
+        }
+      }
+      if (action === 'save' || action === 'copy') {
+        setDone(action);
+        setTimeout(() => setDone(null), 1800);
+      }
     } catch (e) {
       setError((e as Error).message);
     }
-    setBusy(false);
+    setBusy(null);
   }
 
   const handle = profile?.username ? `@${profile.username}` : '';
@@ -195,16 +225,32 @@ export default function ShareScreen() {
             {error}
           </ThemedText>
         )}
-        <Pressable
-          onPress={share}
-          disabled={busy}
-          accessibilityRole="button"
-          style={[styles.button, { backgroundColor: theme.primary, opacity: busy ? 0.6 : 1 }]}>
-          <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>{busy ? 'Getting it ready…' : 'Share image'}</ThemedText>
-        </Pressable>
-        <ThemedText type="small" style={styles.center}>
-          Pick Instagram, Messages or Save Image from the share sheet.
-        </ThemedText>
+        <View style={styles.actions}>
+          {ACTIONS.map((a) => (
+            <Pressable
+              key={a.action}
+              onPress={() => run(a.action)}
+              disabled={!!busy}
+              accessibilityRole="button"
+              accessibilityState={{ busy: busy === a.action }}
+              style={styles.action}>
+              <View style={[styles.actionIcon, { backgroundColor: a.action === 'story' ? theme.primary : theme.card }]}>
+                {busy === a.action ? (
+                  <ActivityIndicator color={a.action === 'story' ? theme.onPrimary : theme.text} />
+                ) : (
+                  <SymbolView
+                    name={done === a.action ? { ios: 'checkmark', android: 'check' } : a.icon}
+                    size={22}
+                    tintColor={a.action === 'story' ? theme.onPrimary : theme.text}
+                  />
+                )}
+              </View>
+              <ThemedText type="small" style={styles.actionLabel}>
+                {done === a.action ? (a.action === 'save' ? 'Saved' : 'Copied') : a.label}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -238,6 +284,9 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   factValue: { fontWeight: '700', fontSize: 13 },
-  button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  action: { flex: 1, alignItems: 'center', gap: 6 },
+  actionIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { opacity: 1, textAlign: 'center' },
   center: { textAlign: 'center' },
 });

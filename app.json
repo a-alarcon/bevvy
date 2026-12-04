@@ -48,6 +48,13 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Bevvy lets you add photos of your drinks to your sips.",
+          "savePhotosPermission": "Bevvy saves your stamp and passport cards to your photos when you tap Save image."
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-sharing"
     ],

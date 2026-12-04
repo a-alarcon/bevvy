@@ -3,16 +3,36 @@ import 'expo-sqlite/localStorage/install';
 import { supabase } from '@/lib/supabase';
 
 /** What people log at a cafe: its most-logged drink type, rating and drinks. */
-export type CafeStats = { sips: number; avg: number; topType: string | null; types: Set<string>; drinks: Map<string, number> };
+export type CafeStats = {
+  sips: number;
+  avg: number;
+  topType: string | null;
+  types: Set<string>;
+  drinks: Map<string, number>;
+  photo: string | null; // newest sip photo here, for row thumbnails
+};
 /** One drink name across Bevvy, e.g. "Ube Latte": 34 cafes, 1,284 sips. */
 export type DrinkStat = { name: string; cafes: number; sips: number; avg: number };
 
 // shortcut: loads up to 3000 visible sips and adds them up here; move to a database view when Bevvy has more.
 export async function loadCafeStats() {
-  const { data, error } = await supabase.from('sips').select('place_id, drink_type, drink_name, taste').limit(3000);
+  const { data, error } = await supabase
+    .from('sips')
+    .select('place_id, drink_type, drink_name, taste, sip_photos(path)')
+    .order('created_at', { ascending: false })
+    .limit(3000);
   const byPlace = new Map<string, CafeStats & { typeCounts: Map<string, number> }>();
   for (const s of data ?? []) {
-    const c = byPlace.get(s.place_id) ?? { sips: 0, avg: 0, topType: null, types: new Set(), drinks: new Map(), typeCounts: new Map() };
+    const c = byPlace.get(s.place_id) ?? {
+      sips: 0,
+      avg: 0,
+      topType: null,
+      types: new Set(),
+      drinks: new Map(),
+      photo: null,
+      typeCounts: new Map(),
+    };
+    c.photo ??= s.sip_photos?.[0]?.path ?? null; // newest sips come first
     c.avg = (c.avg * c.sips + Number(s.taste)) / (c.sips + 1);
     c.sips += 1;
     c.types.add(s.drink_type);

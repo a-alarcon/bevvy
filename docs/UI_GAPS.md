@@ -15,7 +15,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 | P3 | **Confirm dialogs** (cream card, serif title) | ✅ | Log out, Block, Delete, Cancel sip use `showConfirm`. |
 | P4 | **Form fields** (borderless, uppercase labels) | ✅ | `FieldLabel` everywhere. |
 | P5 | **Segmented controls** | ✅ | Map/Search, Relevant/Recent, Order, Followers/Following, Bookmarks tabs, Featured/Feed/Following. |
-| P6 | **List rows** (thumbnail, ★, chevron) | ◐ | Done on drink ranking, list page, cafe menu. Explore search results and Nearby still plain. |
+| P6 | **List rows** (thumbnail, ★, chevron) | ✅ | Drink ranking, list page, cafe menu, Explore search results and Nearby (newest sip photo, or a tinted cup). |
 | P7 | **Section headers** with amber "See all" | ✅ | Home, profile, cafe, event, explore. |
 | P8 | **Stat cards** with dividers | ✅ | Profile, drink page, reviews summary. |
 | P9 | **Avatar stacks** | ✅ | Profile "Followed by", event "going" row and Who's going stack with "+N". Cafe "Arlson and Jed logged sips here" has avatars. |
@@ -32,7 +32,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ◐ Profile setup: "✓ Available" check is done; no camera badge / photo.
 
 **Onboarding (p.7–9)**
-- ☐ Location step illustration (rings with a cafe pin).
+- ✅ Location step illustration (rings with a cafe pin).
 - ✅ Sweetness as a real slider.
 
 **Home (p.11–14)** ✅
@@ -47,7 +47,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Explore (p.19–26)**
 - ✅ Map/Search segmented, Recent searches, Happening soon, Browse by city, "No results" + "Can't find a cafe?".
-- ◐ Nearby rows show area · km, no "Open" (needs hours) and no thumbnails.
+- ◐ Nearby rows have thumbnails, area · km and a chevron; no "Open" (needs hours).
 
 **Suggest (p.27–30)**
 - ✅ "Thanks!" screen.
@@ -56,16 +56,16 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Log a sip (p.31–40)** ✅
 - ✅ Cancel / Post header, "Where did you sip?", grouped cards, segmented Order, Camera/Gallery tiles, "Which event?", Visibility radio with icons.
 - ◐ Review counter: limit kept at 2000, not 500 (on purpose, older notes).
-- ☐ "Ready to post" summary card.
+- ✅ "Ready to post" summary card.
 
 **Stamp and sip logged (p.39–42)**
 - ✅ White disc, "New cafe · #42 in your passport" pill, Share stamp.
-- ☐ Confetti.
+- ✅ Confetti (skipped with Reduce Motion).
 - ☐ "Sip logged" screen for repeat visits with taste-profile progress.
 
-**Favorites (p.43)** ✅ 2-column tiles, TOP 4 badge. ☐ Heart button on tiles, reorder.
+**Favorites (p.43)** ✅ 2-column tiles, TOP 4 badge, heart button on tiles, Rearrange (up/down; sets your profile top 4).
 
-**Share (p.44–46)** ◐ Card on a frame, one Share button. ☐ Separate Instagram Story / Save image / Copy buttons.
+**Share (p.44–46)** ✅ Card on a frame; Instagram Story, Save image, Copy, More. (Story saves the card and opens Instagram's story camera; posting straight in needs a Meta app ID.)
 
 **Activity (p.58)** ✅ "New" tinted section, Follow back, Mark all read, invites/tags, action badge on each avatar.
 
@@ -102,17 +102,17 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu with "+ Add", floating Log a sip.
 - ✅ Socials sheet (Instagram, TikTok, Facebook, Website with "Open"). ☐ "Latest on Instagram" photos and follower counts.
 - ✅ "Save to" sheet with checkboxes for Favorites / Want to try / your lists.
-- ◐ "Suggest an edit" under Details ✅; "Other branches" ☐.
+- ◐ "Suggest an edit" under Details ✅; "Other branches" ☐ (left out for now: no reliable way to tell branches apart; OSM brand tag is the option).
 
 **Pop-up vendor (p.104–105)** ✅ Header card, action tiles, Next appearance, Appearances with date column, reviews, menu.
 
 **Drink page (p.107–109)** ✅ Color blobs, stat card, Log this drink + bookmark + share, What people say %, Most ordered, numbered ranking, Still gathering sips.
 - ☐ "Nearby" filter (no location on this page).
-- ☐ "Your cafe serves it? Add it to its menu" card.
+- ✅ "Your cafe serves it? Add it to its menu" card.
 
 **Events (p.110–116)**
 - ✅ Filter chips, month headers, "Past · you went", bookmark button.
-- ◐ Event rows use a colored date tile, not the gradient tile with the event name on it.
+- ✅ Event rows use a gradient tile with the date and event name on it.
 - ✅ Empty state.
 - ✅ Event page: map header, kind pill, icon meta, Directions / Interested / Add to calendar, going row, poster, About chips, HOST badge, organizer card, floating bar.
 - ✅ Who's going: overlapping avatar stack with "+N".

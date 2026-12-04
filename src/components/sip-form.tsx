@@ -570,6 +570,28 @@ export function SipForm({
         </View>
       </View>
 
+      {/* "Ready to post" (design p.38): a last look at what goes out, once everything needed is filled in. */}
+      {canSubmit && (
+        <View style={[styles.ready, { backgroundColor: theme.paper }]} accessible accessibilityLabel="Ready to post">
+          <View style={[styles.readyIcon, { backgroundColor: theme.primary }]}>
+            <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={14} weight="bold" tintColor={theme.onPrimary} />
+          </View>
+          <View style={styles.flex}>
+            <ThemedText style={{ fontWeight: '700' }}>Ready to post</ThemedText>
+            <ThemedText type="small">
+              {[
+                drinkName.trim() + (extras.length ? ` +${extras.length}` : ''),
+                `★ ${taste}`,
+                photos.length > 0 && `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`,
+                VISIBILITY.find((o) => o.value === visibility)?.label,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </ThemedText>
+          </View>
+        </View>
+      )}
+
       {error && (
         <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
           {error}
@@ -694,6 +716,8 @@ function DrinkCard({
 }
 
 const styles = StyleSheet.create({
+  ready: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20 },
+  readyIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   field: { gap: 8 },
   heading: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
