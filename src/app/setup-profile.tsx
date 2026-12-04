@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleShe
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
+import { SetupProgress } from '@/components/setup-progress';
 import { ThemedText } from '@/components/themed-text';
 import { cleanUsername, UsernameField, useUsernameStatus } from '@/components/username-field';
 import { ThemedView } from '@/components/themed-view';
@@ -10,7 +11,7 @@ import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
-// shortcut: no profile photo yet (needs Storage, plan step 9) and no onboarding progress bar (plan step 22).
+// shortcut: no profile photo yet (needs profile photos in Storage).
 export default function SetupProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -53,8 +54,9 @@ export default function SetupProfileScreen() {
     <ThemedView style={styles.flex}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={[styles.container, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[styles.container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled">
+          <SetupProgress step={1} />
           <ThemedText type="title">Set up your profile</ThemedText>
           <ThemedText type="small">This is how friends will find you.</ThemedText>
 

@@ -1,26 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
+import { SetupProgress } from '@/components/setup-progress';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
-// Supabase's "Email OTP Length" setting can be 6-10 digits; accept any of them.
-const MIN_CODE = 6;
-const MAX_CODE = 10;
+// Matches Supabase's "Email OTP Length" (Authentication > Providers > Email). Change both together.
+const CODE_LENGTH = 8;
+// Supabase lets you ask for a new code once a minute.
+const RESEND_SECONDS = 60;
 
 export default function SignInScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [started, setStarted] = useState(false); // the welcome screen (design p.3) comes first
+  // The welcome screen (design p.3) comes first; 'new' = Get started, 'back' = Log in.
+  const [started, setStarted] = useState<'new' | 'back' | null>(null);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wait, setWait] = useState(0); // seconds until you can ask for another code
+  const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   async function sendCode() {
     setBusy(true);
@@ -28,7 +39,10 @@ export default function SignInScreen() {
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
     setBusy(false);
     if (error) setError(error.message);
-    else setCodeSent(true);
+    else {
+      setCodeSent(true);
+      setWait(RESEND_SECONDS);
+    }
   }
 
   async function verifyCode() {
@@ -40,8 +54,7 @@ export default function SignInScreen() {
     if (error) setError(error.message);
   }
 
-  const input = [styles.input, { backgroundColor: theme.paper, color: theme.text }];
-  const canSubmit = !busy && (codeSent ? code.length >= MIN_CODE : email.includes('@'));
+  const canSubmit = !busy && (codeSent ? code.length === CODE_LENGTH : email.includes('@'));
 
   if (!started) {
     // Email codes sign you in or up, so both buttons lead to the same form.
@@ -71,12 +84,12 @@ export default function SignInScreen() {
         </View>
         <View style={styles.welcomeButtons}>
           <Pressable
-            onPress={() => setStarted(true)}
+            onPress={() => setStarted('new')}
             accessibilityRole="button"
             style={[styles.button, { backgroundColor: theme.primary }]}>
             <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Get started</ThemedText>
           </Pressable>
-          <Pressable onPress={() => setStarted(true)} accessibilityRole="button" style={styles.link}>
+          <Pressable onPress={() => setStarted('back')} accessibilityRole="button" style={styles.link}>
             <ThemedText type="small" style={{ opacity: 1 }}>
               I already have an account ·{' '}
               <ThemedText type="small" style={{ opacity: 1, color: theme.star, fontWeight: '600' }}>
@@ -89,45 +102,95 @@ export default function SignInScreen() {
     );
   }
 
+  // One box per digit; a hidden field underneath takes the typing and autofill.
+  const mm = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}`;
+
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => setStarted(false)} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.back}>
-          <ThemedText style={{ fontSize: 28, lineHeight: 30 }}>‹</ThemedText>
-        </Pressable>
-        <ThemedText type="title">Bevvy</ThemedText>
-        <ThemedText type="small">
-          {codeSent ? `Enter the code we sent to ${email.trim()}.` : 'Sign in or sign up with your email.'}
+      <ScrollView
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}
+        keyboardShouldPersistTaps="handled">
+        <SetupProgress
+          step={0}
+          onBack={() => {
+            setError(null);
+            if (codeSent) {
+              setCodeSent(false);
+              setCode('');
+            } else setStarted(null);
+          }}
+        />
+        <ThemedText style={styles.title}>
+          {codeSent ? 'Check your email' : started === 'back' ? 'Welcome back' : 'Create your account'}
+        </ThemedText>
+        <ThemedText type="small" style={styles.subtitle}>
+          {codeSent ? `We sent a code to ${email.trim()}.` : 'Save your sips and stamps across devices.'}
         </ThemedText>
 
         {codeSent ? (
-          <TextInput
-            key="code"
-            style={input}
-            value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
-            placeholder="123456"
-            placeholderTextColor={theme.text + '66'}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            maxLength={MAX_CODE}
-            autoFocus
-            accessibilityLabel="Sign-in code"
-          />
+          <>
+            <Pressable onPress={() => codeInput.current?.focus()} accessible={false} style={styles.boxes}>
+              {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                <View
+                  key={i}
+                  style={[styles.box, { backgroundColor: theme.paper, borderColor: i === code.length ? theme.primary : 'transparent' }]}>
+                  <ThemedText style={styles.digit}>{code[i] ?? ''}</ThemedText>
+                </View>
+              ))}
+              <TextInput
+                ref={codeInput}
+                key="code"
+                style={styles.hiddenInput}
+                value={code}
+                onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                maxLength={CODE_LENGTH}
+                caretHidden
+                autoFocus
+                accessibilityLabel="Sign-in code"
+              />
+            </Pressable>
+            <View style={styles.resend}>
+              {wait > 0 ? (
+                <ThemedText type="small">Resend code in {mm}</ThemedText>
+              ) : (
+                <Pressable onPress={sendCode} disabled={busy} accessibilityRole="button" hitSlop={8}>
+                  <ThemedText type="small" style={{ opacity: 1, color: theme.star, fontWeight: '600' }}>
+                    Resend code
+                  </ThemedText>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => {
+                  setCodeSent(false);
+                  setCode('');
+                  setError(null);
+                }}
+                accessibilityRole="button"
+                hitSlop={8}>
+                <ThemedText type="small" style={{ opacity: 1, color: theme.star, fontWeight: '600' }}>
+                  Use a different email
+                </ThemedText>
+              </Pressable>
+            </View>
+          </>
         ) : (
           <TextInput
             key="email"
-            style={input}
+            style={[styles.input, { backgroundColor: theme.paper, color: theme.text }]}
             value={email}
             onChangeText={setEmail}
-            placeholder="you@example.com"
+            placeholder="you@email.com"
             placeholderTextColor={theme.text + '66'}
             keyboardType="email-address"
             textContentType="emailAddress"
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect={false}
+            autoFocus
+            onSubmitEditing={() => canSubmit && sendCode()}
             accessibilityLabel="Email"
           />
         )}
@@ -138,6 +201,7 @@ export default function SignInScreen() {
           </ThemedText>
         )}
 
+        {codeSent && <View style={styles.flex} />}
         <Pressable
           onPress={codeSent ? verifyCode : sendCode}
           disabled={!canSubmit}
@@ -147,22 +211,9 @@ export default function SignInScreen() {
           {busy ? (
             <ActivityIndicator color={theme.onPrimary} />
           ) : (
-            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>{codeSent ? 'Sign in' : 'Send code'}</ThemedText>
+            <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>{codeSent ? 'Verify' : 'Continue with email'}</ThemedText>
           )}
         </Pressable>
-
-        {codeSent && (
-          <Pressable
-            onPress={() => {
-              setCodeSent(false);
-              setCode('');
-              setError(null);
-            }}
-            accessibilityRole="button"
-            style={styles.link}>
-            <ThemedText type="small">Use a different email</ThemedText>
-          </Pressable>
-        )}
       </ScrollView>
     </ThemedView>
   );
@@ -170,11 +221,18 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flexGrow: 1, justifyContent: 'center', gap: 16, padding: 24 },
+  container: { flexGrow: 1, gap: 16, paddingHorizontal: 20 },
+  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 38, fontWeight: '700' },
+  subtitle: { marginTop: -10 },
+  boxes: { flexDirection: 'row', gap: 6, marginTop: 8 },
+  box: { flex: 1, maxWidth: 56, aspectRatio: 0.9, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  digit: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
+  // Covers the boxes so a tap anywhere on them opens the keyboard, but draws nothing.
+  hiddenInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: 'transparent' },
+  resend: { gap: 6 },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   link: { alignSelf: 'center', padding: 8 },
-  back: { alignSelf: 'flex-start' },
   dot: { position: 'absolute' },
   welcome: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
   logo: { fontFamily: fonts.serif, fontSize: 88, lineHeight: 100, fontWeight: '700' },

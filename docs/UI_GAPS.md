@@ -26,13 +26,14 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 ## Part 2: screen by screen
 
 **Sign-in and setup (p.4–6)**
-- ☐ Progress bar across sign-in, code, profile, onboarding.
-- ☐ Code screen: six digit boxes, "Resend code in 0:24" (one text field now).
+- ✅ Progress bar across sign-in, code, profile, onboarding.
+- ✅ Code screen: one box per digit (8), "Resend code in 0:59".
+- ☐ Continue with Apple / Google.
 - ◐ Profile setup: "✓ Available" check is done; no camera badge / photo.
 
 **Onboarding (p.7–9)**
 - ☐ Location step illustration (rings with a cafe pin).
-- ☐ Sweetness as a real slider (5 tap points now).
+- ✅ Sweetness as a real slider.
 
 **Home (p.11–14)** ✅
 - ✅ Following posts, Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
@@ -118,5 +119,4 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 ## Suggested order (what's left)
 
-1. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
-2. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
+1. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
