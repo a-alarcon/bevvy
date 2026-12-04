@@ -474,6 +474,7 @@ export default function ExploreScreen() {
           </ThemedText>
           {openText(p.openNow)}
         </View>
+        {p.rating != null && <ThemedText style={{ fontWeight: '600' }}>★ {p.rating.toFixed(1)}</ThemedText>}
         <Chevron />
       </Pressable>
     );
@@ -501,24 +502,26 @@ export default function ExploreScreen() {
           mapPadding={{ top: Math.max(0, controlsBottom - insets.top), right: 0, bottom: 0, left: 0 }}>
           {googlePins.map((p) => (
             <Marker
-              key={`g-${p.placeId}`}
+              key={`g-${p.placeId}-${p.rating}`}
               coordinate={{ latitude: p.lat, longitude: p.lng }}
               {...pinAnchor()}
               accessibilityLabel={p.name}
               onPress={() => setPicked({ google: p })}>
-              <MapPin color={theme.star} />
+              <MapPin color={theme.star} label={p.rating?.toFixed(1)} />
             </Marker>
           ))}
           {shown.map((p) => {
             const st = stats.get(p.id);
+            // The rating sits in the pin (Google's stars blended in for spots with few sips, like the rows).
+            const rating = blendedRating(st, gRatings.get(p.id))?.avg.toFixed(1);
             return (
               <Marker
-                key={`${p.id}-${st?.topType}`}
+                key={`${p.id}-${st?.topType}-${rating}`} // iOS redraws a custom pin only when its key changes
                 coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
                 {...pinAnchor()}
                 accessibilityLabel={p.name ?? undefined}
                 onPress={() => setPicked({ spot: p })}>
-                <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} />
+                <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} label={rating} />
               </Marker>
             );
           })}

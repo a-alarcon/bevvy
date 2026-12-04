@@ -48,7 +48,7 @@ export async function googleContact(placeId: string): Promise<GoogleContact> {
 }
 
 /** A Google cafe with its location, for map pins. Shown only; never stored except the place ID. */
-export type GooglePin = GooglePlace & { lat: number; lng: number; openNow: boolean | null };
+export type GooglePin = GooglePlace & { lat: number; lng: number; openNow: boolean | null; rating: number | null; ratingCount: number };
 
 /** Google cafes inside a circle (meters), for "Search here" on the map. */
 export async function searchGoogleNearby(lat: number, lng: number, radius: number): Promise<GooglePin[]> {

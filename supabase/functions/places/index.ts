@@ -133,7 +133,8 @@ Deno.serve(async (req) => {
       headers: {
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': KEY,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location,places.currentOpeningHours.openNow',
+        'X-Goog-FieldMask':
+          'places.id,places.displayName,places.shortFormattedAddress,places.location,places.currentOpeningHours.openNow,places.rating,places.userRatingCount',
       },
       body: JSON.stringify({
         includedTypes: CAFE_TYPES,
@@ -151,6 +152,8 @@ Deno.serve(async (req) => {
         shortFormattedAddress?: string;
         location?: { latitude: number; longitude: number };
         currentOpeningHours?: { openNow?: boolean };
+        rating?: number;
+        userRatingCount?: number;
       }) => ({
         placeId: p.id,
         name: p.displayName?.text ?? '',
@@ -158,6 +161,8 @@ Deno.serve(async (req) => {
         lat: p.location?.latitude ?? null,
         lng: p.location?.longitude ?? null,
         openNow: p.currentOpeningHours?.openNow ?? null,
+        rating: p.rating ?? null,
+        ratingCount: p.userRatingCount ?? 0,
       }),
     );
     return json({ places: places.filter((p: { lat: number | null }) => p.lat !== null) });
