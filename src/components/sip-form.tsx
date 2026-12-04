@@ -12,6 +12,7 @@ import { FieldLabel } from '@/components/field-label';
 import { FriendsPicker } from '@/components/friends-picker';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
+import { useProfile } from '@/hooks/use-profile';
 import type { PhotoDraft } from '@/lib/photos';
 import type { ExtraDrink } from '@/lib/reviews';
 import { fonts, useTheme } from '@/theme';
@@ -182,7 +183,9 @@ export function SipForm({
   const [value, setValue] = useState<number | null>(initial ? Number(initial.value) : null);
   const [ambiance, setAmbiance] = useState<number | null>(initial?.ambiance != null ? Number(initial.ambiance) : null);
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? 'public');
+  const { profile } = useProfile();
+  // A new sip starts on your default from Account settings.
+  const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? profile?.default_visibility ?? 'public');
   const [orderMethod, setOrderMethod] = useState<OrderMethod | null>(initial?.order_method ?? null);
   const [served, setServed] = useState<Served | null>(initial?.served ?? null);
   const [milk, setMilk] = useState<Milk | null>(initial?.milk ?? null);

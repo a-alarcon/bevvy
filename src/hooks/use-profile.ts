@@ -17,6 +17,7 @@ export type Profile = {
   go_to_drinks?: string[];
   sweetness?: number | null;
   onboarded?: boolean;
+  default_visibility?: 'public' | 'mutuals' | 'private'; // from 20261220000000_default_visibility.sql
 };
 
 // One shared copy so any screen can refresh it (e.g. after saving a username) and the root layout sees it.

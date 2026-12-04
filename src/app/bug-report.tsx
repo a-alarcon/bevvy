@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
@@ -21,11 +21,12 @@ const KINDS = [
 ] as const;
 type Kind = (typeof KINDS)[number]['value'];
 
-/** Report a bug (design p.95). Read in the Supabase dashboard (bug_reports) for now. */
-// shortcut: no screenshot upload.
+/** Report a bug (design p.95), or with ?idea=1 Suggest a feature (Help page). Read in the Supabase dashboard (bug_reports) for now. */
+// shortcut: no screenshot upload; ideas are stored as kind 'other' with a "[Feature idea]" prefix rather than a kind of their own.
 export default function BugReportScreen() {
   const theme = useTheme();
-  const [kind, setKind] = useState<Kind | null>(null);
+  const idea = !!useLocalSearchParams<{ idea?: string }>().idea;
+  const [kind, setKind] = useState<Kind | null>(idea ? 'other' : null);
   const [details, setDetails] = useState('');
   const [withDevice, setWithDevice] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -37,10 +38,11 @@ export default function BugReportScreen() {
 
   async function send() {
     if (!kind) return setError('Pick what kind of problem it is.');
-    if (!details.trim()) return setError('Tell us what happened.');
+    if (!details.trim()) return setError(idea ? 'Tell us your idea.' : 'Tell us what happened.');
     setBusy(true);
     setError(null);
-    const { error } = await supabase.from('bug_reports').insert({ kind, details: details.trim(), device: withDevice ? device : null });
+    const text = (idea ? '[Feature idea] ' : '') + details.trim();
+    const { error } = await supabase.from('bug_reports').insert({ kind, details: text, device: withDevice ? device : null });
     setBusy(false);
     if (error) setError(error.message);
     else setSent(true);
@@ -51,24 +53,26 @@ export default function BugReportScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <ThemedText style={styles.title}>{sent ? 'Thanks!' : 'Report a bug'}</ThemedText>
+            <ThemedText style={styles.title}>{sent ? 'Thanks!' : idea ? 'Suggest a feature' : 'Report a bug'}</ThemedText>
             <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={10}>
               <ThemedText style={{ color: theme.star, fontWeight: '600' }}>{sent ? 'Done' : 'Cancel'}</ThemedText>
             </Pressable>
           </View>
 
           {sent ? (
-            <ThemedText>Got it. We&apos;ll look into it.</ThemedText>
+            <ThemedText>{idea ? 'Got it. We read every idea.' : 'Got it. We’ll look into it.'}</ThemedText>
           ) : (
             <>
-              <ThemedText type="small">Tell us what went wrong and we will look into it.</ThemedText>
-              <ChipRow label="What kind of problem?" options={KINDS} value={kind} onChange={setKind} />
-              <FieldLabel>What happened?</FieldLabel>
+              <ThemedText type="small">
+                {idea ? 'What would make Bevvy better for you?' : 'Tell us what went wrong and we will look into it.'}
+              </ThemedText>
+              {!idea && <ChipRow label="What kind of problem?" options={KINDS} value={kind} onChange={setKind} />}
+              <FieldLabel>{idea ? 'Your idea' : 'What happened?'}</FieldLabel>
               <TextInput
                 style={[styles.input, styles.area, { color: theme.text }]}
                 value={details}
                 onChangeText={setDetails}
-                placeholder="The passport stamp didn't show up after I logged…"
+                placeholder={idea ? 'Let me filter cafes by…' : "The passport stamp didn't show up after I logged…"}
                 placeholderTextColor={theme.text + '66'}
                 multiline
                 maxLength={2000}
@@ -95,7 +99,9 @@ export default function BugReportScreen() {
                 disabled={busy}
                 accessibilityRole="button"
                 style={[styles.button, { backgroundColor: theme.primary, opacity: busy ? 0.6 : 1 }]}>
-                <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>{busy ? 'Sending…' : 'Send report'}</ThemedText>
+                <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>
+                  {busy ? 'Sending…' : idea ? 'Send idea' : 'Send report'}
+                </ThemedText>
               </Pressable>
             </>
           )}
