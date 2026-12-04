@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { Alert, AppState, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker, type Region } from 'react-native-maps';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chevron } from '@/components/chevron';
@@ -54,7 +55,7 @@ import {
 import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
-import { fonts, useTheme } from '@/theme';
+import { FLOAT_INSET, fonts, useTheme } from '@/theme';
 
 type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null; google_place_id: string | null };
 type Person = { id: string; username: string | null; display_name: string | null };
@@ -99,6 +100,8 @@ export default function ExploreScreen() {
   const [googleCafes, setGoogleCafes] = useState<GooglePlace[]>([]);
   const [googlePins, setGooglePins] = useState<GooglePin[]>([]);
   const [googleBusy, setGoogleBusy] = useState(false);
+  // The pin you tapped: shown as a glass card in place of Nearby (map callouts can't be styled). Tap the map to close.
+  const [picked, setPicked] = useState<{ spot: Spot } | { google: GooglePin } | null>(null);
   // Where the map was when it opened or was last searched; "Search here" shows once it moves away from it.
   const [anchor, setAnchor] = useState<Region | null>(null);
   const [sessionToken] = useState(newSessionToken);
@@ -457,7 +460,7 @@ export default function ExploreScreen() {
         accessibilityRole="button"
         style={[
           styles.listRow,
-          (i > 0 || nearby.length > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
+          (i > 0 || (i === 0 && nearby.length > 0)) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' },
         ]}>
         <View style={[styles.square, { backgroundColor: theme.bg }]}>
           <SymbolView name={{ ios: 'mappin', android: 'place' }} size={20} tintColor={theme.text + '55'} />
@@ -487,6 +490,9 @@ export default function ExploreScreen() {
           style={styles.flex}
           initialRegion={region} // opens where you left it, or on a city picked in Search
           showsUserLocation
+          onPress={(e) => {
+            if (e.nativeEvent.action !== 'marker-press') setPicked(null); // Android also reports pin taps here
+          }}
           onRegionChangeComplete={(r) => {
             setRegion(r);
             setAnchor((a) => a ?? r); // the first place the map settles counts as "not moved"
@@ -497,24 +503,21 @@ export default function ExploreScreen() {
             <Marker
               key={`g-${p.placeId}`}
               coordinate={{ latitude: p.lat, longitude: p.lng }}
-              title={p.name}
-              description={[p.area, 'Google Maps'].filter(Boolean).join(' · ')}
               {...pinAnchor()}
-              onCalloutPress={() => openGoogle(p)}>
+              accessibilityLabel={p.name}
+              onPress={() => setPicked({ google: p })}>
               <MapPin color={theme.star} />
             </Marker>
           ))}
           {shown.map((p) => {
             const st = stats.get(p.id);
-            const r = blendedRating(st, gRatings.get(p.id)); // Google stars only for pins already looked up in Nearby
             return (
               <Marker
                 key={`${p.id}-${st?.topType}`}
                 coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
-                title={p.name}
-                description={r ? `★ ${r.avg.toFixed(1)} · ${st?.sips ?? 0} sips` : (p.area ?? undefined)}
                 {...pinAnchor()}
-                onCalloutPress={() => openCafe(p.id)}>
+                accessibilityLabel={p.name ?? undefined}
+                onPress={() => setPicked({ spot: p })}>
                 <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} />
               </Marker>
             );
@@ -522,7 +525,7 @@ export default function ExploreScreen() {
         </MapView>
 
         <View style={[styles.floating, { top: insets.top + 8 }]}>
-          <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
+          <View style={[styles.topRow, { paddingHorizontal: FLOAT_INSET }]}>
             {toggle}
             <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
               <Surface style={styles.fakeInput}>
@@ -557,7 +560,17 @@ export default function ExploreScreen() {
           )}
         </View>
 
-        {locationOff && !cityChosen ? (
+        {picked ? (
+          <Animated.View
+            key={'spot' in picked ? picked.spot.id : picked.google.placeId}
+            entering={FadeIn.duration(180)}
+            style={[styles.pickedWrap, { bottom: insets.bottom + 10 }]}>
+            <Surface style={styles.picked}>
+              {'spot' in picked ? cafeRow(picked.spot, 0) : googleRow(picked.google, -1)}
+              {'google' in picked && <GoogleAttribution />}
+            </Surface>
+          </Animated.View>
+        ) : locationOff && !cityChosen ? (
           <Surface style={[styles.sheet, styles.offSheet, { bottom: insets.bottom + 10 }]}>
             <View style={[styles.offIcon, { backgroundColor: theme.text + '14' }]}>
               <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'location_off' }} size={22} tintColor={theme.star} />
@@ -957,7 +970,9 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   chipsPad: { gap: 8, paddingHorizontal: 20 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18 },
-  sheet: { position: 'absolute', left: 12, right: 12, borderRadius: 24, padding: 16, gap: 6 },
+  sheet: { position: 'absolute', left: FLOAT_INSET, right: FLOAT_INSET, borderRadius: 24, padding: 16, gap: 6 },
+  pickedWrap: { position: 'absolute', left: FLOAT_INSET, right: FLOAT_INSET },
+  picked: { borderRadius: 24, paddingHorizontal: 14, paddingVertical: 6 },
   sheetTitle: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   square: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

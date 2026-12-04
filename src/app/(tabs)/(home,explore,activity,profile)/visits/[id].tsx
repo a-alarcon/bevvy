@@ -19,7 +19,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { cityOf, loadVisits, stampsFrom, stickersFrom, type Visit } from '@/lib/visits';
-import { fonts, useTheme } from '@/theme';
+import { FLOAT_INSET, fonts, useTheme } from '@/theme';
 
 type Tab = 'history' | 'map' | 'passport';
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   pad: { padding: 20 },
   pushRight: { marginLeft: 'auto' },
   iconChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mapCard: { position: 'absolute', left: 12, right: 12, borderRadius: 24, padding: 16 },
+  mapCard: { position: 'absolute', left: FLOAT_INSET, right: FLOAT_INSET, borderRadius: 24, padding: 16 },
   cardTitle: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600' },
   carousel: { gap: 12 },
   spot: { width: 104, gap: 2 },

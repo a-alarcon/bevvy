@@ -48,6 +48,9 @@ export const dark: Theme = {
   },
 };
 
+/** Side margin for anything floating over a map, so it lines up with the floating iOS tab bar and the top controls. */
+export const FLOAT_INSET = 20;
+
 // shortcut: system fonts (New York / Georgia / Android serif), swap for a bundled font once one is chosen.
 export const fonts = {
   serif: Platform.select({ ios: 'ui-serif', web: 'Georgia, serif', default: 'serif' }),
