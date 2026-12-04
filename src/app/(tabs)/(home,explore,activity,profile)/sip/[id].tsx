@@ -126,15 +126,14 @@ export default function SipScreen() {
       <ThemedText style={styles.ratingValue}>{v != null ? `★ ${Number(v)}` : '–'}</ThemedText>
     </View>
   );
-  const meta = [
+  // How the first drink was ordered sits under its name; the visit's details sit at the bottom.
+  const drinkMeta = [
     sip.price != null && `₱${Number(sip.price)}`,
-    labelOf(VISIBILITY, sip.visibility),
-    labelOf(ORDER_METHODS, sip.order_method),
     labelOf(SERVED, sip.served),
     labelOf(MILKS, sip.milk),
     sip.sweetness != null && `${sip.sweetness}% sweet`,
-    sip.sipped_on,
   ].filter(Boolean);
+  const meta = [labelOf(VISIBILITY, sip.visibility), labelOf(ORDER_METHODS, sip.order_method), sip.sipped_on].filter(Boolean);
 
   return (
     <ThemedView style={styles.flex}>
@@ -235,6 +234,7 @@ export default function SipScreen() {
           {rating('Value', sip.value)}
           {rating('Ambiance', sip.ambiance)}
         </View>
+        {drinkMeta.length > 0 && <ThemedText type="small">{drinkMeta.join(' · ')}</ThemedText>}
         {sip.flavors.length > 0 && (
           <View style={styles.tags}>
             {sip.flavors.map((f) => (
