@@ -1,12 +1,13 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 // Tokens from BEVVY_DESIGN.md. Primary button = espresso in light, cream in dark (same as text).
+// Light: a white page with soft warm-grey cards and pills (beige felt heavy); paper (fields, form cards) a step deeper.
 export const light = {
-  bg: '#F1E7D6',
-  card: '#FBF6EC',
-  paper: '#FFFDF7',
+  bg: '#FFFFFF',
+  card: '#F5F3F1',
+  paper: '#EFECE9',
   text: '#3A1612',
   pink: '#D98595',
   star: '#C98A2E',
@@ -57,4 +58,20 @@ export const fonts = {
 // which useColorScheme() already follows, so no extra state is needed here.
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
+}
+
+/**
+ * A card that floats on the page, for Home and Profile: white with a soft shadow and a faint edge in light mode
+ * (beige felt heavy there), the usual card color in dark mode.
+ */
+export function useRaised() {
+  const theme = useTheme();
+  return theme === dark
+    ? { backgroundColor: theme.card }
+    : {
+        backgroundColor: theme.bg,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: theme.text + '14',
+        boxShadow: '0 1px 6px rgba(58, 22, 18, 0.07)',
+      };
 }

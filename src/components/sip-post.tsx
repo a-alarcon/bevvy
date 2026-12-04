@@ -11,11 +11,12 @@ import { namesText, usePeople } from '@/lib/people';
 import { photoUrl } from '@/lib/photos';
 import { drinksOf, drinksText } from '@/lib/reviews';
 import { timeAgo } from '@/lib/time';
-import { fonts, useTheme } from '@/theme';
+import { fonts, useRaised, useTheme } from '@/theme';
 
 /** A sip as a post in the Following tab (design p.11): who logged it, the photo, the drink with stars, flavors, likes and comments. */
 export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const theme = useTheme();
+  const raised = useRaised();
   const who = sip.profiles?.display_name || sip.profiles?.username || 'Someone';
   const where = [sip.places?.name, sip.places?.area?.split(',')[0]].filter(Boolean).join(', ');
   const photo = sip.sip_photos?.[0]?.path;
@@ -40,7 +41,7 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
       onPress={open}
       accessibilityRole="button"
       accessibilityLabel={`${who}${crossed ? ` & ${crossed}` : ''} logged ${drinksText(sip)}${withText ? ` with ${withText}` : ''}`}
-      style={[styles.card, { backgroundColor: theme.card }]}>
+      style={[styles.card, raised]}>
       <Pressable
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
         accessibilityRole="link"

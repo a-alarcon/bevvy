@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { Pressable } from '@/components/pressable';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
-import { useTheme } from '@/theme';
+import { dark, useTheme } from '@/theme';
 
 // A quick glide that eases to a stop, with no overshoot or bounce.
 const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
@@ -103,7 +103,7 @@ export function Segmented<T extends string>({
   });
   const track = (
     <>
-      <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: theme.paper }, pill]} />
+      <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: theme === dark ? theme.paper : theme.bg }, pill]} />
       {segments}
     </>
   );

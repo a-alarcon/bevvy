@@ -20,7 +20,7 @@ import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { loadTaste, sharedLoves, TASTE_COLUMNS, TASTE_UNLOCK, tasteFrom, type Taste, type TasteSip } from '@/lib/taste';
-import { fonts, useTheme } from '@/theme';
+import { fonts, useRaised, useTheme } from '@/theme';
 
 type SipRow = {
   id: string;
@@ -40,6 +40,7 @@ type Stats = { visits: number; avg: number | null; following: number; followers:
  */
 export function ProfileView({ profile, isMe, topBar, action }: { profile: Profile; isMe: boolean; topBar: ReactNode; action: ReactNode }) {
   const theme = useTheme();
+  const raised = useRaised();
   const insets = useSafeAreaInsets();
   const userId = profile.id;
   const [sips, setSips] = useState<SipRow[] | null>(null);
@@ -226,7 +227,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
           )}
         </View>
 
-        <View style={[styles.stats, { backgroundColor: theme.card }]}>
+        <View style={[styles.stats, raised]}>
           {stat(stats?.visits ?? '–', 'Visits', openVisits)}
           <View style={[styles.divider, { backgroundColor: theme.text + '1A' }]} />
           {stat(stats?.avg != null ? stats.avg.toFixed(1) : '–', 'Avg rating')}
@@ -262,7 +263,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
               )}
             </View>
             {favoriteCount === 0 ? (
-              <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
+              <View style={[styles.emptyCard, raised]}>
                 <ThemedText type="small" style={styles.center}>
                   {isMe ? 'Heart a cafe on its page and your top 4 show up here.' : 'No favorites yet.'}
                 </ThemedText>
@@ -295,7 +296,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
               </ThemedText>
             )}
             {sips?.length === 0 ? (
-              <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
+              <View style={[styles.emptyCard, raised]}>
                 <ThemedText type="small" style={styles.center}>
                   {isMe ? 'No visits yet. Tap Log to add your first sip.' : 'No visits to show yet.'}
                 </ThemedText>
@@ -333,7 +334,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
           </>
         )}
 
-        <View style={[styles.menu, { backgroundColor: theme.card }]}>
+        <View style={[styles.menu, raised]}>
           {menuRow({ ios: 'mappin', android: 'location_on' }, 'Visits', stats?.visits ?? '–', openVisits, true)}
           {menuRow({ ios: 'list.bullet', android: 'list' }, 'Lists', listCount ?? '–', () =>
             router.push({ pathname: '/lists/[id]', params: { id: userId } }),

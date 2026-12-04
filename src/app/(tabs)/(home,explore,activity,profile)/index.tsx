@@ -21,7 +21,7 @@ import { kmText, NEAR_KM, placesNear } from '@/lib/explore';
 import { loadFeaturedDrinks, type FeaturedDrink } from '@/lib/featured';
 import { findMe } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
-import { fonts, useTheme } from '@/theme';
+import { fonts, useRaised, useTheme } from '@/theme';
 
 type Tab = 'following' | 'featured' | 'feed';
 type Saved = { sips: FeedSip[]; liked: string[] };
@@ -40,6 +40,7 @@ function savedFeed(tab: Tab, userId: string): Saved | null {
 // shortcut: only the latest 30 sips (add paging when feeds get long).
 export default function HomeScreen() {
   const theme = useTheme();
+  const raised = useRaised();
   const insets = useSafeAreaInsets();
   const { userId, profile } = useProfile();
   const [tab, setTab] = useState<Tab>('following');
@@ -234,7 +235,7 @@ export default function HomeScreen() {
       {topRated.length > 0 && (
         <>
           {heading('Top rated all time')}
-          <View style={[styles.card, { backgroundColor: theme.card }]}>
+          <View style={[styles.card, raised]}>
             {topRated.map((d, i) => (
               <Pressable
                 key={d.name}
@@ -264,7 +265,7 @@ export default function HomeScreen() {
 
   const quiet = (
     <>
-      <View style={[styles.empty, { backgroundColor: theme.card }]}>
+      <View style={[styles.empty, raised]}>
         {/* Three friends around a dashed ring (design p.12). */}
         <View style={styles.cluster} accessible={false}>
           <View style={[styles.ring, { borderColor: theme.text + '33' }]} />
@@ -309,7 +310,7 @@ export default function HomeScreen() {
                   key={p.id}
                   onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })}
                   accessibilityRole="button"
-                  style={[styles.person, { backgroundColor: theme.card }]}>
+                  style={[styles.person, raised]}>
                   <Avatar name={name} size={56} userId={p.id} />
                   <ThemedText style={{ fontWeight: '600' }} numberOfLines={1}>
                     {name}
