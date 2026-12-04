@@ -32,7 +32,7 @@ const FAQ = [
 ];
 
 /** Help (design p.94): get in touch, and answers to common questions. */
-// shortcut: no Contact us, Rate Bevvy, Terms, Privacy or licenses rows until there's an address, a store listing and the texts.
+// shortcut: no Contact us or Rate Bevvy rows until there's a contact address and a store listing.
 export default function HelpScreen() {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState<number | null>(null);
@@ -72,6 +72,16 @@ export default function HelpScreen() {
               {open === i && <ThemedText type="small">{f.a}</ThemedText>}
             </Pressable>
           ))}
+        </SettingsGroup>
+
+        <SettingsGroup label="About">
+          <SettingsRow icon={{ ios: 'doc.text', android: 'description' }} label="Terms of use" onPress={() => router.push('/terms')} />
+          <SettingsRow
+            icon={{ ios: 'hand.raised', android: 'privacy_tip' }}
+            label="Privacy policy"
+            onPress={() => router.push('/privacy')}
+          />
+          <SettingsRow icon={{ ios: 'curlybraces', android: 'code' }} label="Licenses" onPress={() => router.push('/licenses')} />
         </SettingsGroup>
 
         <ThemedText type="small" style={styles.version}>

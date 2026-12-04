@@ -95,7 +95,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Icon rows in grouped cards.
 - ✅ Account settings page (email, sign-in method, default sip visibility, blocked, download my data, delete). ✅ "Show my sips on the map" (hides your Visits map from others).
 - ☐ Notifications page (needs push notifications).
-- ✅ Help page (Report a bug, Suggest a feature, FAQ). ☐ Contact us, Rate Bevvy, Terms, Privacy, licenses (need an address, a store listing and the texts).
+- ✅ Help page (Report a bug, Suggest a feature, FAQ, Terms, Privacy, Licenses). Terms and Privacy are drafts to review; fill in CONTACT_EMAIL in src/lib/legal.ts. ☐ Contact us, Rate Bevvy (need an address and a store listing).
 - ✅ Preferences: big appearance preview tiles, distance unit, default city, directions app (Apple Maps / Google Maps / Waze), haptics.
 
 **Cafe page (p.96–103)** ✅
