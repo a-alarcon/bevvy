@@ -99,8 +99,8 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Cafe page (p.96–103)** ✅
 - ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu with "+ Add", floating Log a sip.
-- ☐ Socials sheet (Instagram, TikTok, Facebook, Website with "Open"). Only Instagram now.
-- ☐ "Save to" sheet with checkboxes for Favorites / Want to try / your lists (separate buttons now).
+- ✅ Socials sheet (Instagram, TikTok, Facebook, Website with "Open"). ☐ "Latest on Instagram" photos and follower counts.
+- ✅ "Save to" sheet with checkboxes for Favorites / Want to try / your lists.
 - ☐ "Suggest an edit" and "Other branches" under Details.
 
 **Pop-up vendor (p.104–105)** ✅ Header card, action tiles, Next appearance, Appearances with date column, reviews, menu.
@@ -118,7 +118,6 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 ## Suggested order (what's left)
 
-1. **Cafe:** "Save to" sheet, socials sheet.
-2. **Settings:** Account settings and Help pages, Preferences tiles.
-3. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
-4. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
+1. **Settings:** Account settings and Help pages, Preferences tiles.
+2. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
+3. **Needs new features first:** profile photos, push notifications, opening hours, confetti.

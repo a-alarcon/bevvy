@@ -17,12 +17,13 @@ import { DRINK_TYPES } from '@/components/sip-form';
 import { EventRow } from '@/components/event-row';
 import { MapPin } from '@/components/map-pin';
 import { ReviewCard } from '@/components/review-card';
+import { SaveToSheet } from '@/components/save-to-sheet';
+import { SocialsSheet, socialsOf } from '@/components/socials-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
-import { loadLists } from '@/lib/lists';
 import { GOOGLE_SEARCH, googleContact, googleDetails, type GoogleContact } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { daysUntil, EVENT_COLUMNS, isPast, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
@@ -38,6 +39,9 @@ type Cafe = {
   osm_id: string | null;
   google_place_id: string | null;
   ig_handle: string | null;
+  tiktok_handle: string | null;
+  facebook_handle: string | null;
+  website: string | null;
   kind: 'venue' | 'vendor';
 };
 
@@ -71,6 +75,7 @@ export default function CafeScreen() {
   const [contact, setContact] = useState<(GoogleContact & { today: number }) | null>(null);
   const [showWeek, setShowWeek] = useState(false);
   const [allAppearances, setAllAppearances] = useState(false);
+  const [sheet, setSheet] = useState<'save' | 'socials' | null>(null);
 
   // Reload on focus so likes and new sips show after you come back.
   useFocusEffect(
@@ -78,7 +83,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, kind').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, tiktok_handle, facebook_handle, website, kind').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -210,31 +215,9 @@ export default function CafeScreen() {
   const top = [...reviews].sort(byRelevance)[0];
   const carousel = top ? [top, ...reviews.filter((r) => r.id !== top.id).slice(0, 4)] : [];
 
-  // Add to list: your lists in a sheet (✓ = already on it, tap again to take it off), plus a new list that starts with this spot.
-  async function addToList() {
-    if (!userId) return;
-    const { lists, error } = await loadLists(userId);
-    if (error) return setError(error);
-    showSheet(
-      [
-        ...lists.map((l) => {
-          const on = l.list_spots.some((s) => s.place_id === id);
-          const position = Math.max(-1, ...l.list_spots.map((s) => s.position)) + 1; // new spots go last
-          return {
-            label: on ? `✓ ${l.name}` : l.name,
-            onPress: async () => {
-              const { error } = on
-                ? await supabase.from('list_spots').delete().eq('list_id', l.id).eq('place_id', id)
-                : await supabase.from('list_spots').insert({ list_id: l.id, place_id: id, position });
-              if (error && error.code !== '23505') setError(error.message);
-            },
-          };
-        }),
-        { label: '+ New list with this spot', onPress: () => router.push({ pathname: '/list/edit', params: { placeId: id } }) },
-      ],
-      lists.length ? 'Add to list' : 'No lists yet',
-    );
-  }
+  const openSaveTo = () => setSheet('save');
+  const socials = cafe ? socialsOf(cafe) : [];
+  const openSocials = () => setSheet('socials');
 
   // Want to try: flips at once and flips back if the database says no.
   async function toggleBookmark() {
@@ -330,10 +313,8 @@ export default function CafeScreen() {
       </View>
 
       <View style={styles.tiles}>
-        {cafe.ig_handle
-          ? tile('ig', { ios: 'camera', android: 'photo_camera' }, `@${cafe.ig_handle}`, () => Linking.openURL(`https://instagram.com/${cafe.ig_handle}`), true)
-          : tile('list', { ios: 'text.badge.plus', android: 'playlist_add' }, 'Add to list', addToList)}
-        {tile('save', { ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }, bookmark ? 'Saved' : 'Save', toggleBookmark, false, bookmark)}
+        {socials.length > 0 && tile('socials', socials[0].icon as { ios: string; android: string }, socials[0].handle, openSocials, true)}
+        {tile('save', { ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }, bookmark ? 'Saved' : 'Save', openSaveTo, false, bookmark)}
         {tile('fav', { ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }, favorite ? 'Favorited' : 'Favorite', toggleFavorite, false, favorite)}
         {tile('share', { ios: 'square.and.arrow.up', android: 'share' }, 'Share', share)}
       </View>
@@ -477,11 +458,8 @@ export default function CafeScreen() {
           activeColor={theme.star}
           accessibilityLabel={bookmark ? 'Remove from Want to try' : 'Save to Want to try'}
         />
-        <ActionChip
-          icon={{ ios: 'text.badge.plus', android: 'playlist_add' }}
-          label="Add to list"
-          onPress={addToList}
-        />
+        <ActionChip icon={{ ios: 'text.badge.plus', android: 'playlist_add' }} label="Add to list" onPress={openSaveTo} />
+        {socials.length > 0 && <ActionChip icon={{ ios: 'at', android: 'alternate_email' }} label="Socials" onPress={openSocials} />}
       </ScrollView>
     </>
   );
@@ -732,10 +710,10 @@ export default function CafeScreen() {
                     value: contact.phone,
                     onPress: () => Linking.openURL(`tel:${(contact.dial ?? contact.phone ?? '').replace(/[^+\d]/g, '')}`),
                   },
-                  cafe.ig_handle && {
-                    label: 'Instagram',
-                    value: `@${cafe.ig_handle}`,
-                    onPress: () => Linking.openURL(`https://instagram.com/${cafe.ig_handle}`),
+                  socials.length > 0 && {
+                    label: socials.length === 1 ? socials[0].label : 'Socials',
+                    value: socials.length === 1 ? socials[0].handle : socials.map((x) => x.label).join(' · '),
+                    onPress: openSocials,
                   },
                   myVisits > 0 &&
                     userId && {
@@ -809,7 +787,7 @@ export default function CafeScreen() {
             onPress={() =>
               showSheet(
                 [
-                  { label: 'Add to list', onPress: addToList },
+                  { label: 'Save to…', onPress: openSaveTo },
                   { label: 'Suggest an edit', onPress: () => router.push({ pathname: '/suggest', params: { placeId: id } }) },
                 ],
                 cafe.name ?? undefined,
@@ -831,6 +809,23 @@ export default function CafeScreen() {
           style={[styles.fab, { backgroundColor: theme.primary, bottom: insets.bottom + 20 }]}>
           <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>+ Log a sip</ThemedText>
         </Pressable>
+      )}
+
+      {cafe && (
+        <>
+          <SaveToSheet
+            placeId={cafe.id}
+            name={cafe.name ?? 'This spot'}
+            area={cafe.area}
+            visible={sheet === 'save'}
+            onClose={() => setSheet(null)}
+            favorite={favorite}
+            bookmark={bookmark}
+            onFavorite={() => !favBusy && toggleFavorite()}
+            onBookmark={() => !markBusy && toggleBookmark()}
+          />
+          <SocialsSheet name={cafe.name ?? 'This spot'} socials={socials} visible={sheet === 'socials'} onClose={() => setSheet(null)} />
+        </>
       )}
     </ThemedView>
   );

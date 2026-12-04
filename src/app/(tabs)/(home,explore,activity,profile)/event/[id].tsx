@@ -15,6 +15,7 @@ import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { MapPin } from '@/components/map-pin';
 import { Surface } from '@/components/surface';
+import { socialsOf } from '@/components/socials-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -155,27 +156,7 @@ export default function EventScreen() {
   // Log at the venue, or at the host when it has no fixed venue (a pop-up market).
   const logAt = event.venue?.id ?? hostId;
   const host = vendors.find((v) => v.host)?.place;
-  type Social = { label: string; icon: { ios: string; android: string }; url: string };
-  const socials = host
-    ? [
-        host.ig_handle && {
-          label: 'Instagram',
-          icon: { ios: 'camera', android: 'photo_camera' },
-          url: `https://instagram.com/${host.ig_handle}`,
-        },
-        host.tiktok_handle && {
-          label: 'TikTok',
-          icon: { ios: 'music.note', android: 'music_note' },
-          url: `https://www.tiktok.com/@${host.tiktok_handle}`,
-        },
-        host.facebook_handle && {
-          label: 'Facebook',
-          icon: { ios: 'f.circle', android: 'public' },
-          url: `https://facebook.com/${host.facebook_handle}`,
-        },
-        host.website && { label: 'Website', icon: { ios: 'globe', android: 'language' }, url: host.website },
-      ].filter((x): x is Social => !!x)
-    : [];
+  const socials = host ? socialsOf(host) : [];
   const tint = event.drink_type ? drinkColor(theme, event.drink_type) : theme.pink;
   const venueName = event.venue?.name ?? 'Google Maps spot';
   const at =
