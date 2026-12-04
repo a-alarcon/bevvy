@@ -1,5 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,6 +23,7 @@ export default function ListsScreen() {
   const [lists, setLists] = useState<List[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followed, setFollowed] = useState<List[]>([]); // other people's lists you follow (your own page only)
+  const [favorites, setFavorites] = useState<string[] | null>(null); // place ids in Favorites order; null = hidden
   const mine = id === userId;
 
   useFocusEffect(
@@ -32,10 +34,21 @@ export default function ListsScreen() {
         id === userId
           ? supabase.from('list_follows').select(`list:lists(${LIST_COLUMNS})`).eq('user_id', id).order('created_at', { ascending: false })
           : null,
-      ]).then(([r, f]) => {
+        // Favorites shows as a built-in list, in your Rearrange order, unless they hide it on their profile.
+        supabase
+          .from('favorites')
+          .select('place_id')
+          .eq('user_id', id)
+          .order('position', { nullsFirst: false })
+          .order('created_at')
+          .limit(200),
+        id === userId ? null : supabase.from('profiles').select('hidden_sections').eq('id', id).maybeSingle(),
+      ]).then(([r, f, fav, prof]) => {
         if (cancelled) return;
         setLists(r.lists);
         setError(r.error);
+        const hidden = ((prof?.data?.hidden_sections as string[] | undefined) ?? []).includes('favorites');
+        setFavorites(hidden ? null : (fav.data ?? []).map((x) => x.place_id as string));
         // A list that went private or was deleted comes back empty here.
         setFollowed(((f?.data ?? []) as unknown as { list: List | null }[]).flatMap((x) => (x.list ? [x.list] : [])));
       });
@@ -82,7 +95,7 @@ export default function ListsScreen() {
       />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
-        {lists?.length === 0 && !mine && <ThemedText type="small">No lists to show yet.</ThemedText>}
+        {lists?.length === 0 && !mine && !favorites?.length && <ThemedText type="small">No lists to show yet.</ThemedText>}
         <View style={styles.grid}>
           {mine && (
             <Pressable onPress={newList} accessibilityRole="button" style={styles.tile}>
@@ -90,6 +103,22 @@ export default function ListsScreen() {
                 <ThemedText style={styles.plusText}>+</ThemedText>
                 <ThemedText>New list</ThemedText>
               </View>
+            </Pressable>
+          )}
+          {favorites && (mine || favorites.length > 0) && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/favorites/[id]', params: { id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Favorites, ${spotsText(favorites.length)}`}
+              style={styles.tile}>
+              <View>
+                <ListMosaic placeIds={favorites} />
+                <View style={[styles.heart, { backgroundColor: theme.card + 'EE' }]}>
+                  <SymbolView name={{ ios: 'heart.fill', android: 'favorite' }} size={14} tintColor={theme.pink} />
+                </View>
+              </View>
+              <ThemedText style={{ fontWeight: '600' }}>Favorites</ThemedText>
+              <ThemedText type="small">{spotsText(favorites.length)}</ThemedText>
             </Pressable>
           )}
           {lists?.map((l) => tile(l))}
@@ -121,6 +150,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   heading: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600', marginTop: 24, marginBottom: 12 },
+  heart: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   plusText: { fontSize: 28, lineHeight: 32 },
 });
