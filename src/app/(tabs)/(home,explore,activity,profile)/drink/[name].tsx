@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { ReviewCard } from '@/components/review-card';
@@ -42,6 +43,7 @@ const pct = (n: number, total: number) => Math.round((n / total) * 100);
 
 // shortcut: no Nearby filter (no location).
 export default function DrinkScreen() {
+  const insets = useSafeAreaInsets();
   const { name } = useLocalSearchParams<{ name: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -240,7 +242,7 @@ export default function DrinkScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
         <View style={styles.header}>
           {/* Soft color blobs behind the title (design p.107). */}
@@ -395,7 +397,7 @@ export default function DrinkScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   header: { gap: 12 },
   blob: { position: 'absolute', width: 180, height: 180, borderRadius: 90 },
   blobSmall: { width: 90, height: 90, borderRadius: 45 },

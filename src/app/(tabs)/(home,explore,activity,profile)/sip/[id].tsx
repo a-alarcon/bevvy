@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
@@ -39,6 +40,7 @@ const labelOf = (options: readonly { value: string; label: string }[], v: string
 
 // shortcut: no share or mute for a single sip.
 export default function SipScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -182,7 +184,7 @@ export default function SipScreen() {
           ) : undefined
         }
       />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <View style={styles.author}>
           <Pressable
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
@@ -416,7 +418,7 @@ export default function SipScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { padding: 20 },
-  container: { gap: 14, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 14, padding: 20, paddingTop: 4 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dots: { fontSize: 12, letterSpacing: 1 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },

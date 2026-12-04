@@ -2,7 +2,11 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { ThemedText } from '@/components/themed-text';
@@ -23,6 +27,7 @@ const SECTIONS = [
 
 // shortcut: Notifications and Help rows come with plan step 24.
 export default function SettingsScreen() {
+  const insets = useSafeAreaInsets();
   const appearance = useAppearanceChoice();
   const theme = useTheme();
   const { profile } = useProfile();
@@ -52,10 +57,22 @@ export default function SettingsScreen() {
     });
   }
 
+  // An icon in a soft rounded square, then the label (design p.90).
+  const iconRow = (icon: SymbolViewProps['name'], label: string, onPress: () => void, value?: string, danger = false) => (
+    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={[styles.row, styles.switchRow]}>
+      <View style={[styles.icon, { backgroundColor: (danger ? theme.error : theme.text) + '14' }]}>
+        <SymbolView name={icon} size={18} tintColor={danger ? theme.error : theme.text} />
+      </View>
+      <ThemedText style={[styles.flex, danger && { color: theme.error }]}>{label}</ThemedText>
+      {value && <ThemedText type="small">{value}</ThemedText>}
+      {!danger && <Chevron />}
+    </Pressable>
+  );
+
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Settings" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <View style={[styles.card, styles.row, { backgroundColor: theme.card }]}>
           <View style={[styles.avatar, { backgroundColor: theme.pink }]}>
             <ThemedText style={[styles.initial, { color: theme.onPrimary }]}>{(name || '?')[0].toUpperCase()}</ThemedText>
@@ -74,13 +91,14 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        <Pressable
-          onPress={() => router.push('/preferences')}
-          accessibilityRole="button"
-          style={[styles.card, styles.row, { backgroundColor: theme.card }]}>
-          <ThemedText style={styles.flex}>Preferences</ThemedText>
-          <ThemedText type="small">{APPEARANCE_LABEL[appearance]} ›</ThemedText>
-        </Pressable>
+        <View style={[styles.card, styles.list, { backgroundColor: theme.card }]}>
+          {iconRow(
+            { ios: 'slider.horizontal.3', android: 'tune' },
+            'Preferences',
+            () => router.push('/preferences'),
+            APPEARANCE_LABEL[appearance],
+          )}
+        </View>
 
         <View style={[styles.card, { backgroundColor: theme.card, paddingVertical: 6 }]}>
           <ThemedText type="small" style={styles.label}>
@@ -102,21 +120,14 @@ export default function SettingsScreen() {
           </ThemedText>
         </View>
 
-        <View style={[styles.card, { backgroundColor: theme.card, paddingVertical: 6 }]}>
-          {[
-            { label: 'Blocked accounts', href: '/blocked' as const },
-            { label: 'Report a bug', href: '/bug-report' as const },
-          ].map((r) => (
-            <Pressable key={r.href} onPress={() => router.push(r.href)} accessibilityRole="button" style={[styles.row, styles.switchRow]}>
-              <ThemedText style={styles.flex}>{r.label}</ThemedText>
-              <ThemedText type="small">›</ThemedText>
-            </Pressable>
-          ))}
+        <View style={[styles.card, styles.list, { backgroundColor: theme.card }]}>
+          {iconRow({ ios: 'shield', android: 'shield' }, 'Blocked accounts', () => router.push('/blocked'))}
+          {iconRow({ ios: 'ladybug', android: 'bug_report' }, 'Report a bug', () => router.push('/bug-report'))}
         </View>
 
-        <Pressable onPress={logOut} accessibilityRole="button" style={[styles.card, { backgroundColor: theme.card }]}>
-          <ThemedText style={{ color: theme.error }}>Log out</ThemedText>
-        </Pressable>
+        <View style={[styles.card, styles.list, { backgroundColor: theme.card }]}>
+          {iconRow({ ios: 'rectangle.portrait.and.arrow.right', android: 'logout' }, 'Log out', logOut, undefined, true)}
+        </View>
         <Pressable onPress={() => router.push('/delete-account')} accessibilityRole="button" style={styles.deleteRow}>
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }}>
             Delete account
@@ -139,7 +150,9 @@ const styles = StyleSheet.create({
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   initial: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '600' },
   label: { textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, paddingTop: 8 },
-  switchRow: { minHeight: 48 },
+  switchRow: { minHeight: 52 },
+  list: { paddingVertical: 4 },
+  icon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
   deleteRow: { alignSelf: 'center', padding: 8 },
   version: { textAlign: 'center', fontSize: 12 },

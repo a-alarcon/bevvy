@@ -5,6 +5,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { GoogleAttribution } from '@/components/google-attribution';
@@ -166,7 +167,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
       <SymbolView name={icon} size={20} tintColor={theme.text} />
       <ThemedText style={[styles.flex, { fontWeight: '600' }]}>{label}</ThemedText>
       <ThemedText type="small">{value}</ThemedText>
-      {onPress && <ThemedText type="small">›</ThemedText>}
+      {onPress && <Chevron />}
     </Pressable>
   );
 

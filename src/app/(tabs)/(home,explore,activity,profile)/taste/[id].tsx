@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/back-header';
 import { drinkColor } from '@/components/sip-card';
@@ -12,6 +13,7 @@ import { fonts, useTheme } from '@/theme';
 
 // shortcut: no "How you like it" (sweetness, milk, iced): sips don't record those yet. No Share my taste (plan step 20).
 export default function TasteScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const [taste, setTaste] = useState<Taste | null>(null);
@@ -49,7 +51,7 @@ export default function TasteScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Taste profile" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
         {taste && (
           <>
@@ -100,7 +102,7 @@ export default function TasteScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   card: { borderRadius: 18, padding: 16, gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/back-header';
 import { EventRow } from '@/components/event-row';
@@ -25,6 +27,7 @@ function thisWeekend(e: BevvyEvent) {
 /** Events list (design p.110–112): upcoming with filters, then past events you went to. */
 // shortcut: no Nearby filter (needs location, plan step 22) and no paging past 50 events.
 export default function EventsScreen() {
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { userId } = useProfile();
   const [events, setEvents] = useState<BevvyEvent[] | null>(null);
@@ -72,7 +75,7 @@ export default function EventsScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Events" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {filters.map((f) => {
             const on = filter === f.value;
@@ -98,14 +101,22 @@ export default function EventsScreen() {
         )}
 
         {events && shown.length === 0 && (
-          <View style={[styles.card, styles.empty, { backgroundColor: theme.card }]}>
-            <ThemedText style={{ fontWeight: '700' }}>No events right now</ThemedText>
+          <View style={styles.empty}>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.text + '12' }]}>
+              <SymbolView name={{ ios: 'calendar', android: 'calendar_today' }} size={26} tintColor={theme.text + 'AA'} />
+            </View>
+            <ThemedText style={styles.emptyTitle}>No events right now</ThemedText>
             <ThemedText type="small" style={styles.center}>
               Nothing matches this filter yet. Check back soon, or follow your favorite cafes to hear about pop-ups first.
             </ThemedText>
             {filter !== 'all' && (
-              <Pressable onPress={() => setFilter('all')} accessibilityRole="button" hitSlop={8}>
-                <ThemedText style={{ color: theme.star, fontWeight: '600' }}>Clear filter</ThemedText>
+              <Pressable
+                onPress={() => setFilter('all')}
+                accessibilityRole="button"
+                style={[styles.chip, { backgroundColor: theme.primary, marginTop: 4 }]}>
+                <ThemedText type="small" style={{ color: theme.onPrimary, opacity: 1, fontWeight: '600' }}>
+                  Clear filter
+                </ThemedText>
               </Pressable>
             )}
           </View>
@@ -135,11 +146,13 @@ export default function EventsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   chips: { gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   heading: { fontFamily: fonts.serif, fontSize: 20, fontWeight: '600', marginTop: 8 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
-  empty: { alignItems: 'center', gap: 8, padding: 24 },
+  empty: { alignItems: 'center', gap: 8, paddingTop: 48, paddingHorizontal: 12 },
+  emptyIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  emptyTitle: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, fontWeight: '700', textAlign: 'center' },
   center: { textAlign: 'center' },
 });

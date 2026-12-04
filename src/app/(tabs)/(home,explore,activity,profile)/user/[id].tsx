@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { FollowButton } from '@/components/follow-button';
 import { ProfileView } from '@/components/profile-view';
@@ -50,7 +51,7 @@ export default function UserScreen() {
       accessibilityLabel="Back"
       hitSlop={8}
       style={[styles.circle, { backgroundColor: theme.card }]}>
-      <ThemedText style={styles.chevron}>‹</ThemedText>
+      <Chevron back />
     </Pressable>
   );
 
@@ -122,7 +123,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { padding: 20, paddingTop: 60, gap: 12 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  chevron: { fontSize: 28, lineHeight: 30 },
   bar: { flexDirection: 'row', justifyContent: 'space-between' },
   dots: { fontSize: 14, letterSpacing: 1 },
 });

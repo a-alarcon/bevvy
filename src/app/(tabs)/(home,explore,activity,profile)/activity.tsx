@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -152,6 +153,15 @@ export default function ActivityScreen() {
       invite: ` asked you to cross-post their ${drink}`,
       tag: ` tagged you in their ${drink}`,
     }[i.kind];
+    // The small badge on the avatar saying what happened (design p.58).
+    const badges: Record<Item['kind'], { icon: SymbolViewProps['name']; color: string }> = {
+      like: { icon: { ios: 'heart.fill', android: 'favorite' }, color: theme.pink },
+      comment: { icon: { ios: 'bubble.left.fill', android: 'chat_bubble' }, color: theme.primary },
+      follow: { icon: { ios: 'person.fill', android: 'person' }, color: theme.drink.matcha },
+      invite: { icon: { ios: 'arrow.2.squarepath', android: 'sync' }, color: theme.star },
+      tag: { icon: { ios: 'at', android: 'alternate_email' }, color: theme.star },
+    };
+    const badge = badges[i.kind];
     const open = () =>
       i.sip
         ? router.push({ pathname: i.kind === 'comment' ? '/sip/comments/[id]' : '/sip/[id]', params: { id: i.sip.id } })
@@ -164,6 +174,9 @@ export default function ActivityScreen() {
           accessibilityRole="link"
           accessibilityLabel={`${who}'s profile`}>
           <Avatar name={who} size={44} />
+          <View style={[styles.badge, { backgroundColor: badge.color, borderColor: theme.card }]}>
+            <SymbolView name={badge.icon} size={10} tintColor={theme.onPrimary} />
+          </View>
         </Pressable>
         <View style={styles.flex}>
           <ThemedText numberOfLines={3}>
@@ -258,5 +271,16 @@ const styles = StyleSheet.create({
   heading: { fontFamily: fonts.serif, fontSize: 22, fontWeight: '600', marginTop: 8 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  badge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   thumb: { width: 44, height: 44, borderRadius: 10 },
 });

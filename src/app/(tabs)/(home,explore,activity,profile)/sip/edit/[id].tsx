@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/back-header';
 import { SipForm, type SipFields } from '@/components/sip-form';
@@ -15,6 +16,7 @@ type Loaded = SipFields & { places: { name: string | null; area: string | null }
 
 // shortcut: the spot can't be changed here; delete and re-log to move a sip to another cafe.
 export default function EditSipScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -38,7 +40,7 @@ export default function EditSipScreen() {
     <ThemedView style={styles.flex}>
       <BackHeader title="Edit sip" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
           {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
           {sip && (
             <>
@@ -74,6 +76,6 @@ export default function EditSipScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 20, padding: 20, paddingBottom: 60 },
+  container: { gap: 20, padding: 20 },
   card: { gap: 2, padding: 14, borderRadius: 14 },
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -73,7 +74,7 @@ export default function EditProfileScreen() {
           accessibilityLabel="Back"
           hitSlop={8}
           style={[styles.circle, { backgroundColor: theme.card }]}>
-          <ThemedText style={styles.chevron}>‹</ThemedText>
+          <Chevron back />
         </Pressable>
         <ThemedText style={styles.title}>Edit profile</ThemedText>
         <Pressable
@@ -162,7 +163,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  chevron: { fontSize: 28, lineHeight: 30 },
   title: { fontFamily: fonts.serif, fontSize: 18, fontWeight: '600' },
   save: { minWidth: 70, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   container: { gap: 8, padding: 20 },

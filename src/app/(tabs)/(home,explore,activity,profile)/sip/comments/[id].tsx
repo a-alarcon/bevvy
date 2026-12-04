@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
+import { LikeButton } from '@/components/like-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
@@ -21,9 +22,10 @@ type Comment = {
   body: string;
   created_at: string;
   profiles: { username: string | null; display_name: string | null } | null;
+  comment_likes: { user_id: string }[];
 };
 
-// shortcut: no likes on comments, no @mentions and no paging (first 200 comments).
+// shortcut: likers come with each comment (fine at 200 comments), no @mentions and no paging (first 200 comments).
 export default function CommentsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -34,13 +36,14 @@ export default function CommentsScreen() {
   const [body, setBody] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loads, setLoads] = useState(0); // remounts the hearts after a reload
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [c, s] = await Promise.all([
       supabase
         .from('comments')
-        .select('id, user_id, parent_id, body, created_at, profiles!comments_user_id_fkey(username, display_name)')
+        .select('id, user_id, parent_id, body, created_at, profiles!comments_user_id_fkey(username, display_name), comment_likes(user_id)')
         .eq('sip_id', id)
         .order('created_at')
         .limit(200),
@@ -49,6 +52,7 @@ export default function CommentsScreen() {
     setError(c.error?.message ?? null);
     setComments((c.data as unknown as Comment[] | null) ?? []);
     setSipAuthor(s.data?.user_id ?? null);
+    setLoads((n) => n + 1);
   }, [id]);
 
   useFocusEffect(
@@ -116,6 +120,12 @@ export default function CommentsScreen() {
           </Pressable>
         </View>
       </View>
+      <LikeButton
+        key={`${c.id}-${loads}`}
+        commentId={c.id}
+        liked={c.comment_likes.some((l) => l.user_id === userId)}
+        count={c.comment_likes.length}
+      />
     </Pressable>
   );
 

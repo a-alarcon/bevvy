@@ -7,8 +7,21 @@ import { useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
-/** Heart + count. Flips at once, flips back if the database says no. Give it a key that changes when the parent reloads. */
-export function LikeButton({ sipId, liked: initialLiked, count: initialCount }: { sipId: string; liked: boolean; count: number }) {
+/**
+ * Heart + count for a sip, or for a comment when commentId is given. Flips at once, flips back if the database says no.
+ * Give it a key that changes when the parent reloads.
+ */
+export function LikeButton({
+  sipId,
+  commentId,
+  liked: initialLiked,
+  count: initialCount,
+}: {
+  sipId?: string;
+  commentId?: string;
+  liked: boolean;
+  count: number;
+}) {
   const theme = useTheme();
   const { userId } = useProfile();
   const [liked, setLiked] = useState(initialLiked);
@@ -21,9 +34,10 @@ export function LikeButton({ sipId, liked: initialLiked, count: initialCount }: 
     setBusy(true);
     setLiked(next);
     setCount((c) => c + (next ? 1 : -1));
+    const [table, column, id] = commentId ? ['comment_likes', 'comment_id', commentId] : ['likes', 'sip_id', sipId];
     const { error } = next
-      ? await supabase.from('likes').insert({ user_id: userId, sip_id: sipId })
-      : await supabase.from('likes').delete().eq('user_id', userId).eq('sip_id', sipId);
+      ? await supabase.from(table).insert({ user_id: userId, [column]: id })
+      : await supabase.from(table).delete().eq('user_id', userId).eq(column, id);
     // 23505 = already liked (e.g. on another screen): that's the state we wanted anyway.
     if (error && error.code !== '23505') {
       setLiked(!next);

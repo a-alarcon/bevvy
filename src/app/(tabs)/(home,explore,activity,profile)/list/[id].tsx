@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
 
 import { Pressable } from '@/components/pressable';
@@ -20,6 +21,7 @@ const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, lon
 
 // shortcut: no per-spot notes, sharing or drag-to-reorder (Edit has up/down instead).
 export default function ListScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -118,7 +120,7 @@ export default function ListScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="List" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
         {list && (
           <>
@@ -270,7 +272,7 @@ export default function ListScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   hero: { width: '100%', aspectRatio: 2 },
   title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },

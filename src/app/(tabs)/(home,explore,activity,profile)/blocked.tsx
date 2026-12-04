@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
@@ -15,6 +16,7 @@ type Blocked = { blocked_id: string; profile: { username: string | null; display
 
 /** People you blocked, with Unblock. */
 export default function BlockedScreen() {
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [rows, setRows] = useState<Blocked[] | null>(null);
 
@@ -37,7 +39,7 @@ export default function BlockedScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Blocked accounts" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {rows?.length === 0 && <ThemedText type="small">You haven&apos;t blocked anyone.</ThemedText>}
         {!!rows?.length && (
           <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -73,7 +75,7 @@ export default function BlockedScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },

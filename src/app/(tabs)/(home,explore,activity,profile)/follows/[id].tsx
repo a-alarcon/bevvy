@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
@@ -18,6 +19,7 @@ type Tab = 'followers' | 'following';
 
 // shortcut: no search box or "followed by" line; first 200 people only. Add paging when someone has more.
 export default function FollowsScreen() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: Tab }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -63,7 +65,7 @@ export default function FollowsScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title={owner?.username ? `@${owner.username}` : ''} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <Segmented
           options={[
             { value: 'followers', label: `${counts.followers} Followers` },
@@ -109,6 +111,6 @@ export default function FollowsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 4, padding: 20, paddingBottom: 60 },
+  container: { gap: 4, padding: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

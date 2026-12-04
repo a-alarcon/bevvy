@@ -6,6 +6,7 @@ import { SymbolView } from 'expo-symbols';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { EventRow } from '@/components/event-row';
@@ -423,7 +424,7 @@ export default function ExploreScreen() {
             {[p.area, kmText(distanceKm(center, { latitude: p.lat, longitude: p.lng }))].filter(Boolean).join(' · ')}
           </ThemedText>
         </View>
-        <ThemedText type="small">›</ThemedText>
+        <Chevron />
       </Pressable>
     );
     const total = nearby.length + googleNearby.length;
@@ -777,7 +778,7 @@ export default function ExploreScreen() {
                       </ThemedText>
                     )}
                   </View>
-                  <ThemedText type="small">›</ThemedText>
+                  <Chevron />
                 </Pressable>
               ))}
               <GoogleAttribution />
@@ -871,7 +872,7 @@ export default function ExploreScreen() {
                       {spotsText(l.list_spots.length)} · by {l.profiles?.display_name || l.profiles?.username}
                     </ThemedText>
                   </View>
-                  <ThemedText type="small">›</ThemedText>
+                  <Chevron />
                 </Pressable>
               )),
             ),

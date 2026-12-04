@@ -7,6 +7,7 @@ import MapView, { Marker } from 'react-native-maps';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
 import { ActionChip } from '@/components/action-chip';
 import { Avatar } from '@/components/avatar';
@@ -400,7 +401,7 @@ export default function CafeScreen() {
                       {whereText(e) || e.address}
                     </ThemedText>
                   </View>
-                  <ThemedText style={{ fontSize: 22, opacity: 0.4 }}>›</ThemedText>
+                  <Chevron />
                 </Pressable>
               );
             })}
@@ -573,7 +574,7 @@ export default function CafeScreen() {
                       {nextEvent.name}
                     </ThemedText>
                   </View>
-                  <ThemedText style={[styles.chevron, { color: theme.onDrink }]}>›</ThemedText>
+                  <Chevron color={theme.onDrink} size={16} />
                 </Pressable>
               )}
 
@@ -791,7 +792,7 @@ export default function CafeScreen() {
         accessibilityLabel="Back"
         hitSlop={8}
         style={[styles.circle, styles.back, { backgroundColor: theme.card, top: insets.top + 8 }]}>
-        <ThemedText style={styles.chevron}>‹</ThemedText>
+        <Chevron back />
       </Pressable>
 
       {cafe && (
@@ -861,7 +862,6 @@ const styles = StyleSheet.create({
   map: { position: 'absolute', top: 0, left: 0, right: 0 },
   grow: { flexGrow: 1 },
   fade: { position: 'absolute', left: 0, right: 0 },
-  chevron: { fontSize: 28, lineHeight: 30 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

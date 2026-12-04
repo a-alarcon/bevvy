@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
@@ -21,6 +22,7 @@ type Drink = { drink_name: string; drink_type: string | null };
 /** Your bookmarks (design p.75): spots you want to try, saved drinks, and events you're interested in or going to. Only you see them. */
 // shortcut: no distances.
 export default function BookmarksScreen() {
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { userId } = useProfile();
   const [spots, setSpots] = useState<Spot[] | null>(null);
@@ -94,7 +96,7 @@ export default function BookmarksScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Bookmarks" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <Segmented
           options={[
             { value: 'spots', label: 'Spots' },
@@ -179,7 +181,7 @@ export default function BookmarksScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   square: { width: 48, height: 48, borderRadius: 12 },

@@ -98,7 +98,7 @@ export default function ReviewsScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Reviews" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
 
         <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -260,7 +260,7 @@ export default function ReviewsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   card: { borderRadius: 20, padding: 16, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   big: { alignItems: 'center', width: 110 },

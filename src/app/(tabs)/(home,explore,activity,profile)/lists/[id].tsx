@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
@@ -14,6 +15,7 @@ import { fonts, useTheme } from '@/theme';
 
 /** Someone's lists as a grid of mosaics (design p.74). id = the user. */
 export default function ListsScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const { userId } = useProfile();
@@ -78,7 +80,7 @@ export default function ListsScreen() {
           ) : undefined
         }
       />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
         {lists?.length === 0 && !mine && <ThemedText type="small">No lists to show yet.</ThemedText>}
         <View style={styles.grid}>
@@ -106,7 +108,7 @@ export default function ListsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 20, paddingTop: 4, paddingBottom: 60 },
+  container: { padding: 20, paddingTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 18 },
   tile: { width: '48%', gap: 4 },
   newTile: {

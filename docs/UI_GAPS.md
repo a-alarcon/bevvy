@@ -10,7 +10,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 | # | Pattern | Status | What's left |
 |---|---|---|---|
-| P1 | **Icons** on rows, chips, meta lines | ◐ | SymbolView icons on profile rows, cafe details, event meta, photo tiles, sheets. Still a text "›" in Settings, Explore rows, cafe rows, sip page; Settings rows have no icons. |
+| P1 | **Icons** on rows, chips, meta lines | ✅ | Line-icon chevrons (`Chevron`) on rows and back buttons; Settings icon rows. The sip page keeps a text "›" inside the drink title. |
 | P2 | **Action sheets** (cream sheet, icon rows, Cancel pill) | ✅ | Only permission prompts and error messages still use system `Alert` (fine). |
 | P3 | **Confirm dialogs** (cream card, serif title) | ✅ | Log out, Block, Delete, Cancel sip use `showConfirm`. |
 | P4 | **Form fields** (borderless, uppercase labels) | ✅ | `FieldLabel` everywhere. |
@@ -19,7 +19,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 | P7 | **Section headers** with amber "See all" | ✅ | Home, profile, cafe, event, explore. |
 | P8 | **Stat cards** with dividers | ✅ | Profile, drink page, reviews summary. |
 | P9 | **Avatar stacks** | ◐ | Profile "Followed by", event "going" row. Cafe "Arlson and Jed logged sips here" has avatars. Event Who's going has no overlapping stack + "+32". |
-| P10 | **Empty states** (icon circle, serif title, pill) | ◐ | Done on Explore "No results" and Reviews "No reviews match". Events "No events right now" is plain text with a text link. |
+| P10 | **Empty states** (icon circle, serif title, pill) | ✅ | Explore, Reviews, Events. |
 | P11 | **Floating actions** | ✅ | "+ Log a sip" pill on cafe page; glass Interested / I'm going bar on events. Vendor and drink pages use in-page buttons. |
 | P12 | **Detail headers** (round back, share, •••) | ✅ | |
 
@@ -42,7 +42,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Sip page and comments (p.15–18)** ✅
 - ✅ "1 / 3" counter and dots, three rating boxes, "Also had", meta line.
 - ✅ Comments: author badge, Reply, input bar with avatar and round send.
-- ☐ Heart on each comment.
+- ✅ Heart on each comment (`comment_likes`).
 
 **Explore (p.19–26)**
 - ✅ Map/Search segmented, Recent searches, Happening soon, Browse by city, "No results" + "Can't find a cafe?".
@@ -66,7 +66,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Share (p.44–46)** ◐ Card on a frame, one Share button. ☐ Separate Instagram Story / Save image / Copy buttons.
 
-**Activity (p.58)** ◐ "New" tinted section, Follow back, Mark all read, invites/tags done. ☐ Small action badge (heart, comment, person) on each avatar.
+**Activity (p.58)** ✅ "New" tinted section, Follow back, Mark all read, invites/tags, action badge on each avatar.
 
 **Profile (p.59–63, 84–89)**
 - ✅ Taste card with color bar, legend, chips, locked state.
@@ -90,7 +90,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Settings (p.90–95)**
 - ✅ Profile card with Edit profile, Preferences with appearance choice, Log out confirm, Report a bug page.
-- ☐ Icon rows in grouped cards.
+- ✅ Icon rows in grouped cards.
 - ☐ Account settings page (email, sign-in methods, default visibility, blocked, download data, delete).
 - ☐ Notifications page (needs push notifications).
 - ☐ Help page (Contact, FAQ, Rate, Terms, Privacy, Licenses).
@@ -111,15 +111,14 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Events (p.110–116)**
 - ✅ Filter chips, month headers, "Past · you went", bookmark button.
 - ◐ Event rows use a colored date tile, not the gradient tile with the event name on it.
-- ◐ Empty state is plain text (see P10).
+- ✅ Empty state.
 - ✅ Event page: map header, kind pill, icon meta, Directions / Interested / Add to calendar, going row, poster, About chips, HOST badge, organizer card, floating bar.
 - ☐ Who's going: overlapping avatar stack with "+32 and more".
 
 ## Suggested order (what's left)
 
-1. **Small polish:** icon rows + chevron icon instead of "›" (P1), Events empty state (P10), comment hearts, Activity avatar badges.
-2. **Followers:** search box and Remove follower.
-3. **Cafe:** "Save to" sheet, socials sheet.
-4. **Settings:** Account settings and Help pages, Preferences tiles.
-5. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
-6. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
+1. **Followers:** search box and Remove follower.
+2. **Cafe:** "Save to" sheet, socials sheet.
+3. **Settings:** Account settings and Help pages, Preferences tiles.
+4. **Sign-in polish:** progress bar, digit boxes, onboarding slider.
+5. **Needs new features first:** profile photos, push notifications, opening hours, confetti.
