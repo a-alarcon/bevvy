@@ -51,7 +51,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 
 **Suggest (p.27–30)**
 - ✅ "Thanks!" screen.
-- ☐ Map preview with "Pin on map".
+- ✅ Map preview with "Pin on map" (saved on the suggestion as lat/lng).
 
 **Log a sip (p.31–40)** ✅
 - ✅ Cancel / Post header, "Where did you sip?", grouped cards, segmented Order, Camera/Gallery tiles, "Which event?", Visibility radio with icons.
@@ -61,7 +61,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Stamp and sip logged (p.39–42)**
 - ✅ White disc, "New cafe · #42 in your passport" pill, Share stamp.
 - ✅ Confetti (skipped with Reduce Motion).
-- ☐ "Sip logged" screen for repeat visits with taste-profile progress.
+- ✅ "Sip logged" screen for repeat visits with taste-profile progress.
 
 **Favorites (p.43)** ✅ 2-column tiles, TOP 4 badge, heart button on tiles, Rearrange (up/down; sets your profile top 4).
 
@@ -93,10 +93,10 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Settings (p.90–95)**
 - ✅ Profile card with Edit profile, Preferences with appearance choice, Log out confirm, Report a bug page.
 - ✅ Icon rows in grouped cards.
-- ✅ Account settings page (email, sign-in method, default sip visibility, blocked, download my data, delete). ☐ "Show my sips on the map".
+- ✅ Account settings page (email, sign-in method, default sip visibility, blocked, download my data, delete). ✅ "Show my sips on the map" (hides your Visits map from others).
 - ☐ Notifications page (needs push notifications).
 - ✅ Help page (Report a bug, Suggest a feature, FAQ). ☐ Contact us, Rate Bevvy, Terms, Privacy, licenses (need an address, a store listing and the texts).
-- ✅ Preferences: big appearance preview tiles. ☐ Distance unit, default city, directions app, haptics.
+- ✅ Preferences: big appearance preview tiles, distance unit, default city, directions app (Apple Maps / Google Maps / Waze), haptics.
 
 **Cafe page (p.96–103)** ✅
 - ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu with "+ Add", floating Log a sip.

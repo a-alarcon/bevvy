@@ -14,7 +14,7 @@ import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { ListMosaic } from '@/components/list-mosaic';
-import { MapPin } from '@/components/map-pin';
+import { MapPin, pinAnchor } from '@/components/map-pin';
 import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
@@ -25,6 +25,8 @@ import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import {
   addRecentSearch,
+  BEVVY_TRUSTED_AT,
+  blendedRating,
   clearRecentSearches,
   distanceKm,
   kmText,
@@ -39,19 +41,21 @@ import { cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import {
   GOOGLE_SEARCH,
+  googleRatings,
   newSessionToken,
   placeRowFor,
   searchGoogle,
   searchGoogleNearby,
   type GooglePin,
   type GooglePlace,
+  type GoogleRating,
 } from '@/lib/places';
 import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
 
-type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null };
+type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null; google_place_id: string | null };
 type Person = { id: string; username: string | null; display_name: string | null };
 type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists' | 'events';
 
@@ -79,6 +83,7 @@ export default function ExploreScreen() {
   const [mode, setMode] = useState<'map' | 'search'>('map');
   const [pins, setPins] = useState<Spot[]>([]);
   const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
+  const [gRatings, setGRatings] = useState<Map<string, GoogleRating>>(new Map()); // Google stars for spots with few sips
   const [region, setRegion] = useState(MANILA);
   const [drink, setDrink] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -214,7 +219,7 @@ export default function ExploreScreen() {
     // shortcut: loads up to 500 spots at once; switch to loading by visible map area when Bevvy has more.
     supabase
       .from('places')
-      .select('id, name, area, lat, lng')
+      .select('id, name, area, lat, lng, google_place_id')
       .not('lat', 'is', null)
       .limit(500)
       .then(({ data }) => setPins(data ?? []));
@@ -246,7 +251,7 @@ export default function ExploreScreen() {
       const person = (column: string) =>
         supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
       const [byName, d, byUsername, byDisplay, ls, ev, g] = await Promise.all([
-        supabase.from('places').select('id, name, area, lat, lng').ilike('name', like).order('name').limit(30),
+        supabase.from('places').select('id, name, area, lat, lng, google_place_id').ilike('name', like).order('name').limit(30),
         searchDrinks(like),
         person('username'),
         person('display_name'),
@@ -259,7 +264,9 @@ export default function ExploreScreen() {
       // Cafes where a matching drink was logged, after the ones whose name matches.
       const named = new Set((byName.data ?? []).map((c) => c.id));
       const extraIds = d.cafeIds.filter((id) => !named.has(id)).slice(0, 30);
-      const extra = extraIds.length ? await supabase.from('places').select('id, name, area, lat, lng').in('id', extraIds) : null;
+      const extra = extraIds.length
+        ? await supabase.from('places').select('id, name, area, lat, lng, google_place_id').in('id', extraIds)
+        : null;
       if (cancelled) return;
       setCafes([...(byName.data ?? []), ...(extra?.data ?? [])]);
       setGoogleCafes(g);
@@ -358,7 +365,14 @@ export default function ExploreScreen() {
     const st = stats.get(s.id);
     const where = at(s);
     const match = q ? [...(st?.drinks.keys() ?? [])].find((d) => d.toLowerCase().includes(q.toLowerCase())) : null;
-    const line = [s.area?.split(',')[0], where && kmText(distanceKm(center, where)), match?.toLowerCase(), st && `${st.sips} sips`]
+    const rating = blendedRating(st, gRatings.get(s.id));
+    const line = [
+      s.area?.split(',')[0],
+      where && kmText(distanceKm(center, where)),
+      match?.toLowerCase(),
+      st && `${st.sips} sips`,
+      rating?.google && 'with Google rating',
+    ]
       .filter(Boolean)
       .join(' · ');
     return (
@@ -387,23 +401,34 @@ export default function ExploreScreen() {
             {line}
           </ThemedText>
         </View>
-        {st && <ThemedText style={{ fontWeight: '600' }}>★ {st.avg.toFixed(1)}</ThemedText>}
+        {rating && <ThemedText style={{ fontWeight: '600' }}>★ {rating.avg.toFixed(1)}</ThemedText>}
         <Chevron />
       </Pressable>
     );
   };
 
-  if (mode === 'map') {
-    const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink)) : pins;
-    // "Nearby": spots inside the visible map, nearest to its middle first.
-    const nearby = shown
-      .filter(
-        (p) =>
-          Math.abs((p.lat ?? 999) - region.latitude) < region.latitudeDelta / 2 &&
-          Math.abs((p.lng ?? 999) - region.longitude) < region.longitudeDelta / 2,
-      )
-      .sort((a, b) => distanceKm(center, at(a) ?? center) - distanceKm(center, at(b) ?? center));
+  const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink)) : pins;
+  // "Nearby": spots inside the visible map, nearest to its middle first.
+  const nearby = shown
+    .filter(
+      (p) =>
+        Math.abs((p.lat ?? 999) - region.latitude) < region.latitudeDelta / 2 &&
+        Math.abs((p.lng ?? 999) - region.longitude) < region.longitudeDelta / 2,
+    )
+    .sort((a, b) => distanceKm(center, at(a) ?? center) - distanceKm(center, at(b) ?? center));
 
+  // Spots on screen with fewer than BEVVY_TRUSTED_AT sips borrow Google's stars (testing only, see googleRatings).
+  const thin = (mode === 'map' ? nearby.slice(0, 20) : cafes).filter((c) => (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
+  const loadRatings = useEffectEvent(() => {
+    googleRatings(thin).then(setGRatings, () => {});
+  });
+  const thinKey = GOOGLE_SEARCH ? thin.map((c) => c.id).join(',') : '';
+  useEffect(() => {
+    if (thinKey) loadRatings();
+  }, [thinKey]);
+  const usedGoogle = thin.some((c) => blendedRating(stats.get(c.id), gRatings.get(c.id))?.google);
+
+  if (mode === 'map') {
     // Moved: the middle shifted by over a quarter of the view, or the zoom changed by half or more.
     const moved =
       !!anchor &&
@@ -462,20 +487,21 @@ export default function ExploreScreen() {
               coordinate={{ latitude: p.lat, longitude: p.lng }}
               title={p.name}
               description={[p.area, 'Google Maps'].filter(Boolean).join(' · ')}
-              anchor={{ x: 0.5, y: 1 }}
+              {...pinAnchor()}
               onCalloutPress={() => openGoogle(p)}>
               <MapPin color={theme.star} />
             </Marker>
           ))}
           {shown.map((p) => {
             const st = stats.get(p.id);
+            const r = blendedRating(st, gRatings.get(p.id)); // Google stars only for pins already looked up in Nearby
             return (
               <Marker
                 key={`${p.id}-${st?.topType}`}
                 coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
                 title={p.name}
-                description={st ? `★ ${st.avg.toFixed(1)} · ${st.sips} sips` : (p.area ?? undefined)}
-                anchor={{ x: 0.5, y: 1 }}
+                description={r ? `★ ${r.avg.toFixed(1)} · ${st?.sips ?? 0} sips` : (p.area ?? undefined)}
+                {...pinAnchor()}
                 onCalloutPress={() => openCafe(p.id)}>
                 <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} />
               </Marker>
@@ -582,7 +608,7 @@ export default function ExploreScreen() {
               <ScrollView style={{ maxHeight: 200 }}>
                 {nearby.slice(0, 20).map(cafeRow)}
                 {googleNearby.map(googleRow)}
-                {googleNearby.length > 0 && <GoogleAttribution />}
+                {(googleNearby.length > 0 || usedGoogle) && <GoogleAttribution />}
               </ScrollView>
             )}
           </Surface>
@@ -802,6 +828,7 @@ export default function ExploreScreen() {
         {q &&
           !nothing && [
             section('cafes', 'Spots', cafes.map(cafeRow)),
+            usedGoogle && (tab === 'all' || tab === 'cafes') && <GoogleAttribution key="google" />,
             section(
               'events',
               'Events',

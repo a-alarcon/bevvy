@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/back-header';
@@ -12,6 +12,7 @@ import { VISIBILITY } from '@/components/sip-form';
 import { ThemedView } from '@/components/themed-view';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
+import { useTheme } from '@/theme';
 
 // Your own rows in each table, for Download my data.
 const MINE: [table: string, column: string][] = [
@@ -37,6 +38,24 @@ const MINE: [table: string, column: string][] = [
 export default function AccountSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { userId, profile } = useProfile();
+  const theme = useTheme();
+  const [mapShown, setMapShown] = useState(!profile?.hidden_sections?.includes('visits_map'));
+
+  // Hides your Visits map from other people (a hidden section, like those under "Show on your profile").
+  async function toggleMap(show: boolean) {
+    if (!profile) return;
+    setMapShown(show);
+    const rest = (profile.hidden_sections ?? []).filter((s) => s !== 'visits_map');
+    const { error } = await supabase
+      .from('profiles')
+      .update({ hidden_sections: show ? rest : [...rest, 'visits_map'] })
+      .eq('id', profile.id);
+    if (error) {
+      setMapShown(!show);
+      return Alert.alert('Could not save', error.message);
+    }
+    refreshProfile();
+  }
   const [email, setEmail] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -115,6 +134,19 @@ export default function AccountSettingsScreen() {
             label="Default sip visibility"
             value={VISIBILITY.find((o) => o.value === visibility)?.label}
             onPress={pickVisibility}
+          />
+          <SettingsRow
+            icon={{ ios: 'map', android: 'map' }}
+            label="Show my sips on the map"
+            sub="Lets people see the Map tab on your Visits"
+            right={
+              <Switch
+                value={mapShown}
+                onValueChange={toggleMap}
+                trackColor={{ true: theme.drink.matcha }}
+                accessibilityLabel="Show my sips on the map"
+              />
+            }
           />
           <SettingsRow
             icon={{ ios: 'shield', android: 'shield' }}

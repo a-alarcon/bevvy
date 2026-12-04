@@ -14,6 +14,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { spotColor } from '@/lib/lists';
 import { authorOf, byRelevance, drinksOf, loadDrinkSips, type DrinkSip } from '@/lib/reviews';
+import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -134,6 +135,7 @@ export default function DrinkScreen() {
   async function toggleSaved() {
     if (!userId) return;
     const on = !saved;
+    haptic();
     setSaved(on);
     const { error } = on
       ? await supabase.from('drink_bookmarks').insert({ drink_name: name.trim(), drink_type: type })

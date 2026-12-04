@@ -1,13 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
 import { ChipRow } from '@/components/chip-row';
+import { MapPin, pinAnchor } from '@/components/map-pin';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { cityRegion } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -52,6 +57,17 @@ export default function SuggestScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [pinning, setPinning] = useState(false); // the map takes taps once you press "Pin on map"
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
+  const map = useRef<MapView>(null);
+  const scheme = useColorScheme();
+
+  // Starts on the address you typed (if the phone can find it), zoomed in enough to pick the right building.
+  async function startPinning() {
+    setPinning(true);
+    const r = address.trim() ? await cityRegion(address.trim()) : null;
+    if (r) map.current?.animateToRegion({ ...r, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 400);
+  }
 
   useEffect(() => {
     if (placeId)
@@ -80,6 +96,8 @@ export default function SuggestScreen() {
             spot_type: type,
             no_fixed_location: mobile,
             address: mobile ? null : address.trim(),
+            lat: mobile || !pin ? null : pin.latitude,
+            lng: mobile || !pin ? null : pin.longitude,
             instagram: instagram || null,
             notes: notes.trim() || null,
           },
@@ -159,6 +177,47 @@ export default function SuggestScreen() {
                     placeholderTextColor={theme.text + '66'}
                     accessibilityLabel="Address or area"
                   />
+                  {/* Map preview with "Pin on map" (design p.28): optional, but it saves us guessing which branch. */}
+                  <View style={[styles.mapBox, { backgroundColor: theme.card }]}>
+                    <MapView
+                      ref={map}
+                      style={StyleSheet.absoluteFill}
+                      initialRegion={MANILA}
+                      mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+                      userInterfaceStyle={scheme === 'dark' ? 'dark' : 'light'}
+                      showsPointsOfInterests={false}
+                      scrollEnabled={pinning}
+                      zoomEnabled={pinning}
+                      rotateEnabled={false}
+                      pitchEnabled={false}
+                      toolbarEnabled={false}
+                      onPress={pinning ? (e) => setPin(e.nativeEvent.coordinate) : undefined}
+                      accessibilityLabel={pin ? 'Map with your pin' : 'Map'}>
+                      {pin && (
+                        <Marker
+                          coordinate={pin}
+                          {...pinAnchor()}
+                          draggable
+                          onDragEnd={(e) => setPin(e.nativeEvent.coordinate)}>
+                          <MapPin color={theme.pink} />
+                        </Marker>
+                      )}
+                    </MapView>
+                    {!pinning && (
+                      <Pressable
+                        onPress={startPinning}
+                        accessibilityRole="button"
+                        style={[styles.pinButton, { backgroundColor: theme.card + 'F2' }]}>
+                        <SymbolView name={{ ios: 'mappin', android: 'place' }} size={16} tintColor={theme.pink} />
+                        <ThemedText style={{ fontWeight: '600' }}>Pin on map</ThemedText>
+                      </Pressable>
+                    )}
+                  </View>
+                  {pinning && (
+                    <ThemedText type="small">
+                      {pin ? 'Pinned. Drag the pin or tap somewhere else to move it.' : 'Tap the map where the spot is.'}
+                    </ThemedText>
+                  )}
                 </>
               )}
               {label(mobile ? 'Instagram handle *' : 'Instagram')}
@@ -211,7 +270,11 @@ export default function SuggestScreen() {
   );
 }
 
+const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.15, longitudeDelta: 0.15 };
+
 const styles = StyleSheet.create({
+  mapBox: { height: 180, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pinButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, minHeight: 44, borderRadius: 22 },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   container: { gap: 10, padding: 20, paddingTop: 4 },

@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -65,16 +65,7 @@ export async function loadUpcoming(limit = 50) {
   return { events: (data as unknown as BevvyEvent[] | null) ?? [], error: error?.message ?? null };
 }
 
-export function openDirections(name: string, lat: number | null, lng: number | null) {
-  const label = encodeURIComponent(name);
-  const at = lat !== null && lng !== null ? `${lat},${lng}` : null;
-  Linking.openURL(
-    Platform.select({
-      ios: `https://maps.apple.com/?q=${label}${at ? `&ll=${at}` : ''}`,
-      default: `https://www.google.com/maps/search/?api=1&query=${at ?? label}`,
-    }),
-  );
-}
+export { openDirections } from '@/lib/preferences'; // in the directions app chosen in Preferences
 
 // "20261122T020000Z": the UTC form both Google Calendar links and .ics files take.
 const utc = (iso: string) =>

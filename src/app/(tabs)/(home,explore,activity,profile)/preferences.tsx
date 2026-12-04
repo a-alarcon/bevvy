@@ -1,11 +1,27 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
+import { showSheet } from '@/components/dialogs';
+import { SettingsGroup, SettingsRow } from '@/components/settings-rows';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { savedAppearance, setAppearance, type AppearanceChoice } from '@/lib/appearance';
+import { MANILA_CITIES } from '@/lib/location';
+import {
+  directionsApp,
+  distanceUnit,
+  hapticsOn,
+  setDirectionsApp,
+  setDistanceUnit,
+  setHapticsOn,
+  type DirectionsApp,
+  type DistanceUnit,
+} from '@/lib/preferences';
+import { supabase } from '@/lib/supabase';
 import { dark, light, useTheme, type Theme } from '@/theme';
 
 const OPTIONS: { value: AppearanceChoice; label: string }[] = [
@@ -25,15 +41,47 @@ function Preview({ t }: { t: Theme }) {
   );
 }
 
-// shortcut: units, default city, directions app, language and haptics rows are left out until they do something.
+const UNITS: { value: DistanceUnit; label: string }[] = [
+  { value: 'km', label: 'Kilometers' },
+  { value: 'mi', label: 'Miles' },
+];
+// Apple Maps only exists on iPhone.
+const APPS: { value: DirectionsApp; label: string }[] = [
+  ...(Platform.OS === 'ios' ? [{ value: 'apple' as const, label: 'Apple Maps' }] : []),
+  { value: 'google', label: 'Google Maps' },
+  { value: 'waze', label: 'Waze' },
+];
+
+// shortcut: no Language row (the app is English only).
 export default function PreferencesScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [choice, setChoice] = useState(savedAppearance);
+  const [unit, setUnit] = useState(distanceUnit);
+  const [app, setApp] = useState(directionsApp);
+  const [haptics, setHaptics] = useState(hapticsOn);
+  const { userId, profile } = useProfile();
+
+  // A ✓ marks the current choice, like Default sip visibility in Account settings.
+  const pick = <T extends string>(title: string, options: { value: T; label: string }[], current: T, onPick: (v: T) => void) =>
+    showSheet(
+      options.map((o) => ({ label: o.value === current ? `✓ ${o.label}` : o.label, onPress: () => onPick(o.value) })),
+      title,
+    );
+
+  // Same home city Explore opens on when location is off (and that Edit profile shows).
+  async function saveCity(name: string | null) {
+    if (!userId) return;
+    const { error } = await supabase.from('profiles').update({ home_city: name }).eq('id', userId);
+    if (error) return Alert.alert('Could not save', error.message);
+    refreshProfile();
+  }
+  const cityOptions = [{ value: '', label: 'None · use my location' }, ...MANILA_CITIES.map((c) => ({ value: c.name, label: c.name }))];
 
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="Preferences" />
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         <ThemedText type="small" style={styles.label}>
           Appearance
         </ThemedText>
@@ -68,7 +116,58 @@ export default function PreferencesScreen() {
             );
           })}
         </View>
-      </View>
+
+        <SettingsGroup label="Maps">
+          <SettingsRow
+            icon={{ ios: 'ruler', android: 'straighten' }}
+            label="Distance"
+            value={UNITS.find((u) => u.value === unit)?.label}
+            onPress={() =>
+              pick('Distance', UNITS, unit, (v) => {
+                setDistanceUnit(v);
+                setUnit(v);
+              })
+            }
+          />
+          <SettingsRow
+            icon={{ ios: 'building.2', android: 'location_city' }}
+            label="Default city"
+            sub="Where Explore opens when location is off"
+            value={profile?.home_city || 'None'}
+            onPress={() => pick('Default city', cityOptions, profile?.home_city ?? '', (v) => saveCity(v || null))}
+          />
+          <SettingsRow
+            icon={{ ios: 'arrow.triangle.turn.up.right.diamond', android: 'directions' }}
+            label="Directions app"
+            value={APPS.find((a) => a.value === app)?.label}
+            onPress={() =>
+              pick('Directions app', APPS, app, (v) => {
+                setDirectionsApp(v);
+                setApp(v);
+              })
+            }
+          />
+        </SettingsGroup>
+
+        <SettingsGroup label="Feel">
+          <SettingsRow
+            icon={{ ios: 'iphone.radiowaves.left.and.right', android: 'vibration' }}
+            label="Haptics"
+            sub="A light tap when you like, save or post"
+            right={
+              <Switch
+                value={haptics}
+                onValueChange={(on) => {
+                  setHapticsOn(on);
+                  setHaptics(on);
+                }}
+                trackColor={{ true: theme.drink.matcha }}
+                accessibilityLabel="Haptics"
+              />
+            }
+          />
+        </SettingsGroup>
+      </ScrollView>
     </ThemedView>
   );
 }

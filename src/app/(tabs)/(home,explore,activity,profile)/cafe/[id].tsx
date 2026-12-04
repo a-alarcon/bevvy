@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Linking, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
@@ -15,7 +15,8 @@ import { showSheet } from '@/components/dialogs';
 import { tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { EventRow } from '@/components/event-row';
-import { MapPin } from '@/components/map-pin';
+import { GoogleAttribution } from '@/components/google-attribution';
+import { MapPin, pinAnchor } from '@/components/map-pin';
 import { ReviewCard } from '@/components/review-card';
 import { SaveToSheet } from '@/components/save-to-sheet';
 import { SocialsSheet, socialsOf } from '@/components/socials-sheet';
@@ -24,9 +25,11 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
-import { GOOGLE_SEARCH, googleContact, googleDetails, type GoogleContact } from '@/lib/places';
+import { BEVVY_TRUSTED_AT, blendedRating } from '@/lib/explore';
+import { GOOGLE_SEARCH, googleContact, googleDetails, googleRatings, type GoogleContact, type GoogleRating } from '@/lib/places';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
 import { daysUntil, EVENT_COLUMNS, isPast, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
+import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -187,7 +190,19 @@ export default function CafeScreen() {
   const vendor = cafe?.kind === 'vendor';
   const shownEvents = vendor ? events : events.filter((e) => !isPast(e));
   const count = reviews.length;
-  const rating = summaryOf(reviews).taste;
+  // Like Explore: below BEVVY_TRUSTED_AT sips the header's ★ leans on Google's rating (testing only).
+  const [gRating, setGRating] = useState<GoogleRating | null>(null);
+  const lookup = GOOGLE_SEARCH && cafe && count < BEVVY_TRUSTED_AT ? cafe : null;
+  const loadRating = useEffectEvent(() => {
+    if (lookup) googleRatings([lookup]).then((m) => setGRating(m.get(lookup.id) ?? null), () => {});
+  });
+  const lookupKey = lookup ? `${lookup.id}-${lookup.name}` : ''; // a Google spot's name arrives a moment later
+  useEffect(() => {
+    if (lookupKey) loadRating();
+  }, [lookupKey]);
+  const own = summaryOf(reviews).taste;
+  const blended = blendedRating(own !== null ? { sips: count, avg: own } : undefined, gRating ?? undefined);
+  const rating = blended?.avg ?? null;
   const tags = tagsFrom(reviews).slice(0, 5);
   // Top details (design p.96): neighborhood pill, most-logged drink as the kind of spot, full address.
   const parts = cafe?.area?.split(',').map((x) => x.trim()) ?? [];
@@ -223,6 +238,7 @@ export default function CafeScreen() {
   async function toggleBookmark() {
     if (!userId) return;
     const next = !bookmark;
+    haptic();
     setMarkBusy(true);
     setBookmark(next);
     const { error } = next
@@ -236,6 +252,7 @@ export default function CafeScreen() {
   async function toggleFavorite() {
     if (!userId) return;
     const next = !favorite;
+    haptic();
     setFavBusy(true);
     setFavorite(next);
     const { error } = next
@@ -247,13 +264,7 @@ export default function CafeScreen() {
 
   function directions() {
     if (!cafe) return;
-    const label = encodeURIComponent([cafe.name, cafe.area].filter(Boolean).join(', '));
-    const at = cafe.lat !== null && cafe.lng !== null ? `${cafe.lat},${cafe.lng}` : null;
-    const url = Platform.select({
-      ios: `https://maps.apple.com/?q=${label}${at ? `&ll=${at}` : ''}`,
-      default: `https://www.google.com/maps/search/?api=1&query=${at ?? label}`,
-    });
-    Linking.openURL(url);
+    openDirections([cafe.name, cafe.area].filter(Boolean).join(', '), cafe.lat, cafe.lng);
   }
 
   const at = cafe && cafe.lat !== null && cafe.lng !== null ? { latitude: cafe.lat, longitude: cafe.lng } : null;
@@ -430,9 +441,11 @@ export default function CafeScreen() {
             </>
           )}
           {count} {count === 1 ? 'sip' : 'sips'}
+          {blended?.google ? ' · with Google rating' : ''}
         </ThemedText>
       </View>
       {fullAddress && <ThemedText type="small">{fullAddress}</ThemedText>}
+      {blended?.google && <GoogleAttribution />}
 
       {/* One row that scrolls sideways when the chips don't fit. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
@@ -492,7 +505,7 @@ export default function CafeScreen() {
             rotateEnabled={false}
             pitchEnabled={false}
             toolbarEnabled={false}>
-            <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
+            <Marker coordinate={at} {...pinAnchor(44)}>
               <MapPin color={theme.drink.ube} size={44} />
             </Marker>
           </MapView>

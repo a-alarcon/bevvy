@@ -56,6 +56,7 @@ export default function RootLayout() {
         <Stack.Protected guard={!!session && !needsSetup && !needsOnboarding}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="stamp/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="logged/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
           <Stack.Screen name="report" options={{ presentation: 'modal' }} />
           <Stack.Screen name="bug-report" options={{ presentation: 'modal' }} />

@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { ThemedText } from '@/components/themed-text';
 import { useProfile } from '@/hooks/use-profile';
+import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
@@ -33,6 +34,7 @@ export function LikeButton({
     const next = !liked;
     setBusy(true);
     setLiked(next);
+    haptic();
     setCount((c) => c + (next ? 1 : -1));
     const [table, column, id] = commentId ? ['comment_likes', 'comment_id', commentId] : ['likes', 'sip_id', sipId];
     const { error } = next

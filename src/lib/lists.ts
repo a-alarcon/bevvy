@@ -1,7 +1,15 @@
 import { supabase } from '@/lib/supabase';
 import type { Theme } from '@/theme';
 
-export type ListSpot = { place_id: string; position: number; places: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null };
+export type ListSpot = { place_id: string; position: number; places: {
+    id: string;
+    name: string | null;
+    area: string | null;
+    lat: number | null;
+    lng: number | null;
+    google_place_id: string | null;
+  } | null;
+};
 export type List = {
   id: string;
   user_id: string;
@@ -16,7 +24,7 @@ export type List = {
 
 export const LIST_COLUMNS =
   'id, user_id, name, description, visibility, ranked, created_at, profiles!lists_user_id_fkey(username, display_name), ' +
-  'list_spots(place_id, position, places(id, name, area, lat, lng))';
+  'list_spots(place_id, position, places(id, name, area, lat, lng, google_place_id))';
 
 export const VISIBILITY_LABEL = { public: 'Public', mutuals: 'Mutuals', private: 'Private' } as const;
 

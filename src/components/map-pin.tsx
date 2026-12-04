@@ -22,11 +22,25 @@ export function MapPin({ color, size = 34, count }: { color: string; size?: numb
   );
 }
 
+const PAD = 6; // styles.pin padding
+const TIP_BELOW_HEAD = 4; // the tip's 10pt box minus its -6 margin
+const TIP_OVERHANG = 1; // the rotated, rounded tip pokes about 1pt below its box
+
+/**
+ * Marker props that put the pin's tip, not its middle, on the spot. Android reads `anchor`; Apple Maps on
+ * iPhone ignores it and centers the view unless given `centerOffset`. Pass the same size as the MapPin.
+ */
+export function pinAnchor(size = 34) {
+  const height = PAD + size + TIP_BELOW_HEAD + PAD;
+  const tipUp = PAD - TIP_OVERHANG; // how far the tip sits above the view's bottom edge
+  return { anchor: { x: 0.5, y: (height - tipUp) / height }, centerOffset: { x: 0, y: -(height / 2 - tipUp) } };
+}
+
 const styles = StyleSheet.create({
   // Padding leaves room for the badge and shadow so the marker image isn't clipped.
-  pin: { alignItems: 'center', padding: 6 },
+  pin: { alignItems: 'center', padding: PAD },
   head: { borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 8px rgba(58, 22, 18, 0.3)' },
-  tip: { width: 10, height: 10, marginTop: -6, transform: [{ rotate: '45deg' }], borderRadius: 2 },
+  tip: { width: 10, height: 10, marginTop: TIP_BELOW_HEAD - 10, transform: [{ rotate: '45deg' }], borderRadius: 2 },
   badge: {
     position: 'absolute',
     top: 0,

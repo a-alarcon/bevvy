@@ -45,6 +45,19 @@ export async function loadCafeStats() {
   return { stats: byPlace as Map<string, CafeStats>, error: error?.message ?? null };
 }
 
+/** Bevvy's own average counts fully from this many sips; below it, Google's rating fills the rest. */
+export const BEVVY_TRUSTED_AT = 10;
+
+/**
+ * The star rating Explore shows: Bevvy's average weighted by how many sips back it (n of BEVVY_TRUSTED_AT),
+ * topped up with Google's rating. 0 sips = all Google; 10+ sips = all Bevvy. google = whether Google was used.
+ */
+export function blendedRating(st: { sips: number; avg: number } | undefined, g: { rating: number } | undefined) {
+  const w = st ? Math.min(st.sips, BEVVY_TRUSTED_AT) / BEVVY_TRUSTED_AT : 0;
+  if (!g || w === 1) return st ? { avg: st.avg, google: false } : null;
+  return { avg: w * (st?.avg ?? 0) + (1 - w) * g.rating, google: true };
+}
+
 /** Drink names containing the query, grouped case-insensitively, most logged first. */
 export async function searchDrinks(like: string) {
   // shortcut: groups up to 1000 matching sips here; a database view would scale better.
@@ -75,7 +88,7 @@ export function distanceKm(a: { latitude: number; longitude: number }, b: { lati
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLng / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 }
-export const kmText = (km: number) => (km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
+export { distanceText as kmText } from '@/lib/preferences'; // km or miles, from Preferences
 
 // Recent searches live on this phone only.
 const RECENT_KEY = 'bevvy.recentSearches';

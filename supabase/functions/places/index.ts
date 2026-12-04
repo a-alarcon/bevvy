@@ -10,6 +10,17 @@ const CAFE_TYPES = ['cafe', 'coffee_shop', 'tea_house', 'juice_shop', 'dessert_s
 const PLACE_ID = /^[A-Za-z0-9_-]{10,300}$/;
 const TOKEN = /^[A-Za-z0-9-]{1,36}$/;
 const MAX_DETAILS = 50; // each lookup is a billed Google "Pro" request
+const MAX_RATINGS = 20; // one Explore screen of spots; each is a billed Google "Enterprise" request
+const MATCH_METERS = 300; // a name match farther than this from our pin is probably another branch
+
+/** Straight-line meters between two points (haversine). */
+function meters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.latitude - a.latitude) * rad) / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(h));
+}
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -148,6 +159,45 @@ Deno.serve(async (req) => {
       }),
     );
     return json({ places: places.filter((p: { lat: number | null }) => p.lat !== null) });
+  }
+
+  // Google's star rating for Bevvy spots with few reviews, so Explore can lean on it until Bevvy has enough.
+  // By place ID when we have one, else the best name match near our pin. Shown live, never stored (Google's terms).
+  if (body.action === 'ratings') {
+    type Ask = { key: string; placeId?: string; name?: string; lat?: number; lng?: number };
+    const asks = (Array.isArray(body.spots) ? body.spots : [])
+      .filter((x): x is Ask => !!x && typeof (x as Ask).key === 'string' && (x as Ask).key.length <= 64)
+      .slice(0, MAX_RATINGS);
+
+    const found = await Promise.all(
+      asks.map(async (a) => {
+        if (typeof a.placeId === 'string' && PLACE_ID.test(a.placeId)) {
+          const res = await fetch(`${BASE}/places/${a.placeId}`, {
+            headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'rating,userRatingCount' },
+          });
+          if (!res.ok) return null;
+          const p = await res.json();
+          return p.rating ? { key: a.key, rating: p.rating, count: p.userRatingCount ?? 0 } : null;
+        }
+        const name = typeof a.name === 'string' ? a.name.trim().slice(0, 100) : '';
+        const at = { latitude: Number(a.lat), longitude: Number(a.lng) };
+        if (!name || !(Math.abs(at.latitude) <= 90 && Math.abs(at.longitude) <= 180)) return null;
+        const res = await fetch(`${BASE}/places:searchText`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': KEY,
+            'X-Goog-FieldMask': 'places.location,places.rating,places.userRatingCount',
+          },
+          body: JSON.stringify({ textQuery: name, pageSize: 1, locationBias: { circle: { center: at, radius: MATCH_METERS } } }),
+        });
+        if (!res.ok) return null;
+        const p = (await res.json()).places?.[0];
+        if (!p?.rating || !p.location || meters(at, p.location) > MATCH_METERS) return null;
+        return { key: a.key, rating: p.rating, count: p.userRatingCount ?? 0 };
+      }),
+    );
+    return json({ ratings: found.filter(Boolean) });
   }
 
   return json({ error: 'Unknown action' }, 400);

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import MapView, { Marker } from 'react-native-maps';
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { BackHeader } from '@/components/back-header';
-import { MapPin } from '@/components/map-pin';
+import { MapPin, pinAnchor } from '@/components/map-pin';
 import { drinkColor, tileFill } from '@/components/sip-card';
 import { PAGE_SIZE, passportItems, StampGrid } from '@/components/stamp-grid';
 import { Surface } from '@/components/surface';
@@ -17,6 +17,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
+import { supabase } from '@/lib/supabase';
 import { cityOf, loadVisits, stampsFrom, stickersFrom, type Visit } from '@/lib/visits';
 import { fonts, useTheme } from '@/theme';
 
@@ -44,6 +45,21 @@ export default function VisitsScreen() {
   const [bandHeight, setBandHeight] = useState(0);
   const [cardHeight, setCardHeight] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
+  const [mapHidden, setMapHidden] = useState(false); // they turned off "Show my sips on the map"
+
+  useEffect(() => {
+    if (isMe) return;
+    supabase
+      .from('profiles')
+      .select('hidden_sections')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const hide = ((data?.hidden_sections as string[] | undefined) ?? []).includes('visits_map');
+        setMapHidden(hide);
+        if (hide) setTab((t) => (t === 'map' ? 'history' : t));
+      });
+  }, [id, isMe]);
 
   useFocusEffect(
     useCallback(() => {
@@ -147,7 +163,7 @@ export default function VisitsScreen() {
               coordinate={{ latitude: s.place.lat as number, longitude: s.place.lng as number }}
               title={s.place.name ?? undefined}
               description={`${s.count} ${s.count === 1 ? 'visit' : 'visits'}`}
-              anchor={{ x: 0.5, y: 1 }}
+              {...pinAnchor(focused === s.place.id ? 42 : 34)}
               onCalloutPress={() => router.push({ pathname: '/cafe/[id]', params: { id: s.place.id } })}>
               <MapPin color={drinkColor(theme, s.latest.drink_type)} count={s.count} size={focused === s.place.id ? 42 : 34} />
             </Marker>
@@ -160,7 +176,7 @@ export default function VisitsScreen() {
           <BackHeader title="Visits" />
           <View style={styles.tabs} accessibilityRole="tablist">
             {segment('history', 'History')}
-            {segment('map', 'Map')}
+            {!mapHidden && segment('map', 'Map')}
             {segment('passport', 'Passport')}
             {tab === 'map' && pinned.length > 0 && (
               // Back to the starting view with every spot in frame.

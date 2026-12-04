@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { savePhotos, type PhotoDraft } from '@/lib/photos';
 import { googleDetails } from '@/lib/places';
+import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
 import { loadVisits } from '@/lib/visits';
 import { fonts, useTheme } from '@/theme';
@@ -150,6 +151,7 @@ export default function LogScreen() {
       // First sip at an event = its sticker, shown instead of the cafe stamp.
       const sticker = p.eventId && mine.filter((s) => s.event?.id === p.eventId).length === 1 ? p.eventId : null;
       const stampNumber = new Set(mine.map((s) => s.place_id)).size;
+      haptic('success');
       resetForm();
       router.setParams({ placeId: undefined, drinkName: undefined, drinkType: undefined, eventId: undefined }); // so they can prefill again next time
       router.navigate('/(tabs)/(profile)/profile');
@@ -160,6 +162,9 @@ export default function LogScreen() {
         });
       } else if (atThisCafe === 1) {
         router.push({ pathname: '/stamp/[id]', params: { id: p.place.id, n: String(stampNumber), day: p.fields.sipped_on } });
+      } else if (atThisCafe > 1) {
+        // A repeat visit: no new stamp, so "Sip logged" with your taste profile's progress instead.
+        router.push({ pathname: '/logged/[id]', params: { id: data.id, n: String(atThisCafe) } });
       }
       return null;
     } finally {

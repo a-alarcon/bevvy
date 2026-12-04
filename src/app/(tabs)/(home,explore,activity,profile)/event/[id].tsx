@@ -13,7 +13,7 @@ import { BackHeader } from '@/components/back-header';
 import { Pressable } from '@/components/pressable';
 import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
-import { MapPin } from '@/components/map-pin';
+import { MapPin, pinAnchor } from '@/components/map-pin';
 import { Surface } from '@/components/surface';
 import { socialsOf } from '@/components/socials-sheet';
 import { ThemedText } from '@/components/themed-text';
@@ -227,7 +227,7 @@ export default function EventScreen() {
               rotateEnabled={false}
               pitchEnabled={false}
               toolbarEnabled={false}>
-              <Marker coordinate={at} anchor={{ x: 0.5, y: 1 }}>
+              <Marker coordinate={at} {...pinAnchor(44)}>
                 <MapPin color={tint} size={44} />
               </Marker>
             </MapView>

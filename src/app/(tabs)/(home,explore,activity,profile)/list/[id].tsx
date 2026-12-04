@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
@@ -7,13 +7,15 @@ import MapView, { Marker } from 'react-native-maps';
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/back-header';
+import { GoogleAttribution } from '@/components/google-attribution';
 import { ListMosaic } from '@/components/list-mosaic';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
-import { loadCafeStats, type CafeStats } from '@/lib/explore';
+import { BEVVY_TRUSTED_AT, blendedRating, loadCafeStats, type CafeStats } from '@/lib/explore';
 import { LIST_COLUMNS, spotColor, spotsOf, spotsText, VISIBILITY_LABEL, type List } from '@/lib/lists';
+import { GOOGLE_SEARCH, googleRatings, type GoogleRating } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -30,6 +32,7 @@ export default function ListScreen() {
   const [visited, setVisited] = useState<Set<string>>(new Set());
   const [bookmarked, setBookmarked] = useState<Set<string>>(new Set());
   const [stats, setStats] = useState<Map<string, CafeStats>>(new Map());
+  const [gRatings, setGRatings] = useState<Map<string, GoogleRating>>(new Map());
   const [view, setView] = useState<'list' | 'map'>('list');
   const [followers, setFollowers] = useState<string[]>([]); // user IDs following this list
 
@@ -65,6 +68,17 @@ export default function ListScreen() {
   );
 
   const spots = list ? spotsOf(list) : [];
+
+  // Like Explore: spots with fewer than BEVVY_TRUSTED_AT sips borrow Google's stars (testing only).
+  const thin = spots.filter((s) => (stats.get(s.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
+  const loadRatings = useEffectEvent(() => {
+    googleRatings(thin).then(setGRatings, () => {});
+  });
+  const thinKey = GOOGLE_SEARCH ? thin.map((s) => s.id).join(',') : '';
+  useEffect(() => {
+    if (thinKey) loadRatings();
+  }, [thinKey]);
+  const usedGoogle = thin.some((s) => blendedRating(stats.get(s.id), gRatings.get(s.id))?.google);
   const mine = list?.user_id === userId;
   const author = list?.profiles?.display_name || list?.profiles?.username || '';
   const beenTo = spots.filter((s) => visited.has(s.id)).length;
@@ -220,7 +234,7 @@ export default function ListScreen() {
               spots.length > 0 && (
                 <View style={[styles.card, { backgroundColor: theme.card }]}>
                   {spots.map((s, i) => {
-                    const st = stats.get(s.id);
+                    const rating = blendedRating(stats.get(s.id), gRatings.get(s.id));
                     const been = visited.has(s.id);
                     const saved = bookmarked.has(s.id);
                     return (
@@ -236,7 +250,7 @@ export default function ListScreen() {
                             {s.name}
                           </ThemedText>
                           <ThemedText type="small" numberOfLines={1}>
-                            {[s.area?.split(',')[0], st && `★ ${st.avg.toFixed(1)}`].filter(Boolean).join(' · ')}
+                            {[s.area?.split(',')[0], rating && `★ ${rating.avg.toFixed(1)}`].filter(Boolean).join(' · ')}
                           </ThemedText>
                         </View>
                         {been ? (
@@ -259,6 +273,7 @@ export default function ListScreen() {
                       </Pressable>
                     );
                   })}
+                  {usedGoogle && <GoogleAttribution />}
                 </View>
               )
             )}

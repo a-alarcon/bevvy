@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Pressable as PlainPressable, StyleSheet, View } from 'react-native';
+import { Pressable as PlainPressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -39,6 +39,7 @@ export function showConfirm(d: { title: string; message?: string; confirmLabel: 
 export function DialogHost() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const d = useSyncExternalStore(
     (l) => {
       listeners.add(l);
@@ -71,15 +72,18 @@ export function DialogHost() {
                 {d.title}
               </ThemedText>
             )}
-            {d.actions.map((a, i) => (
-              <Pressable
-                key={a.label}
-                onPress={choose(a.onPress)}
-                accessibilityRole="button"
-                style={[styles.row, (i > 0 || d.title) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
-                <ThemedText style={{ color: a.destructive ? theme.error : theme.text }}>{a.label}</ThemedText>
-              </Pressable>
-            ))}
+            {/* Long lists (like Default city) scroll inside the sheet instead of running off the screen. */}
+            <ScrollView style={{ maxHeight: height * 0.6 }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
+              {d.actions.map((a, i) => (
+                <Pressable
+                  key={a.label}
+                  onPress={choose(a.onPress)}
+                  accessibilityRole="button"
+                  style={[styles.row, (i > 0 || d.title) && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}>
+                  <ThemedText style={{ color: a.destructive ? theme.error : theme.text }}>{a.label}</ThemedText>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
           <Pressable onPress={close} accessibilityRole="button" style={[styles.cancel, { backgroundColor: theme.card }]}>
             <ThemedText style={{ fontWeight: '600' }}>Cancel</ThemedText>

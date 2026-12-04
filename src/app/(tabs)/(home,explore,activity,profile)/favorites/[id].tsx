@@ -11,6 +11,7 @@ import { SpotTile, type Spot } from '@/components/spot-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
@@ -48,6 +49,7 @@ export default function FavoritesScreen() {
   // Unheart right from the grid; the tile goes at once and comes back if the save fails.
   async function unheart(s: Spot) {
     const before = spots;
+    haptic();
     setSpots((list) => list?.filter((x) => x.id !== s.id) ?? null);
     const { error } = await supabase.from('favorites').delete().eq('user_id', id).eq('place_id', s.id);
     if (error) {

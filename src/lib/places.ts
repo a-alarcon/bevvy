@@ -57,6 +57,40 @@ export async function searchGoogleNearby(lat: number, lng: number, radius: numbe
   return data.places;
 }
 
+export type GoogleRating = { rating: number; count: number };
+// Looked up once per spot per app session (null = Google has no match), so scrolling Explore doesn't re-bill.
+const ratingCache = new Map<string, GoogleRating | null>();
+
+/**
+ * Google's star rating for Bevvy spots, keyed by place id: by Google ID when the spot has one, else a name match
+ * within 300 m of its pin. Testing only (GOOGLE_SEARCH), shown live and never stored, like all Google data.
+ */
+export async function googleRatings(
+  spots: { id: string; name: string | null; lat: number | null; lng: number | null; google_place_id?: string | null }[],
+): Promise<Map<string, GoogleRating>> {
+  const ask = spots
+    .filter((s) => !ratingCache.has(s.id) && (s.google_place_id || (s.name && s.lat !== null && s.lng !== null)))
+    .slice(0, 20); // the function's limit; the rest are asked for on the next call
+  if (GOOGLE_SEARCH && ask.length) {
+    const { data, error } = await supabase.functions.invoke('places', {
+      body: {
+        action: 'ratings',
+        spots: ask.map((s) => ({ key: s.id, placeId: s.google_place_id ?? undefined, name: s.name, lat: s.lat, lng: s.lng })),
+      },
+    });
+    if (!error) {
+      for (const s of ask) ratingCache.set(s.id, null);
+      for (const r of (data.ratings ?? []) as (GoogleRating & { key: string })[]) ratingCache.set(r.key, { rating: r.rating, count: r.count });
+    }
+  }
+  const out = new Map<string, GoogleRating>();
+  for (const s of spots) {
+    const r = ratingCache.get(s.id);
+    if (r) out.set(s.id, r);
+  }
+  return out;
+}
+
 /** An OpenStreetMap result. ODbL allows saving all of it, with "© OpenStreetMap contributors" credit. */
 export type OsmPlace = { osmId: string; name: string; area: string | null; lat: number; lng: number };
 
