@@ -9,6 +9,7 @@ import { PhotoPicker } from '@/components/photo-picker';
 import { StarRating } from '@/components/star-rating';
 import { TagPicker } from '@/components/tag-picker';
 import { FieldLabel } from '@/components/field-label';
+import { FriendsPicker } from '@/components/friends-picker';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import type { PhotoDraft } from '@/lib/photos';
@@ -142,6 +143,8 @@ export type SipFields = {
   price: number | null;
   per_drink: boolean; // each extra drink has its own rating and notes
   extra_drinks: ExtraDrink[]; // drinks 2+ in this post
+  tagged: string[]; // people you follow, mentioned on the post
+  invited: string[]; // people asked to cross-post it; who accepted is theirs to set, so it isn't here
   sipped_on: string; // 'YYYY-MM-DD'
 };
 
@@ -203,6 +206,7 @@ export function SipForm({
     })),
   );
   const [perDrink, setPerDrink] = useState(initial?.per_drink ?? false);
+  const [people, setPeople] = useState({ tagged: initial?.tagged ?? [], invited: initial?.invited ?? [] });
   const eachRated = extras.length > 0 && perDrink;
   const updateExtra = (key: number, patch: Partial<DrinkFields>) =>
     setExtras((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
@@ -286,6 +290,8 @@ export function SipForm({
               ]
             : [],
         ),
+        tagged: people.tagged,
+        invited: people.invited,
         sipped_on: day,
       },
       photos,
@@ -446,6 +452,14 @@ export function SipForm({
       )}
 
       <PhotoPicker photos={photos} onChange={setPhotos} />
+
+      <View style={styles.field}>
+        <ThemedText style={styles.heading}>With friends</ThemedText>
+        <FriendsPicker tagged={people.tagged} invited={people.invited} onChange={setPeople} />
+        <ThemedText type="small">
+          Tagged friends are named on your sip. A cross-post also shows on their profile once they accept.
+        </ThemedText>
+      </View>
 
       <View style={styles.field}>
         <ThemedText style={styles.heading}>Sip details</ThemedText>

@@ -1,4 +1,5 @@
 import { DRINK_TYPES } from '@/components/sip-form';
+import { postedBy } from '@/lib/people';
 import { supabase } from '@/lib/supabase';
 
 /** The sip columns a taste profile is built from. */
@@ -55,6 +56,6 @@ export function tasteFrom(sips: TasteSip[]): Taste {
 
 // shortcut: loads up to 1000 sips and adds them up here; move to a database view if people log more.
 export async function loadTaste(userId: string) {
-  const { data, error } = await supabase.from('sips').select(TASTE_COLUMNS).eq('user_id', userId).limit(1000);
+  const { data, error } = await supabase.from('sips').select(TASTE_COLUMNS).or(postedBy(userId)).limit(1000); // cross-posts count too
   return { taste: tasteFrom((data as unknown as TasteSip[] | null) ?? []), error: error?.message ?? null };
 }

@@ -18,10 +18,12 @@ import { showConfirm, showSheet } from '@/components/dialogs';
 import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { drinksOf } from '@/lib/reviews';
+import { nameOf, usePeople } from '@/lib/people';
 import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
 
 type Sip = FeedSip & {
+  invited: string[];
   value: number;
   ambiance: number | null;
   visibility: string;
@@ -55,7 +57,7 @@ export default function SipScreen() {
       (async () => {
         const { data, error } = await supabase
           .from('sips')
-          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method, served, milk, sweetness, flavors, price`)
+          .select(`${FEED_SIP_COLUMNS}, value, ambiance, visibility, order_method, served, milk, sweetness, flavors, price, invited`)
           .order('created_at', { referencedTable: 'sip_photos' })
           .eq('id', id)
           .maybeSingle();
@@ -78,6 +80,32 @@ export default function SipScreen() {
   );
 
   const mine = !!sip && sip.user_id === userId;
+  const people = usePeople(sip ? [...sip.invited, ...sip.tagged] : []);
+  const me = userId ?? '';
+  const invitedMe = !!sip && sip.invited.includes(me) && !sip.collab_ids.includes(me);
+  const crossedMe = !!sip && sip.collab_ids.includes(me);
+  const taggedMe = !!sip && sip.tagged.includes(me);
+  const [busy, setBusy] = useState(false);
+
+  // Your answer to a cross-post invite, or taking it off your profile later.
+  async function answer(accept: boolean) {
+    if (!sip) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('answer_cross_post', { sip: sip.id, accept });
+    setBusy(false);
+    if (error) return Alert.alert('Could not save', error.message);
+    setSip({
+      ...sip,
+      collab_ids: accept ? [...sip.collab_ids, me] : sip.collab_ids.filter((x) => x !== me),
+      invited: accept ? sip.invited : sip.invited.filter((x) => x !== me),
+    });
+  }
+  async function removeTag() {
+    if (!sip) return;
+    const { error } = await supabase.rpc('remove_my_tag', { sip: sip.id });
+    if (error) return Alert.alert('Could not remove your tag', error.message);
+    setSip({ ...sip, tagged: sip.tagged.filter((x) => x !== me) });
+  }
 
   function remove() {
     showConfirm({
@@ -105,6 +133,8 @@ export default function SipScreen() {
     if (!sip) return;
     const name = sip.profiles?.display_name || sip.profiles?.username || 'this person';
     showSheet([
+      ...(crossedMe ? [{ label: 'Remove from my profile', onPress: () => answer(false) }] : []),
+      ...(taggedMe ? [{ label: 'Remove my tag', onPress: removeTag }] : []),
       { label: `Block ${name}`, destructive: true, onPress: () => confirmBlock(sip.user_id, name, () => router.back()) },
       { label: 'Report sip', destructive: true, onPress: () => openReport('sip', sip.id, `${sip.drink_name} by ${name}`) },
     ]);
@@ -170,6 +200,58 @@ export default function SipScreen() {
           </Pressable>
           <FollowButton targetId={sip.user_id} following={following} onChange={setFollowing} />
         </View>
+
+        {/* Friends on this sip: cross-posters, then tagged. Invites not yet answered aren't shown to others. */}
+        {[...sip.collab_ids, ...sip.tagged].some((x) => people.has(x)) && (
+          <View style={styles.tags}>
+            {[...sip.collab_ids.map((x) => ({ id: x, role: 'Cross-posted' })), ...sip.tagged.map((x) => ({ id: x, role: 'With' }))].flatMap(
+              ({ id: pid, role }) => {
+                const p = people.get(pid);
+                return p
+                  ? [
+                      <Pressable
+                        key={pid}
+                        onPress={() => router.push({ pathname: '/user/[id]', params: { id: pid } })}
+                        accessibilityRole="link"
+                        style={[styles.tag, { backgroundColor: theme.text + '10' }]}>
+                        <ThemedText type="small" style={{ opacity: 1 }}>
+                          {role}{' '}
+                          <ThemedText type="small" style={{ opacity: 1, fontWeight: '600' }}>
+                            {nameOf(p)}
+                          </ThemedText>
+                        </ThemedText>
+                      </Pressable>,
+                    ]
+                  : [];
+              },
+            )}
+          </View>
+        )}
+
+        {invitedMe && (
+          <View style={[styles.invite, { backgroundColor: theme.card }]}>
+            <ThemedText>
+              <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText> asked you to cross-post this sip. It will show on your profile
+              too.
+            </ThemedText>
+            <View style={styles.inviteButtons}>
+              <Pressable
+                onPress={() => answer(true)}
+                disabled={busy}
+                accessibilityRole="button"
+                style={[styles.inviteButton, { backgroundColor: theme.primary }]}>
+                <ThemedText style={{ color: theme.onPrimary, fontWeight: '600' }}>Accept</ThemedText>
+              </Pressable>
+              <Pressable
+                onPress={() => answer(false)}
+                disabled={busy}
+                accessibilityRole="button"
+                style={[styles.inviteButton, { backgroundColor: theme.text + '10' }]}>
+                <ThemedText style={{ fontWeight: '600' }}>Decline</ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        )}
 
         <View style={[styles.hero, { ...tileFill(drinkColor(theme, sip.drink_type)) }]}>
           {sip.sip_photos.length > 0 && (
@@ -348,6 +430,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   chevron: { fontFamily: fonts.serif, fontSize: 24, opacity: 0.4 },
   subtitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  invite: { borderRadius: 20, padding: 16, gap: 12 },
+  inviteButtons: { flexDirection: 'row', gap: 10 },
+  inviteButton: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   drinkSection: { borderRadius: 20, padding: 16, gap: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },

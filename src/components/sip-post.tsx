@@ -7,6 +7,7 @@ import { LikeButton } from '@/components/like-button';
 import { Pressable } from '@/components/pressable';
 import { countOf, drinkColor, tileFill, type FeedSip } from '@/components/sip-card';
 import { ThemedText } from '@/components/themed-text';
+import { namesText, usePeople } from '@/lib/people';
 import { photoUrl } from '@/lib/photos';
 import { drinksOf, drinksText } from '@/lib/reviews';
 import { timeAgo } from '@/lib/time';
@@ -21,6 +22,13 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
   const open = () => router.push({ pathname: '/sip/[id]', params: { id: sip.id } });
   const comments = countOf(sip.comments);
   const drinks = drinksOf(sip);
+  // ?? []: feeds saved on the phone before friends existed don't have these.
+  const collabIds = sip.collab_ids ?? [];
+  const taggedIds = sip.tagged ?? [];
+  const people = usePeople([...collabIds, ...taggedIds]);
+  const pick = (ids: string[]) => ids.flatMap((id) => people.get(id) ?? []);
+  const crossed = namesText(pick(collabIds)); // cross-posted: named as posters
+  const withText = namesText(pick(taggedIds));
   const stars = (taste: number) => (
     <ThemedText style={{ color: theme.star, letterSpacing: 1 }} accessibilityLabel={`${taste} stars`}>
       {'★'.repeat(Math.round(taste))}
@@ -31,7 +39,7 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${who} logged ${drinksText(sip)}`}
+      accessibilityLabel={`${who}${crossed ? ` & ${crossed}` : ''} logged ${drinksText(sip)}${withText ? ` with ${withText}` : ''}`}
       style={[styles.card, { backgroundColor: theme.card }]}>
       <Pressable
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: sip.user_id } })}
@@ -40,10 +48,17 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
         <Avatar name={who} size={36} />
         <View style={styles.flex}>
           <ThemedText numberOfLines={1}>
-            <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText> logged {drinks.length > 1 ? `${drinks.length} drinks` : 'a drink'}
+            <ThemedText style={{ fontWeight: '600' }}>{who}</ThemedText>
+            {crossed && (
+              <>
+                {' & '}
+                <ThemedText style={{ fontWeight: '600' }}>{crossed}</ThemedText>
+              </>
+            )}{' '}
+            logged {drinks.length > 1 ? `${drinks.length} drinks` : 'a drink'}
           </ThemedText>
           <ThemedText type="small" numberOfLines={1}>
-            {[where, sip.created_at && timeAgo(sip.created_at)].filter(Boolean).join(' · ')}
+            {[withText && `with ${withText}`, where, sip.created_at && timeAgo(sip.created_at)].filter(Boolean).join(' · ')}
           </ThemedText>
         </View>
       </Pressable>

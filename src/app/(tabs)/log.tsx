@@ -17,6 +17,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { savePhotos, type PhotoDraft } from '@/lib/photos';
 import { googleDetails } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
+import { loadVisits } from '@/lib/visits';
 import { fonts, useTheme } from '@/theme';
 
 /** A sip that couldn't be posted, kept on the phone (design p.56). auto = post it by itself once back online. */
@@ -143,12 +144,12 @@ export default function LogScreen() {
         Alert.alert('Sip posted', `Your ${p.fields.drink_name} is up now that you're back online.`);
         return null;
       }
-      // First sip at this cafe = a new passport stamp.
-      const { data: mine } = await supabase.from('sips').select('place_id, event_id').eq('user_id', p.userId);
-      const atThisCafe = (mine ?? []).filter((s) => s.place_id === p.place.id).length;
+      // First sip at this cafe = a new passport stamp. Counted like the passport, so cross-posts that stamped you count too.
+      const mine = (await loadVisits(p.userId)).visits.filter((v) => v.stamps);
+      const atThisCafe = mine.filter((s) => s.place_id === p.place.id).length;
       // First sip at an event = its sticker, shown instead of the cafe stamp.
-      const sticker = p.eventId && (mine ?? []).filter((s) => s.event_id === p.eventId).length === 1 ? p.eventId : null;
-      const stampNumber = new Set((mine ?? []).map((s) => s.place_id)).size;
+      const sticker = p.eventId && mine.filter((s) => s.event?.id === p.eventId).length === 1 ? p.eventId : null;
+      const stampNumber = new Set(mine.map((s) => s.place_id)).size;
       resetForm();
       router.setParams({ placeId: undefined, drinkName: undefined, drinkType: undefined, eventId: undefined }); // so they can prefill again next time
       router.navigate('/(tabs)/(profile)/profile');

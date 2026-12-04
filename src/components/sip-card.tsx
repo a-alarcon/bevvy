@@ -23,6 +23,8 @@ export type FeedSip = {
   flavors: string[] | null;
   per_drink: boolean;
   extra_drinks: ExtraDrink[];
+  tagged: string[];
+  collab_ids: string[]; // friends who accepted a cross-post
   profiles: { username: string | null; display_name: string | null } | null;
   places: { name: string | null; area: string | null } | null;
   likes: { count: number }[];
@@ -32,7 +34,7 @@ export type FeedSip = {
 
 /** Columns a FeedSip needs, for .select(). */
 export const FEED_SIP_COLUMNS =
-  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, created_at, flavors, per_drink, extra_drinks, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count), sip_photos(path, created_at)';
+  'id, user_id, place_id, drink_name, drink_type, taste, notes, sipped_on, created_at, flavors, per_drink, extra_drinks, tagged, collab_ids, profiles!sips_user_id_fkey(username, display_name), places(name, area), likes(count), comments(count), sip_photos(path, created_at)';
 
 /** Embedded counts arrive as [{ count }]. */
 export const countOf = (rows: { count: number }[] | undefined) => rows?.[0]?.count ?? 0;

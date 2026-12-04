@@ -14,6 +14,7 @@ import { TasteCard } from '@/components/taste-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile, type Profile } from '@/hooks/use-profile';
+import { postedBy } from '@/lib/people';
 import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
@@ -62,12 +63,12 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
           supabase
             .from('sips')
             .select('id, drink_name, drink_type, taste, sipped_on, place_id, places(name, area, google_place_id), sip_photos(path)')
-            .eq('user_id', userId)
+            .or(postedBy(userId)) // cross-posts they accepted show on their profile too
             .order('sipped_on', { ascending: false })
             .order('created_at', { ascending: false })
             .limit(10),
           // shortcut: loads every sip's rating and taste columns (up to 1000); move to a database view if people log more.
-          supabase.from('sips').select(TASTE_COLUMNS).eq('user_id', userId).limit(1000),
+          supabase.from('sips').select(TASTE_COLUMNS).or(postedBy(userId)).limit(1000),
           count('follower_id'),
           count('followee_id'),
           // The first 4 hearted are the "top 4" (design p. 42).

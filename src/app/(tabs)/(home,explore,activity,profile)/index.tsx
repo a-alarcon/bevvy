@@ -76,7 +76,7 @@ export default function HomeScreen() {
       return true;
     };
     if (tab === 'following') {
-      // shortcut: sends the whole followee list in the URL; fine for a few hundred follows, use a database view beyond that.
+      // shortcut: sends the whole followee list in the URL twice (posts and cross-posts); fine for a hundred or so follows, use a database view beyond that.
       const { data, error: followsError } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);
       if (followsError && showSaved()) return;
       const ids = (data ?? []).map((f) => f.followee_id);
@@ -93,7 +93,7 @@ export default function HomeScreen() {
         setSips([]);
         return;
       }
-      query = query.in('user_id', ids);
+      query = query.or(`user_id.in.(${ids.join(',')}),collab_ids.ov.{${ids.join(',')}}`); // their sips and cross-posts they accepted
     } else {
       // RLS already limits this to public sips, mutuals' sips and your own; keep your private ones out of the Feed.
       query = query.neq('visibility', 'private');
