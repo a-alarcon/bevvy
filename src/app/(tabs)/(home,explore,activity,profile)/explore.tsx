@@ -96,16 +96,19 @@ export default function ExploreScreen() {
   const [myTypes, setMyTypes] = useState<string[]>([]);
   const map = useRef<MapView>(null);
   const [controlsBottom, setControlsBottom] = useState(0);
-  const box = useRef({ w: 0, h: 0, sheetTop: 0 }); // map size and where the Nearby card starts, for aroundMe
+  const box = useRef({ w: 0, h: 0, sheetBottom: 0 }); // map size and where the Nearby card ends, for aroundMe
 
   /**
    * A region that puts `me` halfway between the top controls and the Nearby card instead of the screen's middle.
    * shortcut: iPhone only (Apple Maps centers on the whole view); Android's Google map keeps the plain middle.
    */
   function aroundMe(me: { latitude: number; longitude: number }, delta: number) {
-    const { w, h, sheetTop } = box.current;
+    const { w, h, sheetBottom } = box.current;
     const plain = { ...me, latitudeDelta: delta, longitudeDelta: delta };
-    if (Platform.OS !== 'ios' || !w || !h || !sheetTop) return plain;
+    if (Platform.OS !== 'ios' || !w || !h || !sheetBottom) return plain;
+    // The card's top as if it were full: its real height changes with how many spots are in view, which moved
+    // your dot a little every other tap.
+    const sheetTop = sheetBottom - NEARBY_FULL_HEIGHT;
     // The map fits the region, so on a tall screen the width decides how much latitude shows top to bottom.
     const latSpan = Math.max(delta, (delta * Math.cos((me.latitude * Math.PI) / 180) * h) / w);
     const shiftPx = h / 2 - (controlsBottom + sheetTop) / 2;
@@ -469,9 +472,7 @@ export default function ExploreScreen() {
           })}
         </MapView>
 
-        <View
-          style={[styles.floating, { top: insets.top + 8 }]}
-          onLayout={(e) => setControlsBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+        <View style={[styles.floating, { top: insets.top + 8 }]}>
           <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
             {toggle}
             <Pressable onPress={() => setMode('search')} accessibilityRole="search" style={styles.flex}>
@@ -486,7 +487,13 @@ export default function ExploreScreen() {
               </Surface>
             </Pressable>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+            // The controls end at the chips. "Search here" comes and goes below them, so it must not count,
+            // or your dot and the compass would shift every time it shows.
+            onLayout={(e) => setControlsBottom(insets.top + 8 + e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
             {chip('all', 'All', !drink, () => setDrink(null))}
             {drinkChips.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
           </ScrollView>
@@ -553,7 +560,7 @@ export default function ExploreScreen() {
           <Surface
             style={[styles.sheet, { bottom: insets.bottom + 10 }]}
             onLayout={(e) => {
-              box.current.sheetTop = e.nativeEvent.layout.y;
+              box.current.sheetBottom = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
             }}>
             <ThemedText style={styles.sheetTitle}>
               Nearby · {total} {total === 1 ? 'spot' : 'spots'}
@@ -873,6 +880,9 @@ export default function ExploreScreen() {
     </ThemedView>
   );
 }
+
+// The Nearby card at its tallest: padding, title, gap, the 200pt list, padding.
+const NEARBY_FULL_HEIGHT = 16 + 26 + 6 + 200 + 16;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
