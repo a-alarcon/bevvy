@@ -1,8 +1,8 @@
 // Terms and Privacy texts for the Help page.
-// shortcut: plain-language drafts written for review, not by a lawyer. Fill in CONTACT_EMAIL and have them checked before launch.
+// shortcut: plain-language drafts written for review, not by a lawyer. Have them checked before launch.
 
 /** Where people write about their data or these terms. */
-export const CONTACT_EMAIL = '[your contact email]';
+export const CONTACT_EMAIL = 'aldrian.alarcon@gmail.com';
 export const LEGAL_UPDATED = '4 December 2026';
 
 export type DocSection = { heading: string; body: string };
