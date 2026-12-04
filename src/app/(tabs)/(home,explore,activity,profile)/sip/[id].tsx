@@ -10,6 +10,7 @@ import { BackHeader } from '@/components/back-header';
 import { FollowButton } from '@/components/follow-button';
 import { LikeButton } from '@/components/like-button';
 import { FEED_SIP_COLUMNS, countOf, drinkColor, tileFill, type FeedSip } from '@/components/sip-card';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { MILKS, ORDER_METHODS, SERVED, VISIBILITY } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -38,7 +39,7 @@ type Sip = FeedSip & {
 
 const labelOf = (options: readonly { value: string; label: string }[], v: string | null) => options.find((o) => o.value === v)?.label;
 
-// shortcut: no share or mute for a single sip.
+// shortcut: no share-the-sip link or mute from a single sip (the photo viewer shares photos).
 export default function SipScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,6 +49,7 @@ export default function SipScreen() {
   const [following, setFollowing] = useState(false);
   const [liked, setLiked] = useState(false);
   const [page, setPage] = useState(0);
+  const [viewing, setViewing] = useState<number | null>(null); // full-screen photo index
   const heroWidth = useWindowDimensions().width - 40; // screen minus the 20pt side padding
   const [error, setError] = useState<string | null>(null);
 
@@ -264,13 +266,15 @@ export default function SipScreen() {
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / heroWidth))}
               style={StyleSheet.absoluteFill}>
               {sip.sip_photos.map((p, i) => (
-                <Image
+                <Pressable
                   key={p.path}
-                  source={{ uri: photoUrl(p.path) }}
-                  style={{ width: heroWidth, height: '100%' }}
-                  contentFit="cover"
+                  onPress={() => setViewing(i)}
+                  accessibilityRole="imagebutton"
                   accessibilityLabel={`Photo ${i + 1} of ${sip.sip_photos.length}`}
-                />
+                  accessibilityHint="Opens full screen"
+                  style={{ width: heroWidth, height: '100%' }}>
+                  <Image source={{ uri: photoUrl(p.path) }} style={styles.flex} contentFit="cover" />
+                </Pressable>
               ))}
             </ScrollView>
           )}
@@ -297,6 +301,14 @@ export default function SipScreen() {
             ))}
           </View>
         )}
+        <PhotoViewer
+          paths={sip.sip_photos.map((p) => p.path)}
+          start={viewing}
+          onClose={() => setViewing(null)}
+          author={who}
+          caption={[sip.drink_name, sip.places?.name].filter(Boolean).join(' · ')}
+          likes={countOf(sip.likes)}
+        />
 
         <View style={styles.titleRow}>
           <Pressable

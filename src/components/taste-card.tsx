@@ -1,3 +1,4 @@
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
@@ -31,7 +32,19 @@ export function TasteSplit({ taste }: { taste: Taste }) {
 }
 
 /** "Your taste" on a profile: locked until TASTE_UNLOCK sips, then the split, top flavors and a link to the full page. */
-export function TasteCard({ taste, title, isMe, onOpen }: { taste: Taste; title: string; isMe: boolean; onOpen: () => void }) {
+export function TasteCard({
+  taste,
+  title,
+  isMe,
+  onOpen,
+  shared = [],
+}: {
+  taste: Taste;
+  title: string;
+  isMe: boolean;
+  onOpen: () => void;
+  shared?: string[]; // drinks you both love, on someone else's profile
+}) {
   const theme = useTheme();
   const locked = taste.total < TASTE_UNLOCK;
   if (locked && !isMe) return null;
@@ -89,6 +102,14 @@ export function TasteCard({ taste, title, isMe, onOpen }: { taste: Taste; title:
               ))}
             </View>
           )}
+          {shared.length > 0 && (
+            <View style={[styles.shared, { borderColor: theme.text + '22' }]}>
+              <SymbolView name={{ ios: 'heart.fill', android: 'favorite' }} size={14} tintColor={theme.pink} />
+              <ThemedText type="small" style={{ opacity: 1 }}>
+                You both like {shared.length === 1 ? shared[0] : `${shared.slice(0, -1).join(', ')} and ${shared.at(-1)}`}
+              </ThemedText>
+            </View>
+          )}
         </>
       )}
     </View>
@@ -97,6 +118,7 @@ export function TasteCard({ taste, title, isMe, onOpen }: { taste: Taste; title:
 
 const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: 16, gap: 10 },
+  shared: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   caps: { letterSpacing: 1.5, textTransform: 'uppercase', fontWeight: '700' },
   bar: { flexDirection: 'row', gap: 3, height: 10 },

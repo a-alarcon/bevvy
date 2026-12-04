@@ -67,6 +67,8 @@ export default function HomeScreen() {
       .order('created_at', { referencedTable: 'sip_photos' })
       .limit(30);
     // Couldn't reach Bevvy (offline): keep showing the saved feed instead of an empty one.
+    // People you muted (Mute on their profile) stay out of both feeds; only you can read your mutes.
+    const mutedIds = async () => ((await supabase.from('mutes').select('muted_id')).data ?? []).map((m) => m.muted_id as string);
     const showSaved = () => {
       const saved = drink ? null : savedFeed(tab, userId);
       if (!saved) return false;
@@ -77,9 +79,12 @@ export default function HomeScreen() {
     };
     if (tab === 'following') {
       // shortcut: sends the whole followee list in the URL twice (posts and cross-posts); fine for a hundred or so follows, use a database view beyond that.
-      const { data, error: followsError } = await supabase.from('follows').select('followee_id').eq('follower_id', userId);
+      const [{ data, error: followsError }, muted] = await Promise.all([
+        supabase.from('follows').select('followee_id').eq('follower_id', userId),
+        mutedIds(),
+      ]);
       if (followsError && showSaved()) return;
-      const ids = (data ?? []).map((f) => f.followee_id);
+      const ids = (data ?? []).map((f) => f.followee_id).filter((id) => !muted.includes(id));
       if (ids.length === 0) {
         // Your feed is quiet: suggest a few people (the newest ones, like onboarding).
         const { data: ppl } = await supabase
@@ -98,6 +103,8 @@ export default function HomeScreen() {
       // RLS already limits this to public sips, mutuals' sips and your own; keep your private ones out of the Feed.
       query = query.neq('visibility', 'private');
       if (drink) query = query.eq('drink_type', drink);
+      const muted = await mutedIds();
+      if (muted.length) query = query.not('user_id', 'in', `(${muted.join(',')})`);
     }
     const { data, error } = await query;
     if (error && showSaved()) return;

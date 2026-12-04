@@ -18,7 +18,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 | P6 | **List rows** (thumbnail, ★, chevron) | ◐ | Done on drink ranking, list page, cafe menu. Explore search results and Nearby still plain. |
 | P7 | **Section headers** with amber "See all" | ✅ | Home, profile, cafe, event, explore. |
 | P8 | **Stat cards** with dividers | ✅ | Profile, drink page, reviews summary. |
-| P9 | **Avatar stacks** | ◐ | Profile "Followed by", event "going" row. Cafe "Arlson and Jed logged sips here" has avatars. Event Who's going has no overlapping stack + "+32". |
+| P9 | **Avatar stacks** | ✅ | Profile "Followed by", event "going" row and Who's going stack with "+N". Cafe "Arlson and Jed logged sips here" has avatars. |
 | P10 | **Empty states** (icon circle, serif title, pill) | ✅ | Explore, Reviews, Events. |
 | P11 | **Floating actions** | ✅ | "+ Log a sip" pill on cafe page; glass Interested / I'm going bar on events. Vendor and drink pages use in-page buttons. |
 | P12 | **Detail headers** (round back, share, •••) | ✅ | |
@@ -28,7 +28,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Sign-in and setup (p.4–6)**
 - ✅ Progress bar across sign-in, code, profile, onboarding.
 - ✅ Code screen: one box per digit (8), "Resend code in 0:59".
-- ☐ Continue with Apple / Google.
+- ☐ Continue with Apple / Google (skipped: needs an Apple developer account and OAuth setup).
 - ◐ Profile setup: "✓ Available" check is done; no camera badge / photo.
 
 **Onboarding (p.7–9)**
@@ -72,9 +72,9 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Profile (p.59–63, 84–89)**
 - ✅ Taste card with color bar, legend, chips, locked state.
 - ✅ Recent visits tiles, Visits / Lists / Bookmarks rows with icons, "Followed by", mutuals-only note.
-- ☐ "You both like Ube and Matcha" line on someone else's taste card.
-- ☐ Mute in the ••• sheet (Share, Copy link, Block, Report exist).
-- ☐ Full-screen photo viewer (p.85: dark, "1 / 3", share, author line).
+- ✅ "You both like Ube and Matcha" line on someone else's taste card.
+- ✅ Mute in the ••• sheet (hides their sips from Home Following and Feed).
+- ✅ Full-screen photo viewer (p.85: dark, "1 / 3", share, author line).
 
 **Taste profile (p.61–62)** ✅ "Where you sip", chips sized by count.
 
@@ -86,7 +86,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Segmented Followers / Following.
 - ✅ Search box.
 - ✅ Remove follower (with the confirm card) on your own Followers list.
-- ☐ "Followed by …" line under names.
+- ✅ "Followed by …" line under names.
 
 **Edit profile (p.84)** ◐ Uppercase labels, Home city, Instagram. ☐ Photo with camera badge (needs profile photos).
 
@@ -102,7 +102,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu with "+ Add", floating Log a sip.
 - ✅ Socials sheet (Instagram, TikTok, Facebook, Website with "Open"). ☐ "Latest on Instagram" photos and follower counts.
 - ✅ "Save to" sheet with checkboxes for Favorites / Want to try / your lists.
-- ☐ "Suggest an edit" and "Other branches" under Details.
+- ◐ "Suggest an edit" under Details ✅; "Other branches" ☐.
 
 **Pop-up vendor (p.104–105)** ✅ Header card, action tiles, Next appearance, Appearances with date column, reviews, menu.
 
@@ -115,7 +115,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ◐ Event rows use a colored date tile, not the gradient tile with the event name on it.
 - ✅ Empty state.
 - ✅ Event page: map header, kind pill, icon meta, Directions / Interested / Add to calendar, going row, poster, About chips, HOST badge, organizer card, floating bar.
-- ☐ Who's going: overlapping avatar stack with "+32 and more".
+- ✅ Who's going: overlapping avatar stack with "+N".
 
 ## Suggested order (what's left)
 

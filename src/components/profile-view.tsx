@@ -19,7 +19,7 @@ import { postedBy } from '@/lib/people';
 import { photoUrl } from '@/lib/photos';
 import { googleDetails, type GooglePlace } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
-import { TASTE_COLUMNS, tasteFrom, type Taste, type TasteSip } from '@/lib/taste';
+import { loadTaste, sharedLoves, TASTE_COLUMNS, TASTE_UNLOCK, tasteFrom, type Taste, type TasteSip } from '@/lib/taste';
 import { fonts, useTheme } from '@/theme';
 
 type SipRow = {
@@ -45,6 +45,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
   const [sips, setSips] = useState<SipRow[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [taste, setTaste] = useState<Taste | null>(null);
+  const [shared, setShared] = useState<string[]>([]); // drinks you both love, on someone else's profile
   const [favorites, setFavorites] = useState<Spot[]>([]);
   const [favoriteCount, setFavoriteCount] = useState(0);
   const [listCount, setListCount] = useState<number | null>(null);
@@ -92,7 +93,14 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
         setListCount(lists.count ?? 0);
         setBookmarkCount(bookmarks?.count ?? 0);
         const all = (tastes.data as unknown as TasteSip[] | null) ?? [];
-        setTaste(tasteFrom(all));
+        const theirs = tasteFrom(all);
+        setTaste(theirs);
+        // "You both like Ube and Matcha" (design p.85), once both of you have logged enough to have a taste.
+        if (!isMe && viewer && theirs.total >= TASTE_UNLOCK) {
+          loadTaste(viewer).then(({ taste: mine }) => {
+            if (!cancelled) setShared(mine.total >= TASTE_UNLOCK ? sharedLoves(mine, theirs) : []);
+          });
+        }
 
         // "Followed by Jed, Steven and 12 others" on someone else's profile (design p.85).
         if (!isMe && viewer) {
@@ -223,6 +231,7 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
         {taste && shows('taste') && (
           <TasteCard
             taste={taste}
+            shared={shared}
             isMe={isMe}
             title={isMe ? 'Your taste' : `${name.split(' ')[0]}'s taste`}
             onOpen={() => router.push({ pathname: '/taste/[id]', params: { id: userId } })}

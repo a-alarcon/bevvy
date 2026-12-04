@@ -13,13 +13,14 @@ import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
+import { loadPeople, nameOf } from '@/lib/people';
 import { supabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/theme';
 
 type Person = { id: string; username: string | null; display_name: string | null };
 type Tab = 'followers' | 'following';
 
-// shortcut: no "followed by" line; search filters the first 200 people only. Add paging and a server search when someone has more.
+// shortcut: search filters the first 200 people only. Add paging and a server search when someone has more.
 export default function FollowsScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: Tab }>();
@@ -31,6 +32,7 @@ export default function FollowsScreen() {
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [mine, setMine] = useState<Set<string>>(new Set()); // who I follow, for the buttons
   const [query, setQuery] = useState('');
+  const [followedBy, setFollowedBy] = useState<Map<string, string[]>>(new Map()); // person -> names of people you follow who follow them
   const myFollowers = tab === 'followers' && params.id === userId;
 
   useEffect(() => {
@@ -54,12 +56,31 @@ export default function FollowsScreen() {
       supabase.from('follows').select('followee_id').eq('follower_id', userId),
       count('followee_id'),
       count('follower_id'),
-    ]).then(([o, l, m, followers, following]) => {
+    ]).then(async ([o, l, m, followers, following]) => {
       if (cancelled) return;
+      const found = ((l.data ?? []) as unknown as { person: Person | null }[]).flatMap((r) => (r.person ? [r.person] : []));
+      const myFollows = (m.data ?? []).map((r) => r.followee_id as string);
       setOwner(o.data);
-      setPeople(((l.data ?? []) as unknown as { person: Person | null }[]).flatMap((r) => (r.person ? [r.person] : [])));
-      setMine(new Set((m.data ?? []).map((r) => r.followee_id)));
+      setPeople(found);
+      setMine(new Set(myFollows));
       setCounts({ followers: followers.count ?? 0, following: following.count ?? 0 });
+
+      // "Followed by Jed and 2 others" (design p.81): people you follow who also follow each person here.
+      const ids = found.map((p) => p.id).filter((id) => id !== userId);
+      if (!ids.length || !myFollows.length) return setFollowedBy(new Map());
+      const { data } = await supabase
+        .from('follows')
+        .select('follower_id, followee_id')
+        .in('followee_id', ids)
+        .in('follower_id', myFollows);
+      const rows = (data ?? []).filter((r) => r.follower_id !== r.followee_id);
+      const names = await loadPeople([...new Set(rows.map((r) => r.follower_id as string))]);
+      const by = new Map<string, string[]>();
+      for (const r of rows) {
+        const who = names.get(r.follower_id);
+        if (who) by.set(r.followee_id, [...(by.get(r.followee_id) ?? []), nameOf(who)]);
+      }
+      if (!cancelled) setFollowedBy(by);
     });
     return () => {
       cancelled = true;
@@ -129,6 +150,11 @@ export default function FollowsScreen() {
             <View style={styles.flex}>
               <ThemedText style={{ fontWeight: '600' }}>{p.display_name || p.username}</ThemedText>
               {p.username && <ThemedText type="small">@{p.username}</ThemedText>}
+              {!!followedBy.get(p.id)?.length && (
+                <ThemedText type="small" numberOfLines={1} style={{ fontSize: 12 }}>
+                  {followedText(followedBy.get(p.id)!)}
+                </ThemedText>
+              )}
             </View>
             {myFollowers ? (
               <Pressable
@@ -159,6 +185,13 @@ export default function FollowsScreen() {
       </ScrollView>
     </ThemedView>
   );
+}
+
+/** "Followed by Jed", "Followed by Jed and Mia", "Followed by Jed and 2 others". */
+function followedText(names: string[]) {
+  if (names.length === 1) return `Followed by ${names[0]}`;
+  if (names.length === 2) return `Followed by ${names[0]} and ${names[1]}`;
+  return `Followed by ${names[0]} and ${names.length - 1} others`;
 }
 
 const styles = StyleSheet.create({

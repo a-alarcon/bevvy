@@ -181,6 +181,11 @@ export default function EventScreen() {
           <Avatar name={nameOf(p)} size={28} />
         </View>
       ))}
+      {list.length > 4 && (
+        <View style={[styles.stacked, styles.more, { marginLeft: -10, borderColor: theme.bg, backgroundColor: theme.card }]}>
+          <ThemedText style={styles.moreText}>+{list.length - 4}</ThemedText>
+        </View>
+      )}
     </View>
   );
 
@@ -476,6 +481,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
   heroText: { opacity: 0.9 },
   chips: { gap: 8 },
+  more: { minWidth: 32, height: 32, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
   // Floating Interested / I'm going bar. Inner radius = 28 − 6 padding.
   bar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 6, padding: 6, borderRadius: 28 },
   goingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

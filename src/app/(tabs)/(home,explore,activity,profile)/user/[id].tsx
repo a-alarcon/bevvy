@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 
 import { Chevron } from '@/components/chevron';
 import { Pressable } from '@/components/pressable';
@@ -22,6 +22,7 @@ export default function UserScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [following, setFollowing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,12 +33,14 @@ export default function UserScreen() {
       supabase.from('profiles').select('*').eq('id', id).single(),
       supabase.from('follows').select('followee_id').eq('follower_id', userId).eq('followee_id', id).maybeSingle(),
       supabase.from('blocks').select('blocked_id').eq('blocked_id', id).maybeSingle(),
-    ]).then(([p, f, b]) => {
+      supabase.from('mutes').select('muted_id').eq('muted_id', id).maybeSingle(),
+    ]).then(([p, f, b, m]) => {
       if (cancelled) return;
       setError(p.error?.message ?? null);
       setProfile(p.data);
       setFollowing(!!f.data);
       setBlocked(!!b.data);
+      setMuted(!!m.data);
     });
     return () => {
       cancelled = true;
@@ -56,9 +59,28 @@ export default function UserScreen() {
   );
 
   const name = profile?.display_name || profile?.username || 'this person';
+  // Mute (design p.89): their sips leave your Home feeds; you still follow them, and they aren't told.
+  async function toggleMute() {
+    if (!profile) return;
+    const next = !muted;
+    setMuted(next);
+    const { error } = next
+      ? await supabase.from('mutes').insert({ muted_id: profile.id })
+      : await supabase.from('mutes').delete().eq('muted_id', profile.id);
+    if (error && error.code !== '23505') {
+      setMuted(!next);
+      Alert.alert('Could not save', error.message);
+    }
+  }
+
   function menu() {
     if (!profile) return;
     showSheet([
+      {
+        label: 'Share profile',
+        onPress: () => Share.share({ message: `${name}${profile.username ? ` (@${profile.username})` : ''} on Bevvy` }),
+      },
+      { label: muted ? `Unmute ${name}` : `Mute ${name}`, onPress: toggleMute },
       blocked
         ? { label: `Unblock ${name}`, onPress: async () => (await unblock(profile.id)) && setBlocked(false) }
         : {

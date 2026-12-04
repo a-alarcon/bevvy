@@ -54,6 +54,15 @@ export function tasteFrom(sips: TasteSip[]): Taste {
   };
 }
 
+/** Drink types in both people's top 3, e.g. ["Ube", "Matcha"], for "You both like Ube and Matcha". */
+export function sharedLoves(a: Taste, b: Taste) {
+  const top = (t: Taste) => t.types.slice(0, 3);
+  const theirs = new Set(top(b).map((t) => t.type));
+  return top(a)
+    .filter((t) => theirs.has(t.type))
+    .map((t) => t.label);
+}
+
 // shortcut: loads up to 1000 sips and adds them up here; move to a database view if people log more.
 export async function loadTaste(userId: string) {
   const { data, error } = await supabase.from('sips').select(TASTE_COLUMNS).or(postedBy(userId)).limit(1000); // cross-posts count too
