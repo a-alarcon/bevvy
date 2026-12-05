@@ -57,7 +57,15 @@ import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
 import { FLOAT_INSET, fonts, useTheme } from '@/theme';
 
-type Spot = { id: string; name: string; area: string | null; lat: number | null; lng: number | null; google_place_id: string | null };
+type Spot = {
+  id: string;
+  name: string;
+  area: string | null;
+  lat: number | null;
+  lng: number | null;
+  google_place_id: string | null;
+  serves?: string[] | null;
+};
 type Person = { id: string; username: string | null; display_name: string | null };
 type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists' | 'events';
 
@@ -223,7 +231,7 @@ export default function ExploreScreen() {
     // shortcut: loads up to 500 spots at once; switch to loading by visible map area when Bevvy has more.
     supabase
       .from('places')
-      .select('id, name, area, lat, lng, google_place_id')
+      .select('id, name, area, lat, lng, google_place_id, serves')
       .not('lat', 'is', null)
       .limit(500)
       .then(({ data }) => setPins(data ?? []));
@@ -420,7 +428,8 @@ export default function ExploreScreen() {
     );
   };
 
-  const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink)) : pins;
+  // A spot matches a pill if someone logged that drink there, or Bevvy listed it on the curated menu (places.serves).
+  const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink) || p.serves?.includes(drink)) : pins;
   // "Nearby": spots inside the visible map, nearest to its middle first.
   const nearby = shown
     .filter(
@@ -514,14 +523,15 @@ export default function ExploreScreen() {
             const st = stats.get(p.id);
             // The rating sits in the pin (Google's stars blended in for spots with few sips, like the rows).
             const rating = blendedRating(st, gRatings.get(p.id))?.avg.toFixed(1);
+            // A drink pill paints every pin that drink's color; All paints them one brand color.
             return (
               <Marker
-                key={`${p.id}-${st?.topType}-${rating}`} // iOS redraws a custom pin only when its key changes
+                key={`${p.id}-${drink ?? 'all'}-${rating}`} // iOS redraws a custom pin only when its key changes
                 coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
                 {...pinAnchor()}
                 accessibilityLabel={p.name ?? undefined}
                 onPress={() => setPicked({ spot: p })}>
-                <MapPin color={st?.topType ? drinkColor(theme, st.topType) : theme.pink} label={rating} />
+                <MapPin color={drink ? drinkColor(theme, drink) : theme.pink} label={rating} />
               </Marker>
             );
           })}

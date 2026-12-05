@@ -30,8 +30,6 @@ const GO_TO = [
   'Peach fruit tea',
 ];
 const SWEET = [0, 25, 50, 75, 100];
-// Here Hojicha and Coffee trade colors, as in the design (p.7).
-const TILE_SWAP: Record<string, string> = { hojicha: 'coffee', coffee: 'hojicha' };
 type Person = { id: string; username: string | null; display_name: string | null; bio: string | null };
 
 /** After setting up a profile (design p.7–10): what you love, location, a few people to follow, then your passport. */
@@ -161,7 +159,7 @@ export default function OnboardingScreen() {
                 accessibilityState={{ checked: on }}
                 style={[
                   styles.tile,
-                  { ...tileFill(drinkColor(theme, TILE_SWAP[d.value] ?? d.value)), borderColor: on ? theme.primary : 'transparent' },
+                  { ...tileFill(drinkColor(theme, d.value)), borderColor: on ? theme.primary : 'transparent' },
                 ]}>
                 {on && (
                   <View style={[styles.check, { backgroundColor: theme.paper }]}>

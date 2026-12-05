@@ -48,6 +48,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 **Explore (p.19–26)**
 - ✅ Map/Search segmented, Recent searches, Happening soon, Browse by city, "No results" + "Can't find a cafe?".
 - ✅ Nearby rows have thumbnails, area · km, a chevron and "Open"/"Closed" (Google hours, testing switch only).
+- ✅ Pins are brand pink on All; a drink pill recolors every pin to that drink and matches a spot by its logged sips or the curated drinks it serves (`places.serves`; seeded cafes are coffee unless a menu or guide showed more).
 
 **Suggest (p.27–30)**
 - ✅ "Thanks!" screen.
@@ -99,7 +100,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Preferences: big appearance preview tiles, distance unit, default city, directions app (Apple Maps / Google Maps / Waze), haptics.
 
 **Cafe page (p.96–103)** ✅
-- ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu with "+ Add", floating Log a sip.
+- ✅ Area pill, big serif name over the map, "logged sips here" avatars, Happening here card, Photos row, Reviews summary + Filter sheet, Details card with icons, Menu as a side-scrolling row of drink cards (the cafe's own drinks and prices when seeded, Bevvy ratings attached, then logged drinks; no Add button, customers log a sip instead), floating Log a sip.
 - ✅ Socials sheet (Instagram, TikTok, Facebook, Website with "Open"). ☐ "Latest on Instagram" photos and follower counts.
 - ✅ "Save to" sheet with checkboxes for Favorites / Want to try / your lists.
 - ◐ "Suggest an edit" under Details ✅; "Other branches" ☐ (left out for now: no reliable way to tell branches apart; OSM brand tag is the option).

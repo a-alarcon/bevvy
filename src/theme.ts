@@ -18,8 +18,8 @@ export const light = {
   drink: {
     matcha: '#4E6A37',
     ube: '#8D6B93',
-    hojicha: '#A8632D',
-    coffee: '#5B3A29',
+    hojicha: '#5B3A29',
+    coffee: '#A8632D',
     milkTea: '#B98E6A',
     fruitTea: '#D9785F',
   },
@@ -41,8 +41,8 @@ export const dark: Theme = {
   drink: {
     matcha: '#8FAE6B',
     ube: '#B491BA',
-    hojicha: '#D08A4C',
-    coffee: '#A67658',
+    hojicha: '#A67658',
+    coffee: '#D08A4C',
     milkTea: '#CDA583',
     fruitTea: '#EA8B72',
   },
