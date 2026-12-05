@@ -12,142 +12,166 @@ Researched 2026-12-05 from recent guides and lists (Tatler, Primer, Manila Bulle
 
 To review: strike out any cafe to drop (~~like this~~), add missing ones at the bottom, and answer the Check notes.
 
+**Status (checked against the app's database 2026-12-05):** ✅ on the map, all branches · ◐ on the map, some branches still missing · ☐ not on the map yet · ✗ dropped (closed)
+
 ## Makati
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Azukitoyo | Matcha, desserts | Only one | Google + hand pin | Pin by hand |  | Tatler matcha guide |
-| Booze & Brews | Coffee | Only one | Google + hand pin | Pin by hand |  | Tatler work-friendly cafes |
-| Habitual Coffee | Specialty coffee | Only one | OSM + Google | 136 L. P. Leviste Street |  | Tatler, Hypebae |
-| Harlan + Holden Coffee | Specialty coffee | 8 total: also BGC, Poblacion, San Juan, Ortigas, Quezon City | Google + hand pin | Pin by hand | Kept but borderline: Monocle 2026 and Philstar 100 List, though Google avg is 3.9 (portion and price complaints) | Monocle best coffee shops 2026, Hypebae |
-| Matcha Bar | Matcha | Only one | Google + hand pin | Pin by hand |  | GMA |
-| Matcha Later | Matcha | Only one | Google + hand pin | Pin by hand |  | Inquirer, Tatler |
-| Oolah | Matcha | Only one | Google + hand pin | Pin by hand |  | Tatler matcha guide |
-| Satori Specialty Coffee | Specialty coffee | Only one | Google + hand pin | Pin by hand |  | Primer (May 2026) |
-| Single Origin | Coffee, brunch | 13 total: also MOA, Quezon City, Makati, Kapitolyo, Eastwood, Poblacion, San Juan, BGC, Pasay | OSM + Google | Legazpi Street | Kept: 4.5 avg over 7k reviews; one outlier branch (2.0) | Yelp top 10 |
-| The Curator | Specialty coffee, cocktails | Only one | OSM + Google | 134 Legazpi Street |  | Tatler Best 2025 |
-| Toby's Estate | Specialty coffee | 13 total: also Poblacion, BGC, MOA, Makati, Ortigas, Alabang | OSM + Google | 125 L. P. Leviste Street | Kept: specialty roaster, 4.2 avg; one weak branch (3.0) | Foursquare, blogs |
-| Wildflour | Bakery cafe | 14 total: also Ortigas, BGC, San Juan, Makati, Poblacion, MOA, Alabang, Tomas Morato, Eastwood | OSM + Google | 125 L. P. Leviste Street | Kept: 4.6 avg over 25k reviews; more restaurant than cafe, drop if that matters | Booky |
-| Yardstick Coffee | Specialty coffee | 11 total: also BGC, Ortigas, MOA, Makati, Quezon City, Poblacion, San Juan, Eastwood | OSM + Google | 106 Esteban Street | Kept: specialty roaster, 4.6 avg, every branch 4.4+ | World's 100 Best Coffee Shops 2026 (#34) |
+| ✅ Azukitoyo | Matcha, desserts | Only one | Google + hand pin | Pin by hand |  | Tatler matcha guide |
+| ✅ Booze & Brews | Coffee | Only one | Google + hand pin | Pin by hand |  | Tatler work-friendly cafes |
+| ✅ Habitual Coffee | Specialty coffee | Only one | OSM + Google | 136 L. P. Leviste Street |  | Tatler, Hypebae |
+| ✅ Harlan + Holden Coffee | Specialty coffee | 8 total: also BGC, Poblacion, San Juan, Ortigas, Quezon City | Google + hand pin | Pin by hand | Kept but borderline: Monocle 2026 and Philstar 100 List, though Google avg is 3.9 (portion and price complaints) | Monocle best coffee shops 2026, Hypebae |
+| ✅ Matcha Bar | Matcha | Only one | Google + hand pin | Pin by hand |  | GMA |
+| ✅ Matcha Later | Matcha | Only one | Google + hand pin | Pin by hand |  | Inquirer, Tatler |
+| ✅ Oolah | Matcha | Only one | Google + hand pin | Pin by hand |  | Tatler matcha guide |
+| ✅ Satori Specialty Coffee | Specialty coffee | Only one | Google + hand pin | Pin by hand |  | Primer (May 2026) |
+| ◐ Single Origin | Coffee, brunch | 13 total: also MOA, Quezon City, Makati, Kapitolyo, Eastwood, Poblacion, San Juan, BGC, Pasay | OSM + Google | Legazpi Street | Kept: 4.5 avg over 7k reviews; one outlier branch (2.0) | Yelp top 10 |
+| ✅ The Curator | Specialty coffee, cocktails | Only one | OSM + Google | 134 Legazpi Street |  | Tatler Best 2025 |
+| ◐ Toby's Estate | Specialty coffee | 13 total: also Poblacion, BGC, MOA, Makati, Ortigas, Alabang | OSM + Google | 125 L. P. Leviste Street | Kept: specialty roaster, 4.2 avg; one weak branch (3.0) | Foursquare, blogs |
+| ◐ Wildflour | Bakery cafe | 14 total: also Ortigas, BGC, San Juan, Makati, Poblacion, MOA, Alabang, Tomas Morato, Eastwood | OSM + Google | 125 L. P. Leviste Street | Kept: 4.6 avg over 25k reviews; more restaurant than cafe, drop if that matters | Booky |
+| ◐ Yardstick Coffee | Specialty coffee | 11 total: also BGC, Ortigas, MOA, Makati, Quezon City, Poblacion, San Juan, Eastwood | OSM + Google | 106 Esteban Street | Kept: specialty roaster, 4.6 avg, every branch 4.4+ | World's 100 Best Coffee Shops 2026 (#34) |
 
 ## BGC, Taguig
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Baristart | Hokkaido cafe | 2 total: also San Juan | Check | Ortigas Avenue | OSM pin is the Ortigas branch and Google's match is 6 km from it; keep one branch or drop? | Primer |
-| Caravan Black Coffee | Specialty coffee | Only one | OSM + Google | 4th Avenue |  | Tatler |
-| Common Man Coffee Roasters | Specialty coffee, brunch | 2 total: also Makati | Google + hand pin | Pin by hand | OSM only has the Makati Avenue branch; using Google ID for the BGC one, pin by hand | Manila Bulletin (Jun 2026) |
-| Elephant Grounds | Coffee, ice cream | Only one | OSM + Google | Bonifacio High Street |  | Hypebae |
-| Frank & Dean | Coffee, brunch | Only one | Check | Forbes Town Road | Google's match is 540 m from the OSM pin; moved, or another branch? | Blogs |
-| Kaori | Coffee, comfort food | 2 total: also Kapitolyo | Google + hand pin | Pin by hand |  | Primer (Apr 2026) |
-| Key Coffee | Japanese kissaten | 3 total: also Makati, Eastwood | OSM + Google | 8th Avenue |  | Primer |
-| The Matcha Tokyo | Matcha | 20+ total: also BGC, Manila, Malate, Makati, Eastwood, MOA, Alabang, Tomas Morato, Quezon City, Ortigas, Fairview, Katipunan, San Juan | OSM + Google | Arca Boulevard | Kept: 4.8 avg over 19k reviews (looks promo-boosted) and in Tatler/ABS-CBN matcha lists | Inquirer |
+| ✅ Baristart | Hokkaido cafe | 2 total: also San Juan | Check | Ortigas Avenue | OSM pin is the Ortigas branch and Google's match is 6 km from it; keep one branch or drop? | Primer |
+| ✅ Caravan Black Coffee | Specialty coffee | Only one | OSM + Google | 4th Avenue |  | Tatler |
+| ◐ Common Man Coffee Roasters | Specialty coffee, brunch | 2 total: also Makati | Google + hand pin | Pin by hand | OSM only has the Makati Avenue branch; using Google ID for the BGC one, pin by hand | Manila Bulletin (Jun 2026) |
+| ✅ Elephant Grounds | Coffee, ice cream | Only one | OSM + Google | Bonifacio High Street |  | Hypebae |
+| ✅ Frank & Dean | Coffee, brunch | Only one | Check | Forbes Town Road | Google's match is 540 m from the OSM pin; moved, or another branch? | Blogs |
+| ✅ Kaori | Coffee, comfort food | 2 total: also Kapitolyo | Google + hand pin | Pin by hand |  | Primer (Apr 2026) |
+| ✅ Key Coffee | Japanese kissaten | 3 total: also Makati, Eastwood | OSM + Google | 8th Avenue |  | Primer |
+| ◐ The Matcha Tokyo | Matcha | 20+ total: also BGC, Manila, Malate, Makati, Eastwood, MOA, Alabang, Tomas Morato, Quezon City, Ortigas, Fairview, Katipunan, San Juan | OSM + Google | Arca Boulevard | Kept: 4.8 avg over 19k reviews (looks promo-boosted) and in Tatler/ABS-CBN matcha lists | Inquirer |
 
 ## Quezon City
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Afters Espresso | Coffee, desserts | Only one | Google + hand pin | Pin by hand |  | Booky |
-| Common Folk | Coffee, 24 hours | 2 total: also Katipunan | Google + hand pin | Pin by hand |  | Travel Triangle |
-| Dear Darling | Coffee | 3 total (maybe): also Fairview | Google + hand pin | Pin by hand |  | Booky |
-| Mamonaku Kohi | Coffee (viral) | 2 total: also Tomas Morato | OSM + Google | Emilio Jacinto Street |  | Substack, TikTok |
-| Shizu | Matcha | 2 total (maybe): also Caloocan | Google + hand pin | Pin by hand |  | Tatler matcha guide |
-| Sweetbread | Coffee, pastries | Only one | OSM + Google | Rosa Alvero Street |  | Wonder.ph |
-| The Fat Seed | Coffee roastery, brunch | 5 total: also BGC, Alabang, Makati | Google + hand pin | Pin by hand | Kept: roastery, 4.5 avg, every branch 4.5+ | Blogs |
-| Wadoughs | Cookies, coffee | Only one | Google + hand pin | Pin by hand |  | Foursquare |
-| X Wave Specialty Coffee | Specialty coffee | Only one | OSM + Google | 80 Maginhawa Street |  | Booky |
+| ✅ Afters Espresso | Coffee, desserts | Only one | Google + hand pin | Pin by hand |  | Booky |
+| ✅ Common Folk | Coffee, 24 hours | 2 total: also Katipunan | Google + hand pin | Pin by hand |  | Travel Triangle |
+| ✅ Dear Darling | Coffee | 3 total (maybe): also Fairview | Google + hand pin | Pin by hand |  | Booky |
+| ✅ Mamonaku Kohi | Coffee (viral) | 2 total: also Tomas Morato | OSM + Google | Emilio Jacinto Street |  | Substack, TikTok |
+| ☐ Shizu | Matcha | 2 total (maybe): also Caloocan | Google + hand pin | Pin by hand |  | Tatler matcha guide |
+| ✅ Sweetbread | Coffee, pastries | Only one | OSM + Google | Rosa Alvero Street |  | Wonder.ph |
+| ✅ The Fat Seed | Coffee roastery, brunch | 5 total: also BGC, Alabang, Makati | Google + hand pin | Pin by hand | Kept: roastery, 4.5 avg, every branch 4.5+ | Blogs |
+| ☐ Wadoughs | Cookies, coffee | Only one | Google + hand pin | Pin by hand |  | Foursquare |
+| ✅ X Wave Specialty Coffee | Specialty coffee | Only one | OSM + Google | 80 Maginhawa Street |  | Booky |
 
 ## Manila
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Cafe Inggo | Cafe | Only one | Google + hand pin | Pin by hand |  | Tripadvisor top 10 |
-| Escolta Coffee | Coffee roaster | Only one | Google + hand pin | Pin by hand |  | Blogs |
-| La Cathedral Cafe | Cafe | Only one | OSM + Google | 22 Beaterio Street |  | Blogs |
-| Nono Park | Matcha | Only one | Google + hand pin | Pin by hand |  | GMA |
-| Papakape | Coffee | 4 total: also Makati, Malate, Manila | OSM + Google | Soledad Promenade | Kept: 4.4 avg, every branch 4.2+ | Holidify, Tripzilla |
-| Sun Cafe | Coffee | Only one | OSM + Google | Quintin Paredes Road |  | Vogue PH |
-| The Den | Coffee | Only one | OSM + Google | 413 Escolta Street |  | GMA |
+| ☐ Cafe Inggo | Cafe | Only one | Google + hand pin | Pin by hand |  | Tripadvisor top 10 |
+| ✅ Escolta Coffee | Coffee roaster | Only one | Google + hand pin | Pin by hand |  | Blogs |
+| ✅ La Cathedral Cafe | Cafe | Only one | OSM + Google | 22 Beaterio Street |  | Blogs |
+| ✅ Nono Park | Matcha | Only one | Google + hand pin | Pin by hand |  | GMA |
+| ✅ Papakape | Coffee | 4 total: also Makati, Malate, Manila | OSM + Google | Soledad Promenade | Kept: 4.4 avg, every branch 4.2+ | Holidify, Tripzilla |
+| ✅ Sun Cafe | Coffee | Only one | OSM + Google | Quintin Paredes Road |  | Vogue PH |
+| ✅ The Den | Coffee | Only one | OSM + Google | 413 Escolta Street |  | GMA |
 
 ## Pasig
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Couch Club | Coffee | Only one | Google + hand pin | Pin by hand |  | Bluprint |
-| Habagat | Coffee | Only one | OSM + Google | San Rafael Street |  | Bluprint |
-| Love Monday | Coffee, work-friendly | Only one | Check | Pin by hand | Google says temporarily closed | Booky |
-| Soul Good | Coffee | 2 total: also Ortigas | Google + hand pin | Pin by hand |  | Booky, Top-Rated |
-| Wabi | Coffee, pottery studio | Only one | Google + hand pin | Pin by hand |  | Booky |
+| ✅ Couch Club | Coffee | Only one | Google + hand pin | Pin by hand |  | Bluprint |
+| ✅ Habagat | Coffee | Only one | OSM + Google | San Rafael Street |  | Bluprint |
+| ✗ Love Monday | Coffee, work-friendly | Only one | Check | Pin by hand | Google says temporarily closed | Booky |
+| ✅ Soul Good | Coffee | 2 total: also Ortigas | Google + hand pin | Pin by hand |  | Booky, Top-Rated |
+| ✅ Wabi | Coffee, pottery studio | Only one | Google + hand pin | Pin by hand |  | Booky |
 
 ## Marikina
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| A Tea Kiosk | Matcha | Only one | Google + hand pin | Pin by hand |  | Tatler (Apr 2026) |
-| Resonate Coffee | Cold brew, coffee | Only one | OSM + Google | Dao Street |  | Inquirer |
+| ☐ A Tea Kiosk | Matcha | Only one | Google + hand pin | Pin by hand |  | Tatler (Apr 2026) |
+| ✅ Resonate Coffee | Cold brew, coffee | Only one | OSM + Google | Dao Street |  | Inquirer |
 
 ## Parañaque
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Alch3mist Coffee | Coffee | Only one | OSM + Google | Aguirre Avenue |  | Booky BF Homes |
-| Carpe Diem | Cafe | Only one | OSM + Google | Aguirre Avenue | Its name on the maps is "The Old Carpe Diem"; open | Foursquare, Yelp |
-| HungrySans | Bakehouse, coffee | Only one | Google + hand pin | Pin by hand |  | Booky BF Homes |
-| The Black Bean | Coffee | 2 total: also Makati | OSM + Google | 180 J. Elizalde Street |  | Tatler Best 2025 |
+| ✅ Alch3mist Coffee | Coffee | Only one | OSM + Google | Aguirre Avenue |  | Booky BF Homes |
+| ✅ Carpe Diem | Cafe | Only one | OSM + Google | Aguirre Avenue | Its name on the maps is "The Old Carpe Diem"; open | Foursquare, Yelp |
+| ✅ HungrySans | Bakehouse, coffee | Only one | Google + hand pin | Pin by hand |  | Booky BF Homes |
+| ✅ The Black Bean | Coffee | 2 total: also Makati | OSM + Google | 180 J. Elizalde Street |  | Tatler Best 2025 |
 
 ## Alabang, Muntinlupa
 
 | Cafe | Known for | Branches | Status | Where | Note | Source |
 |---|---|---|---|---|---|---|
-| Bungalow Cafe | Bakery cafe | Only one | Google + hand pin | Pin by hand |  | Blogs |
-| Exchange Alley | Coffee | Only one | OSM + Google | Madrigal Avenue |  | Foursquare |
+| ✅ Bungalow Cafe | Bakery cafe | Only one | Google + hand pin | Pin by hand |  | Blogs |
+| ✅ Exchange Alley | Coffee | Only one | OSM + Google | Madrigal Avenue |  | Foursquare |
 
-## Loaded (2026-12-05)
+## Loaded (updated 2026-12-05, evening)
 
-**106 branches of 38 cafes** are in the app (migration `20261227000000_curated_cafes.sql`). Each pin is from OpenStreetMap: the cafe itself (54) or the mall or building the branch is in (52, so the pin is the mall, not the exact shop). Google's test key hit its limit during the load, so only the 23 pins matched earlier were checked against Google's location; the rest were matched by name inside the branch's known area.
+**176 spots are in the app, all with a pin.** Every pin is from OpenStreetMap: the cafe itself, its building or mall, its street address, or (for a few) the nearest mapped shop in the same building. Google was used only to find and check them (open or closed), never saved except the place ID.
 
-**Not loaded yet: 24 cafes with no trustworthy pin.** They need a pin from the cafe's own address, or a Google re-check once the limit resets:
+What changed tonight: the Google re-check pinned 21 skipped branches and 9 of your new cafes, filled in 3 pin-less spots (Matcha Bar, Oolah, Sulok), merged duplicate Matcha Bar and Yardstick entries in Legazpi, named 5 blank test spots (kept Bad Cafe, Spotted Pig, Odd Cafe and Baker on East; deleted The Peninsula, a hotel). A second pass looked up each remaining cafe's street address on OpenStreetMap and pinned 28 more (9 cafes, 18 branches, plus Baker on East).
 
-Azukitoyo, Booze & Brews, Matcha Bar, Matcha Later, Oolah, Satori Specialty Coffee, Frank & Dean, Dear Darling, Shizu, Wadoughs, Cafe Inggo, Escolta Coffee, Nono Park, Couch Club, Love Monday, Soul Good, Wabi, A Tea Kiosk, HungrySans, Blocleaf Cafe, Still Cafe, Cafe Roo, Loon Coffee, Kukido.
+### Pins to fix (placed by distance, not by address)
 
-Also left out: Love Monday (temporarily closed), and these branches of loaded cafes:
+These were pinned on whatever OpenStreetMap building or shop sat closest to Google's point, without checking the cafe's address, so some sit on a neighbouring lot (like Matcha Bar did). Tick each one once its pin is on the right building.
 
-| Branch | Why |
-|---|---|
-| harlan + holden coffee - uptown, BGC | not on OSM, and "and uptown bgc" not found near BGC |
-| harlan + holden coffee - 28th & 3rd, BGC | not on OSM, and "and 28th and 3rd bgc" not found near BGC |
-| harlan + holden coffee - magnolia | not on OSM, and "and magnolia" not found near San Juan |
-| harlan + holden - Power Plant Mall | same spot as harlan + holden coffee - power plant mall |
-| Single Origin - Salcedo | same spot as Single Origin - Greenbelt 5 |
-| Single Origin | not on OSM, and no mall or building in the branch name |
-| Single Origin | OSM match is Single Origin Osteria, maybe a different concept |
-| Toby's Estate Coffee Roasters | same spot as Toby's Estate Coffee Roasters |
-| Toby's Estate Coffee Roasters | not on OSM, and "toby s" not found near MOA |
-| Toby's Estate Coffee Roasters | not on OSM, and "toby s" not found near Poblacion |
-| Toby's Estate Coffee Roasters | not on OSM, and "toby s" not found near Alabang |
-| Wildflour Restaurant - Rada, Legazpi Village | same spot as Wildflour Restaurant - Salcedo |
-| Wildflour Restaurant - Quezon City | not on OSM, and "quezon city" not found near Tomas Morato |
-| Yardstick Coffee / Aguirre | same spot as Yardstick Coffee |
-| Yardstick | not on OSM, and no mall or building in the branch name |
-| Baristart Coffee Philippines | not on OSM, and no mall or building in the branch name |
-| Common Man Coffee Roasters - BGC | not on OSM, and "bgc" not found near BGC |
-| Kaori Coffee - BGC | not on OSM, and "bgc" not found near BGC |
-| The Matcha Tokyo - SM San Lazaro | not on OSM, and "sm san lazaro" not found near Manila |
-| The Matcha Tokyo - Festival Mall | not on OSM, and "festival mall" not found near Alabang |
-| The Matcha Tokyo - Park Mckinley West | not on OSM, and "park mckinley west" not found near BGC |
-| The Matcha Tokyo (Soon) | not on OSM, and no mall or building in the branch name |
-| Common Folk Coffee Bar | not on OSM, and no mall or building in the branch name |
-| Mamonaku Kohi Hole-in-the-Wall Cafe | not on OSM, and "hole in wall" not found near Tomas Morato |
-| The Fat Seed Cafe + Roastery UPTC Quezon City | not on OSM, and "and uptc quezon city" not found near Katipunan |
-| Papakape Legazpi | not on OSM, and "legazpi" not found near Makati |
-| Papakape Palanan | not on OSM, and "palanan" not found near Malate |
-| The Black Bean - Legazpi Village | not on OSM, and "legazpi village" not found near Makati |
-| ANGKAN Coffee WCC | not on OSM, and "wcc" not found near BGC |
-| ANGKAN 257 McKinley | not on OSM, and "257 mckinley" not found near BGC |
-| Cộng Cà Phê - Gateway Mall 2 | not on OSM, and "cong ca e gateway mall 2" not found near Cubao |
-| Cong Caphe Galleria | not on OSM, and "cong caphe galleria" not found near Ortigas |
-| Cộng Cà Phê Maginhawa | not on OSM, and "cong ca e maginhawa" not found near Maginhawa |
-| Sama Cafe + Diner | not on OSM, and "and" not found near BF Homes |
+**Likely on the wrong building** (address never checked):
+
+| | Spot | Pin is on | Known address |
+|---|---|---|---|
+| ☐ | AzukiToyo | The Alley at Karrivin | |
+| ☐ | Booze & Brews | Finman Centre | |
+| ☐ | Oolah | Citiland 3 | |
+| ☐ | Moai | Salustiana D. Ty Tower | G/F Mayfair Mansion, 116 Perea St (wrong building) |
+| ☐ | Sulok Coffee | Golden Rock Building | 3/F Salcedo One Center, 170 Salcedo St (wrong building) |
+| ☐ | Loon Coffee | Pensionne Virginia | |
+| ☐ | Papakape Legazpi | BSA Tower | |
+| ☐ | The Black Bean, Legazpi | Uncle John's | Cattleya Condominium, Salcedo |
+| ☐ | Frank & Dean | Net Plaza | |
+| ☐ | harlan + holden, 28th & 3rd | Two/Neo | |
+| ☐ | ANGKAN, W City Center | W City Center | |
+| ☐ | ANGKAN, 25 Seven McKinley | Twenty-five Seven McKinley | |
+| ☐ | Cooper's, High Street South | Jordan Manila (a shop) | GF High Street South Corporate Plaza |
+| ☐ | Single Origin, Metro Point | Metro Point Mall | |
+| ☐ | Nono Park | Chinatown Lai Lai Hotel | |
+| ☐ | blocleaf | Hop Inn | |
+| ☐ | Cộng Cà Phê, Maginhawa | Cutting Zone (a shop) | |
+| ☐ | Mamonaku Kohi, Hole-in-the-Wall | Tower Restaurant | 52A Scout Rallos St |
+| ☐ | Kukido | Masikap Street | 43 Masikap St |
+| ☐ | HungrySans | Uncle Moe's | 98 Aguirre Ave |
+| ☐ | Oh Hey There | Chloe Center | Aguirre Ave, BF Homes |
+
+**Far off** (a nearby landmark or the street, 100–300 m away):
+
+| | Spot | Pin is on | Off by |
+|---|---|---|---|
+| ☐ | Kaori, BGC | BGC Corporate Center | ~225 m |
+| ☐ | Escolta Coffee | Commercial Bank and Trust Co. Building | ~295 m |
+| ☐ | Couch Club | Kapitolyo Art Space | ~230 m |
+| ☐ | Ujisan | NEDA sa Makati Building | ~180 m (real: King's Court, 2129 Chino Roces) |
+| ☐ | Mellow Matcha | Poblacion Wet & Dry Market | ~210 m (real: Gen. Luna St) |
+| ☐ | Chotto Matcha, Park Triangle | Park Triangle Corporate Center | ~115 m (real: Park Triangle North) |
+| ☐ | Matcha Later | Don Pedro Street (the street) | unknown (real: 5385 Don Pedro St) |
+| ☐ | Baristart, BGC | 26th Street | ~115 m (real: Meridien Tower Two) |
+| ☐ | Still Cafe | Jaboneros Street | ~105 m (real: 380 Jaboneros St) |
+| ☐ | Sama, BF Homes | Aguirre Avenue | ~110 m (real: 231 Aguirre Ave) |
+
+**Checked, fine:** Matcha Bar (moved to Legaspi Suites), Odd Cafe (Finman Centre is its building), Elsewhere (its building at 2510 Taft), Wabi (Kapitolyo Art Space is its building), Papakape Palanan (the cafe itself), and branches inside malls: Robinsons Magnolia, SM San Lazaro, Robinsons Galleria, The Podium, Toby's MOA, The Matcha Tokyo Festival Mall.
+
+### Open items
+
+- [ ] **Pin these 4 cafes** (not on OpenStreetMap, address not found there either): Shizu (3 Scout Rallos St, QC), Wadoughs (154 Maginhawa St, QC), Cafe Inggo (Biak na Bato, QC), A Tea Kiosk (MGM Complex, Marikina). Fix: add them on openstreetmap.org, or pin from Bevvy's Suggest screen.
+- [ ] **Missing branches:** Toby's Estate (2: Poblacion and Alabang, probably), Wildflour (Quezon City), Single Origin (1), Common Man (BGC), Yardstick (Aguirre St, if separate), The Matcha Tokyo (a few more than Google showed), Cooper's Coffee Haus (Estancia, One Ayala, Megamall, Ortigas: never looked up).
+- [x] Pinned tonight from street addresses: Matcha Later, Satori, Dear Darling, Wabi, HungrySans, Still Cafe, Cafe Roo, Kukido, Hoshi House, Baker on East, and 18 branches.
+- [ ] **Tomorrow after 4 PM (Google re-check):** the missing branches above, plus every ☐ in **Pins to fix** above: match each to its real building by address.
+- [ ] **Matchanese SM North:** temporarily closed; add when it reopens (check on each Google re-check).
+- [ ] **Living Room Cafe (Binondo) and More Coffee (Podium):** find a street or Instagram handle, then add.
+- [x] Bombvinos Bodega: not added (your call: wine bar).
+- [ ] **Pop-up brands** (12 above): need Bevvy vendor pages with events.
+- [ ] **Instagram/TikTok sweep** for event vendor names (plan at the bottom; needs Chrome connected).
+- [ ] **Baseline ratings** for curated spots (not from Google).
+- [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
+- [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
+- [x] Aichi Cafe: permanently closed, not added. Love Monday: temporarily closed, not added.
 
 ## Added after your review
 
@@ -155,18 +179,18 @@ Found after you asked about Angkan and Cộng Cà Phê: a second sweep of 2026 g
 
 | Cafe | Known for | Branches | Note | Source |
 |---|---|---|---|---|
-| Angkan Coffee | Filipino coffee, local beans | 6 total: Cubao, BGC, Ortigas, Kapitolyo, Makati | Kept: local beans, ex-% Arabica PH founders; 4.3 avg, Podium branch 3.8 | Rappler, user pick |
-| Cộng Cà Phê | Vietnamese coconut coffee | 5 total: MOA, Cubao, Binondo, Ortigas, Maginhawa | Kept: 4.7 avg over 2.5k reviews, every branch 4.5+ | GMA, Philstar, user pick |
-| % Arabica | Specialty coffee | 3 total: Ortigas, BGC | Kept: Japanese specialty chain, 4.3–4.6 | Known brand; no 2026 guide checked |
-| Niseko Coffee | Specialty coffee | Only one: San Juan | 4.3 avg | Reddit picks 2026 |
-| Blocleaf Cafe | Coffee, books | Only one: Malate | 4.5 avg | Reddit picks 2026 |
-| Still Cafe | Vietnamese egg coffee | Only one: Binondo | 4.7 avg, open 24/7 | Tatler Oct 2026, TikTok |
-| Cafe Roo | Rooftop cafe | Only one: Malate | 4.7 avg over 2k reviews | TikTok |
-| Loon Coffee | Coffee | Only one: Makati | 4.6 avg, few reviews (88) | TikTok |
-| Sama Cafe + Diner | Specialty coffee, all-day dining | 2 total: BGC, BF Homes | 4.8 avg | GoForLokal 2026 |
-| Panco Cafe | Pastries, coffee | Only one: Makati | 4.8 avg over 3k reviews; Google lists it as a restaurant | GoForLokal 2026 |
-| Kukido | Cookies, coffee | Only one: Maginhawa | 4.9 avg, few reviews (30); new in 2026 | Tatler Aug 2026 |
-| Super Matcha | Matcha | 4 total: BGC, Ortigas, Makati | Kept: 4.6 avg, every rated branch 4.5+ | GoForLokal 2026 |
+| ✅ Angkan Coffee | Filipino coffee, local beans | 6 total: Cubao, BGC, Ortigas, Kapitolyo, Makati | Kept: local beans, ex-% Arabica PH founders; 4.3 avg, Podium branch 3.8 | Rappler, user pick |
+| ✅ Cộng Cà Phê | Vietnamese coconut coffee | 5 total: MOA, Cubao, Binondo, Ortigas, Maginhawa | Kept: 4.7 avg over 2.5k reviews, every branch 4.5+ | GMA, Philstar, user pick |
+| ✅ % Arabica | Specialty coffee | 3 total: Ortigas, BGC | Kept: Japanese specialty chain, 4.3–4.6 | Known brand; no 2026 guide checked |
+| ✅ Niseko Coffee | Specialty coffee | Only one: San Juan | 4.3 avg | Reddit picks 2026 |
+| ✅ Blocleaf Cafe | Coffee, books | Only one: Malate | 4.5 avg | Reddit picks 2026 |
+| ✅ Still Cafe | Vietnamese egg coffee | Only one: Binondo | 4.7 avg, open 24/7 | Tatler Oct 2026, TikTok |
+| ✅ Cafe Roo | Rooftop cafe | Only one: Malate | 4.7 avg over 2k reviews | TikTok |
+| ✅ Loon Coffee | Coffee | Only one: Makati | 4.6 avg, few reviews (88) | TikTok |
+| ✅ Sama Cafe + Diner | Specialty coffee, all-day dining | 2 total: BGC, BF Homes | 4.8 avg | GoForLokal 2026 |
+| ✅ Panco Cafe | Pastries, coffee | Only one: Makati | 4.8 avg over 3k reviews; Google lists it as a restaurant | GoForLokal 2026 |
+| ✅ Kukido | Cookies, coffee | Only one: Maginhawa | 4.9 avg, few reviews (30); new in 2026 | Tatler Aug 2026 |
+| ✅ Super Matcha | Matcha | 4 total: BGC, Ortigas, Makati | Kept: 4.6 avg, every rated branch 4.5+ | GoForLokal 2026 |
 
 ### Looked at but not added
 
@@ -217,34 +241,36 @@ Found after you asked about Angkan and Cộng Cà Phê: a second sweep of 2026 g
 
 ## Your visited spots (checked 2026-12-05)
 
-From your sip log (37 spots). Checked by web search only: Google's test key is still over its daily limit (resets 4:00 PM Manila), so **no ratings, place IDs or pins yet**. Those come with the 4 PM lookup, after you approve this list.
+From your sip log (37 spots). Checked by web search, then by Google on the evening of 2026-12-05 (see Loaded above for what got pinned).
 
 ### Already on the list (9)
 
 | Spot | Status in the app |
 |---|---|
-| The Matcha Tokyo (Parqal, Lucky Chinatown) | Loaded. Lucky Chinatown is the Binondo pin; Parqal is likely the "SM Mall of Asia Complex" pin (check at 4 PM) |
-| Matcha Later (Poblacion), Oolah (Legazpi Village), Matcha Bar (Makati), Loon Coffee (Makati), Nono Park (Binondo), Shizu Matcha Bar | Approved, not loaded yet: waiting for a pin (part of the 4 PM retry) |
-| The Black Bean (Legazpi Village) | BF Homes branch loaded; Legazpi Village branch waiting for a pin |
-| Kaori (BGC) | Kapitolyo branch loaded; BGC branch waiting for a pin |
+| ✅ The Matcha Tokyo (Parqal, Lucky Chinatown) | On the map. Lucky Chinatown is the Binondo pin; Parqal is likely the "SM Mall of Asia Complex" pin |
+| ✅ Oolah (Legazpi Village), Matcha Bar (Legazpi), Loon Coffee (Makati), Nono Park (Binondo) | On the map |
+| ✅ Matcha Later (Poblacion) | On the map (pin is on Don Pedro St, approximate) |
+| ☐ Shizu Matcha Bar | Not on the map: nothing on OpenStreetMap near it |
+| ✅ The Black Bean (Legazpi Village) | Both branches on the map |
+| ✅ Kaori (BGC) | Both branches on the map (BGC pin is about 225 m off: check it) |
 
 ### New cafes to add (13)
 
 | Cafe | Known for | Where | Note | Source |
 |---|---|---|---|---|
-| Ujisan | Uji matcha lattes | King's Court, Chino Roces Ave, Makati; newer Makati branch 2026 | Matcha Fest 2025 vendor too | Lifestyle Asia, Primer May 2026 |
-| Chotto Matcha | Shizuoka matcha, Hanami Dango latte | 2 BGC: Forbestown (Bellagio 2), Park Triangle North; maybe a 3rd in Little Tokyo, Makati | | Primer Mar 2026, Tatler |
-| Matchanese | Kyoto ceremonial matcha, einspänner | The Podium (Ortigas); SM North EDSA | Organizer of Manila Matcha Fest 2026 | Lifestyle Asia, Remy Eats 8.2 |
-| Oh Hey There | Cream matchas (banana, sesame) | Studio Cafe, Aguirre Ave, BF Homes; also Caloocan and QC | Pop-ups at DLSU and Matcha Fest 2025 | SM Supermalls |
-| Aichi Cafe | Matcha soft serve in mochi | Banawe, Quezon City | You had it at Matcha Fest | Inquirer, SM Supermalls |
-| Hoshi House | Matcha, mango matcha latte; SEVENTEEN-themed | Dian St, Palanan, Makati | You logged it on Taft: maybe a pop-up there. Matcha Fest 2026 vendor | The Post 2026 |
-| Elsewhere | Tiramisu latte, matcha Spanish latte | 3/F 2510 Taft Ave, Malate | Photo booth, art market | Booky, The Beat 2025 |
-| Apologue Coffee & Pastry | Binondo Latte (ube), Pei Pa Koa latte | 934 Benavidez St, Binondo | Opened Oct 2023 | Vogue PH, Top Gear PH |
-| Moai | Coffee, matcha from ₱140; concept store | G/F Mayfair Mansion, 116 Perea St, Legazpi Village | | Primer Mar 2026 |
-| Sulok Coffee | Small hidden cafe | 3/F Salcedo One Center, Legazpi Village | Few details online | Philippine Herald, Klikit |
-| Hisbeans Coffee | Korean cafe, PWD-staffed | 116 Timog Ave, Diliman, QC | You wrote "kitchen": same place? | TheSmartLocal, Inquirer |
-| Cooper's Coffee Haus | Coffee, matcha latte, dirty matcha | Chain: Estancia, One Ayala, Megamall, BHS, Ortigas, Westgate (Alabang) | Chain of ~8: same check as other chains at 4 PM (ratings per branch) | Lifestyle Asia, Primer Nov 2025 |
-| Mellow Matcha | Matcha | Makati (address not found) | Only one listing found; needs Google to confirm | matchaplaces.com |
+| ✅ Ujisan | Uji matcha lattes | King's Court, Chino Roces Ave, Makati; newer Makati branch 2026 | Matcha Fest 2025 vendor too | Lifestyle Asia, Primer May 2026 |
+| ✅ Chotto Matcha | Shizuoka matcha, Hanami Dango latte | 2 BGC: Forbestown (Bellagio 2), Park Triangle North; maybe a 3rd in Little Tokyo, Makati | | Primer Mar 2026, Tatler |
+| ◐ Matchanese | Kyoto ceremonial matcha, einspänner | The Podium (Ortigas); SM North EDSA | Organizer of Manila Matcha Fest 2026 | Lifestyle Asia, Remy Eats 8.2 |
+| ✅ Oh Hey There | Cream matchas (banana, sesame) | Studio Cafe, Aguirre Ave, BF Homes; also Caloocan and QC | Pop-ups at DLSU and Matcha Fest 2025 | SM Supermalls |
+| ✗ Aichi Cafe | Matcha soft serve in mochi | Banawe, Quezon City | You had it at Matcha Fest | Inquirer, SM Supermalls |
+| ✅ Hoshi House | Matcha, mango matcha latte; SEVENTEEN-themed | Dian St, Palanan, Makati | You logged it on Taft: maybe a pop-up there. Matcha Fest 2026 vendor | The Post 2026 |
+| ✅ Elsewhere | Tiramisu latte, matcha Spanish latte | 3/F 2510 Taft Ave, Malate | Photo booth, art market | Booky, The Beat 2025 |
+| ✅ Apologue Coffee & Pastry | Binondo Latte (ube), Pei Pa Koa latte | 934 Benavidez St, Binondo | Opened Oct 2023 | Vogue PH, Top Gear PH |
+| ✅ Moai | Coffee, matcha from ₱140; concept store | G/F Mayfair Mansion, 116 Perea St, Legazpi Village | | Primer Mar 2026 |
+| ✅ Sulok Coffee | Small hidden cafe | 3/F Salcedo One Center, Legazpi Village | Few details online | Philippine Herald, Klikit |
+| ✅ Hisbeans Coffee | Korean cafe, PWD-staffed | 116 Timog Ave, Diliman, QC | You wrote "kitchen": same place? | TheSmartLocal, Inquirer |
+| ◐ Cooper's Coffee Haus | Coffee, matcha latte, dirty matcha | Chain: Estancia, One Ayala, Megamall, BHS, Ortigas, Westgate (Alabang) | Chain of ~8: same check as other chains at 4 PM (ratings per branch) | Lifestyle Asia, Primer Nov 2025 |
+| ✅ Mellow Matcha | Matcha | Makati (address not found) | Only one listing found; needs Google to confirm | matchaplaces.com |
 
 ### Pop-up and online brands (12)
 
@@ -269,7 +295,7 @@ No shop of their own in Metro Manila that I could find. They fit Bevvy's **pop-u
 
 | Spot | Why |
 |---|---|
-| Bombvinos Bodega | Natural wine bar and Filipino bistro on Malugay St, Makati (Tatler Best 2025). Serves coffee, but it's a wine place: add only if you want it |
+| ✗ Bombvinos Bodega | Not added (your call). Natural wine bar and Filipino bistro on Malugay St, Makati (Tatler Best 2025). Serves coffee, but it's a wine place: add only if you want it |
 
 ### Couldn't find (2)
 
