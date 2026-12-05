@@ -14,6 +14,7 @@ import { SpotTile, type Spot } from '@/components/spot-tile';
 import { TasteCard } from '@/components/taste-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Bone, Skeleton } from '@/components/skeleton';
 import { useProfile, type Profile } from '@/hooks/use-profile';
 import { postedBy } from '@/lib/people';
 import { photoUrl } from '@/lib/photos';
@@ -295,6 +296,13 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
                 {error}
               </ThemedText>
             )}
+            {sips === null && !error && (
+              <Skeleton style={styles.skeletonRow}>
+                {[0, 1, 2].map((i) => (
+                  <Bone key={i} w={150} h={150} r={16} />
+                ))}
+              </Skeleton>
+            )}
             {sips?.length === 0 ? (
               <View style={[styles.emptyCard, raised]}>
                 <ThemedText type="small" style={styles.center}>
@@ -372,6 +380,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   carousel: { gap: 12, paddingHorizontal: 20 },
   visit: { width: 150, gap: 2 },
+  skeletonRow: { flexDirection: 'row', gap: 12, overflow: 'hidden' },
   visitImage: { height: 110, borderRadius: 16, overflow: 'hidden', marginBottom: 6 },
   menu: { borderRadius: 18, paddingHorizontal: 16, marginTop: 8 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },

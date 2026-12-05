@@ -10,6 +10,7 @@ import { Pressable } from '@/components/pressable';
 import { SpotTile, type Spot } from '@/components/spot-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonRows } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
@@ -118,6 +119,7 @@ export default function FavoritesScreen() {
     <ThemedView style={styles.flex}>
       <BackHeader title="Favorites" right={headerButton} />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
+        {spots === null && <SkeletonRows />}
         {spots && (
           <ThemedText type="small">
             {arranging

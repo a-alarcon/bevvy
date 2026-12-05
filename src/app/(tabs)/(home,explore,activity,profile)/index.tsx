@@ -15,6 +15,7 @@ import { SipPost } from '@/components/sip-post';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonCards } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { loadUpcoming, whereText, type BevvyEvent } from '@/lib/events';
 import { kmText, NEAR_KM, placesNear } from '@/lib/explore';
@@ -426,6 +427,7 @@ export default function HomeScreen() {
         )}
 
         {tab === 'featured' && featured}
+        {tab !== 'featured' && sips === null && !error && <SkeletonCards />}
         {tab === 'following' && sips?.length === 0 && quiet}
         {tab === 'feed' && sips?.length === 0 && (
           <ThemedText type="small">

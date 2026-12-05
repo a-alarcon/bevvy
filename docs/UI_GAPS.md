@@ -20,6 +20,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 | P8 | **Stat cards** with dividers | ✅ | Profile, drink page, reviews summary. |
 | P9 | **Avatar stacks** | ✅ | Profile "Followed by", event "going" row and Who's going stack with "+N". Cafe "Arlson and Jed logged sips here" has avatars. |
 | P10 | **Empty states** (icon circle, serif title, pill) | ✅ | Explore, Reviews, Events. |
+| P10b | **Loading skeletons** (pulsing grey shapes) | ✅ | `components/skeleton.tsx`: rows, cards, page. Feed, Activity, cafe, sip, event, profile, drink, list, lists, favorites, bookmarks, visits, reviews, comments, follows. Still on spinners: buttons while saving, Share preview, spot picker search. Holds still with Reduce Motion. |
 | P11 | **Floating actions** | ✅ | "+ Log a sip" pill on cafe page; glass Interested / I'm going bar on events. Vendor and drink pages use in-page buttons. |
 | P12 | **Detail headers** (round back, share, •••) | ✅ | |
 

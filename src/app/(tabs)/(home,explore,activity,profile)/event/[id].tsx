@@ -18,6 +18,7 @@ import { Surface } from '@/components/surface';
 import { socialsOf } from '@/components/socials-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonPage } from '@/components/skeleton';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import {
@@ -140,7 +141,7 @@ export default function EventScreen() {
     return (
       <ThemedView style={styles.flex}>
         <BackHeader title="" />
-        {error && <ThemedText style={styles.pad}>{error}</ThemedText>}
+        {error ? <ThemedText style={styles.pad}>{error}</ThemedText> : <SkeletonPage style={styles.pad} />}
       </ThemedView>
     );
   }

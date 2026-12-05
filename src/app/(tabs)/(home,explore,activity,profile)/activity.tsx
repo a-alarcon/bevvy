@@ -11,6 +11,7 @@ import { drinkColor, tileFill } from '@/components/sip-card';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonRows } from '@/components/skeleton';
 import { refreshProfile, useProfile } from '@/hooks/use-profile';
 import { supabase } from '@/lib/supabase';
 import { timeAgo } from '@/lib/time';
@@ -255,6 +256,7 @@ export default function ActivityScreen() {
             {error}
           </ThemedText>
         )}
+        {items === null && !error && <SkeletonRows round />}
         {items?.length === 0 && <ThemedText type="small">Nothing yet. Likes, comments and new followers show up here.</ThemedText>}
         {section('New', fresh, theme.pink + '26')}
         {section('Earlier', earlier, theme.card)}

@@ -10,6 +10,7 @@ import { ReviewCard, starsText } from '@/components/review-card';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonCards } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, type Review } from '@/lib/reviews';
 import { fonts, useTheme } from '@/theme';
@@ -167,6 +168,7 @@ export default function ReviewsScreen() {
           )}
         </ScrollView>
 
+        {reviews === null && !error && <SkeletonCards height={140} />}
         {reviews && shown.length === 0 && (
           <View style={[styles.card, styles.empty, { backgroundColor: theme.card }]}>
             <View style={[styles.emptyIcon, { backgroundColor: theme.star + '22' }]}>

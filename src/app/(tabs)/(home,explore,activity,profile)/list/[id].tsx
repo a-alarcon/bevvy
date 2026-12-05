@@ -12,6 +12,7 @@ import { ListMosaic } from '@/components/list-mosaic';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonPage } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { BEVVY_TRUSTED_AT, blendedRating, loadCafeStats, type CafeStats } from '@/lib/explore';
 import { LIST_COLUMNS, spotColor, spotsOf, spotsText, VISIBILITY_LABEL, type List } from '@/lib/lists';
@@ -136,6 +137,7 @@ export default function ListScreen() {
       <BackHeader title="List" />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
+        {!list && !error && <SkeletonPage />}
         {list && (
           <>
             <ListMosaic placeIds={spots.map((s) => s.id)} style={styles.hero} radius={22} />

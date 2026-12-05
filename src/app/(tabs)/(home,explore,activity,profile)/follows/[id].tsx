@@ -12,6 +12,7 @@ import { FollowButton } from '@/components/follow-button';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonRows } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { loadPeople, nameOf } from '@/lib/people';
 import { supabase } from '@/lib/supabase';
@@ -136,6 +137,7 @@ export default function FollowsScreen() {
           />
         </View>
 
+        {people === null && <SkeletonRows round />}
         {people?.length === 0 && (
           <ThemedText type="small">{tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</ThemedText>
         )}

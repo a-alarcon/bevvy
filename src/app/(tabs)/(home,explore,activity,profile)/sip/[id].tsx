@@ -17,6 +17,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { showConfirm, showSheet } from '@/components/dialogs';
+import { SkeletonPage } from '@/components/skeleton';
 import { confirmBlock, openReport } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { drinksOf } from '@/lib/reviews';
@@ -148,7 +149,7 @@ export default function SipScreen() {
     return (
       <ThemedView style={styles.flex}>
         <BackHeader title="Sip" />
-        {error && <ThemedText style={styles.pad}>{error}</ThemedText>}
+        {error ? <ThemedText style={styles.pad}>{error}</ThemedText> : <SkeletonPage style={styles.pad} />}
       </ThemedView>
     );
   }

@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile, type Profile } from '@/hooks/use-profile';
 import { showSheet } from '@/components/dialogs';
+import { SkeletonPage } from '@/components/skeleton';
 import { confirmBlock, openReport, unblock } from '@/lib/safety';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
@@ -96,7 +97,7 @@ export default function UserScreen() {
     return (
       <ThemedView style={[styles.flex, styles.pad]}>
         {back}
-        {error && <ThemedText type="small">{error}</ThemedText>}
+        {error ? <ThemedText type="small">{error}</ThemedText> : <SkeletonPage hero={0} />}
       </ThemedView>
     );
   }

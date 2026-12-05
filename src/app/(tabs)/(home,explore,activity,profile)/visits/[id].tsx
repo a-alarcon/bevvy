@@ -14,6 +14,7 @@ import { PAGE_SIZE, passportItems, StampGrid } from '@/components/stamp-grid';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonRows } from '@/components/skeleton';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
@@ -252,6 +253,7 @@ export default function VisitsScreen() {
 
       {tab === 'map' ? null : (
         <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
+          {visits === null && !error && <SkeletonRows />}
           {visits?.length === 0 && <ThemedText type="small">No visits yet. Log a sip to start your passport.</ThemedText>}
 
           {tab === 'history' &&

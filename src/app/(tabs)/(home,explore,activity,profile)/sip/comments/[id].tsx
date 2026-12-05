@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useProfile } from '@/hooks/use-profile';
 import { showConfirm } from '@/components/dialogs';
+import { SkeletonRows } from '@/components/skeleton';
 import { supabase } from '@/lib/supabase';
 import { timeAgo } from '@/lib/time';
 import { fonts, useTheme } from '@/theme';
@@ -138,6 +139,7 @@ export default function CommentsScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <ThemedText style={styles.heading}>Comments · {comments?.length ?? 0}</ThemedText>
+          {comments === null && !error && <SkeletonRows round count={4} />}
           {comments?.length === 0 && <ThemedText type="small">No comments yet. Say something nice.</ThemedText>}
           {top.map((c) => (
             <View key={c.id}>

@@ -9,6 +9,7 @@ import { BackHeader } from '@/components/back-header';
 import { ListMosaic } from '@/components/list-mosaic';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonCards } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { LIST_COLUMNS, loadLists, spotsOf, spotsText, VISIBILITY_LABEL, type List } from '@/lib/lists';
 import { supabase } from '@/lib/supabase';
@@ -95,6 +96,7 @@ export default function ListsScreen() {
       />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
+        {lists === null && !error && <SkeletonCards count={2} height={160} />}
         {lists?.length === 0 && !mine && !favorites?.length && <ThemedText type="small">No lists to show yet.</ThemedText>}
         <View style={styles.grid}>
           {mine && (

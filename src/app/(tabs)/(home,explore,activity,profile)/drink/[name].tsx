@@ -11,6 +11,7 @@ import { drinkColor } from '@/components/sip-card';
 import { DRINK_TYPES, MILKS, SERVED } from '@/components/sip-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonPage } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { distanceKm, kmText, NEAR_KM } from '@/lib/explore';
 import { spotColor } from '@/lib/lists';
@@ -283,6 +284,7 @@ export default function DrinkScreen() {
             </View>
           )}
           <ThemedText style={styles.title}>{name}</ThemedText>
+          {!sips && !error && <SkeletonPage hero={0} />}
           {sips && (
             <ThemedText type="small">
               {total ? `Served at ${cafes.length} ${cafes.length === 1 ? 'cafe' : 'cafes'} on Bevvy` : 'No one has logged this yet.'}

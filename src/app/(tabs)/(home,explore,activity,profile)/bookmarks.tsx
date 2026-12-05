@@ -10,6 +10,7 @@ import { drinkColor } from '@/components/sip-card';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonRows } from '@/components/skeleton';
 import { useProfile } from '@/hooks/use-profile';
 import { EVENT_COLUMNS, isPast, type BevvyEvent } from '@/lib/events';
 import { spotColor } from '@/lib/lists';
@@ -107,6 +108,7 @@ export default function BookmarksScreen() {
           onChange={(v) => v && setTab(v)}
         />
 
+        {(tab === 'spots' ? spots : tab === 'drinks' ? drinks : events) === null && <SkeletonRows />}
         {tab === 'events' && events?.length === 0 && (
           <ThemedText type="small">No events yet. Tap Interested or I&apos;m going on an event to keep it here.</ThemedText>
         )}

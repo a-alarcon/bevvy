@@ -22,6 +22,7 @@ import { SaveToSheet } from '@/components/save-to-sheet';
 import { SocialsSheet, socialsOf } from '@/components/socials-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { SkeletonPage } from '@/components/skeleton';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
@@ -535,6 +536,7 @@ export default function CafeScreen() {
             </ThemedText>
           )}
 
+          {!cafe && !error && <SkeletonPage />}
           {cafe && (
             <>
               {vendor ? vendorTop : cafeTop}
