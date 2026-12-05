@@ -62,7 +62,7 @@ export default function SignInScreen() {
       [theme.drink.matcha, 58, 6, 18],
       [theme.drink.ube, 40, 75, 12],
       [theme.pink, 84, -8, 38],
-      [theme.drink.hojicha, 74, 82, 31],
+      [theme.drink.coffee, 74, 82, 31], // the orange one (design p.3)
     ];
     return (
       <ThemedView style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>

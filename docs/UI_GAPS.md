@@ -36,6 +36,8 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Location step illustration (rings with a cafe pin).
 - ✅ Sweetness as a real slider.
 
+**Launch (p.1–3)** ✅ Intro overlay on every cold start: splash logo + four drink dots that ripple in a wave while the app loads; once ready the wave settles, each dot arcs out and blooms into its welcome circle with a soft landing, plus fruit-tea and milk-tea circles below so the bottom isn't empty (always behind the logo), then it fades into the app (`components/intro.tsx`). Reduce Motion: splash only. Native splash itself is unchanged (Expo Go shows its own).
+
 **Home (p.11–14)** ✅
 - ✅ Title, Following/Featured/Feed tabs and drink chips slide away when you scroll down and ease back when you scroll up, Twitter-style, no divider (also Activity's title). Following posts (photo or drink-color tile, then drink name + stars, then the description below), Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
 - ✅ Empty Following: Invite friends, Suggested for you, Browse Featured instead.
