@@ -60,6 +60,9 @@ export async function searchGoogleNearby(lat: number, lng: number, radius: numbe
 export type GoogleRating = { rating: number; count: number };
 // Looked up once per spot per app session (null = Google has no match), so scrolling Explore doesn't re-bill.
 const ratingCache = new Map<string, GoogleRating | null>();
+const asking = new Set<string>(); // already on the way, so panning again before Google answers doesn't ask twice
+const failedAt = new Map<string, number>(); // Google errored (often a quota); wait RETRY_MS before asking again
+const RETRY_MS = 10 * 60 * 1000;
 // Comes with the ratings call, for Explore's Nearby rows.
 // shortcut: kept for the whole app run, so it can be an hour out of date; refetch on focus if that matters.
 const openCache = new Map<string, boolean>();
@@ -74,17 +77,31 @@ export async function googleRatings(
   spots: { id: string; name: string | null; lat: number | null; lng: number | null; google_place_id?: string | null }[],
 ): Promise<Map<string, GoogleRating>> {
   const ask = spots
-    .filter((s) => !ratingCache.has(s.id) && (s.google_place_id || (s.name && s.lat !== null && s.lng !== null)))
+    .filter(
+      (s) =>
+        !ratingCache.has(s.id) &&
+        !asking.has(s.id) &&
+        Date.now() - (failedAt.get(s.id) ?? 0) > RETRY_MS &&
+        (s.google_place_id || (s.name && s.lat !== null && s.lng !== null)),
+    )
     .slice(0, 20); // the function's limit; the rest are asked for on the next call
   if (GOOGLE_SEARCH && ask.length) {
+    for (const s of ask) asking.add(s.id);
     const { data, error } = await supabase.functions.invoke('places', {
       body: {
         action: 'ratings',
         spots: ask.map((s) => ({ key: s.id, placeId: s.google_place_id ?? undefined, name: s.name, lat: s.lat, lng: s.lng })),
       },
     });
-    if (!error) {
-      for (const s of ask) ratingCache.set(s.id, null);
+    for (const s of ask) asking.delete(s.id);
+    if (error) for (const s of ask) failedAt.set(s.id, Date.now());
+    else {
+      // Remember "no rating" only for spots Google actually answered; failed ones (often a quota) wait RETRY_MS.
+      const failed = new Set<string>(data.failed ?? []);
+      for (const s of ask) {
+        if (failed.has(s.id)) failedAt.set(s.id, Date.now());
+        else ratingCache.set(s.id, null);
+      }
       for (const r of (data.ratings ?? []) as { key: string; rating: number | null; count: number; openNow: boolean | null }[]) {
         if (r.rating) ratingCache.set(r.key, { rating: r.rating, count: r.count });
         if (r.openNow !== null) openCache.set(r.key, r.openNow);

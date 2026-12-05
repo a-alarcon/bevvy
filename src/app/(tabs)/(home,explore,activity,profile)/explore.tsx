@@ -443,7 +443,11 @@ export default function ExploreScreen() {
   // On the map every Nearby row is asked, for "Open" too.
   const thin = mode === 'map' ? nearby.slice(0, 20) : cafes.filter((c) => (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
   const loadRatings = useEffectEvent(() => {
-    googleRatings(thin).then(setGRatings, () => {});
+    // Merged, so an answer that lands after a newer one doesn't wipe its stars.
+    googleRatings(thin).then(
+      (m) => setGRatings((old) => new Map([...old, ...m])),
+      () => {},
+    );
   });
   const thinKey = GOOGLE_SEARCH ? thin.map((c) => c.id).join(',') : '';
   useEffect(() => {
@@ -488,6 +492,10 @@ export default function ExploreScreen() {
       </Pressable>
     );
     const total = nearby.length + googleNearby.length;
+    // Pins only for spots you can see: anywhere on the map (pills included), nearest 60 (hundreds of pins lag the phone).
+    // shortcut: pins appear when a pan ends, not during it; fine at Bevvy's size.
+    const pinned = nearby.slice(0, 60);
+    if (picked && 'spot' in picked && !pinned.some((p) => p.id === picked.spot.id)) pinned.push(picked.spot); // keep the tapped pin
 
     return (
       <View style={styles.flex}>
@@ -519,7 +527,7 @@ export default function ExploreScreen() {
               <MapPin color={theme.star} label={p.rating?.toFixed(1)} />
             </Marker>
           ))}
-          {shown.map((p) => {
+          {pinned.map((p) => {
             const st = stats.get(p.id);
             // The rating sits in the pin (Google's stars blended in for spots with few sips, like the rows).
             const rating = blendedRating(st, gRatings.get(p.id))?.avg.toFixed(1);

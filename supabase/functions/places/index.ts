@@ -12,6 +12,7 @@ const TOKEN = /^[A-Za-z0-9-]{1,36}$/;
 const MAX_DETAILS = 50; // each lookup is a billed Google "Pro" request
 const MAX_RATINGS = 20; // one Explore screen of spots; each is a billed Google "Enterprise" request
 const MATCH_METERS = 300; // a name match farther than this from our pin is probably another branch
+const NEAR_METERS = 150; // Nearby fallback: our pin is on the cafe's building, Google's point is usually within this
 
 /** Straight-line meters between two points (haversine). */
 function meters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
@@ -182,19 +183,69 @@ Deno.serve(async (req) => {
       .filter((x): x is Ask => !!x && typeof (x as Ask).key === 'string' && (x as Ask).key.length <= 64)
       .slice(0, MAX_RATINGS);
 
+    const FAIL = 'fail' as const; // Google errored (often a quota): the app should ask again later, not remember "no rating"
+    const fold = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    // Fallback when the per-place lookup is out of quota: Nearby Search is billed separately, so it often still works.
+    // First by name near our pin (finds it in busy blocks and when our pin is a building off), then the cafes
+    // nearest the pin. Picks the spot by Google ID, else by name.
+    const viaNearby = async (a: Ask, at: { latitude: number; longitude: number }) => {
+      type Found = Hit & { id: string; displayName?: { text?: string }; location?: { latitude: number; longitude: number } };
+      const mask = 'places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.currentOpeningHours.openNow';
+      const name = fold(typeof a.name === 'string' ? a.name : '');
+      const pick = (places: Found[]) =>
+        places.find((x) => a.placeId && x.id === a.placeId) ??
+        (name.length >= 3
+          ? places.find((x) => {
+              const g = fold(x.displayName?.text ?? ''); // "Sulok" vs our "Sulok Coffee": either name may be the longer
+              // a same-name match farther off is probably another branch
+              const near = !!x.location && meters(at, x.location) <= NEAR_METERS * 4;
+              return near && g.length >= 3 && (g.includes(name) || name.includes(g));
+            })
+          : undefined);
+      const search = (path: string, body: unknown) =>
+        fetch(`${BASE}/${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': mask },
+          body: JSON.stringify(body),
+        });
+      let anyOk = false;
+      if (typeof a.name === 'string' && a.name.trim()) {
+        const res = await search('places:searchText', {
+          textQuery: a.name.trim().slice(0, 100),
+          pageSize: 5,
+          locationBias: { circle: { center: at, radius: NEAR_METERS * 4 } },
+        });
+        if (res.ok) {
+          anyOk = true;
+          const p = pick((await res.json()).places ?? []);
+          if (p) return hit(a.key, p);
+        }
+      }
+      const res = await search('places:searchNearby', {
+        includedTypes: CAFE_TYPES, // without it, offices and shops fill the 20 slots in busy blocks
+        maxResultCount: 20,
+        rankPreference: 'DISTANCE',
+        locationRestriction: { circle: { center: at, radius: NEAR_METERS } },
+      });
+      if (!res.ok) return anyOk ? null : FAIL;
+      const p = pick((await res.json()).places ?? []);
+      return p ? hit(a.key, p) : null;
+    };
+
     const found = await Promise.all(
       asks.map(async (a) => {
+        const at = { latitude: Number(a.lat), longitude: Number(a.lng) };
+        const hasPin = Math.abs(at.latitude) <= 90 && Math.abs(at.longitude) <= 180 && !(at.latitude === 0 && at.longitude === 0);
         if (typeof a.placeId === 'string' && PLACE_ID.test(a.placeId)) {
           const res = await fetch(`${BASE}/places/${a.placeId}`, {
             headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'rating,userRatingCount,currentOpeningHours.openNow' },
           });
-          if (!res.ok) return null;
-          const p = await res.json();
-          return hit(a.key, p);
+          if (res.ok) return hit(a.key, await res.json());
+          return hasPin ? viaNearby(a, at) : FAIL;
         }
         const name = typeof a.name === 'string' ? a.name.trim().slice(0, 100) : '';
-        const at = { latitude: Number(a.lat), longitude: Number(a.lng) };
-        if (!name || !(Math.abs(at.latitude) <= 90 && Math.abs(at.longitude) <= 180)) return null;
+        if (!name || !hasPin) return null;
         const res = await fetch(`${BASE}/places:searchText`, {
           method: 'POST',
           headers: {
@@ -204,13 +255,14 @@ Deno.serve(async (req) => {
           },
           body: JSON.stringify({ textQuery: name, pageSize: 1, locationBias: { circle: { center: at, radius: MATCH_METERS } } }),
         });
-        if (!res.ok) return null;
+        if (!res.ok) return viaNearby(a, at);
         const p = (await res.json()).places?.[0];
         if (!p?.location || meters(at, p.location) > MATCH_METERS) return null;
         return hit(a.key, p);
       }),
     );
-    return json({ ratings: found.filter(Boolean) });
+    const failed = asks.filter((_, i) => found[i] === FAIL).map((a) => a.key);
+    return json({ ratings: found.filter((f) => f && f !== FAIL), failed });
   }
 
   return json({ error: 'Unknown action' }, 400);
