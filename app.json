@@ -8,7 +8,10 @@
     "scheme": "bevvy",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "runtimeVersion": {
+        "policy": "sdkVersion"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -61,6 +64,15 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "813de3b5-8cb5-40e5-a7b3-816569b1b59e"
+      }
+    },
+    "owner": "apalarcon",
+    "updates": {
+      "url": "https://u.expo.dev/813de3b5-8cb5-40e5-a7b3-816569b1b59e"
     }
   }
 }

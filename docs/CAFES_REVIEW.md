@@ -214,3 +214,141 @@ Found after you asked about Angkan and Cộng Cà Phê: a second sweep of 2026 g
 - Hotel cafes and lounges (Marriott Cafe, Cafe Belmont, Solaire): restaurants more than cafes.
 - Ito Kish Cafe (now a restaurant), Green Bar (vegan restaurant), Libreria (bookstore), Poco Deli (deli).
 - Antipolo, Cainta and Cavite spots: outside Metro Manila.
+
+## Your visited spots (checked 2026-12-05)
+
+From your sip log (37 spots). Checked by web search only: Google's test key is still over its daily limit (resets 4:00 PM Manila), so **no ratings, place IDs or pins yet**. Those come with the 4 PM lookup, after you approve this list.
+
+### Already on the list (9)
+
+| Spot | Status in the app |
+|---|---|
+| The Matcha Tokyo (Parqal, Lucky Chinatown) | Loaded. Lucky Chinatown is the Binondo pin; Parqal is likely the "SM Mall of Asia Complex" pin (check at 4 PM) |
+| Matcha Later (Poblacion), Oolah (Legazpi Village), Matcha Bar (Makati), Loon Coffee (Makati), Nono Park (Binondo), Shizu Matcha Bar | Approved, not loaded yet: waiting for a pin (part of the 4 PM retry) |
+| The Black Bean (Legazpi Village) | BF Homes branch loaded; Legazpi Village branch waiting for a pin |
+| Kaori (BGC) | Kapitolyo branch loaded; BGC branch waiting for a pin |
+
+### New cafes to add (13)
+
+| Cafe | Known for | Where | Note | Source |
+|---|---|---|---|---|
+| Ujisan | Uji matcha lattes | King's Court, Chino Roces Ave, Makati; newer Makati branch 2026 | Matcha Fest 2025 vendor too | Lifestyle Asia, Primer May 2026 |
+| Chotto Matcha | Shizuoka matcha, Hanami Dango latte | 2 BGC: Forbestown (Bellagio 2), Park Triangle North; maybe a 3rd in Little Tokyo, Makati | | Primer Mar 2026, Tatler |
+| Matchanese | Kyoto ceremonial matcha, einspänner | The Podium (Ortigas); SM North EDSA | Organizer of Manila Matcha Fest 2026 | Lifestyle Asia, Remy Eats 8.2 |
+| Oh Hey There | Cream matchas (banana, sesame) | Studio Cafe, Aguirre Ave, BF Homes; also Caloocan and QC | Pop-ups at DLSU and Matcha Fest 2025 | SM Supermalls |
+| Aichi Cafe | Matcha soft serve in mochi | Banawe, Quezon City | You had it at Matcha Fest | Inquirer, SM Supermalls |
+| Hoshi House | Matcha, mango matcha latte; SEVENTEEN-themed | Dian St, Palanan, Makati | You logged it on Taft: maybe a pop-up there. Matcha Fest 2026 vendor | The Post 2026 |
+| Elsewhere | Tiramisu latte, matcha Spanish latte | 3/F 2510 Taft Ave, Malate | Photo booth, art market | Booky, The Beat 2025 |
+| Apologue Coffee & Pastry | Binondo Latte (ube), Pei Pa Koa latte | 934 Benavidez St, Binondo | Opened Oct 2023 | Vogue PH, Top Gear PH |
+| Moai | Coffee, matcha from ₱140; concept store | G/F Mayfair Mansion, 116 Perea St, Legazpi Village | | Primer Mar 2026 |
+| Sulok Coffee | Small hidden cafe | 3/F Salcedo One Center, Legazpi Village | Few details online | Philippine Herald, Klikit |
+| Hisbeans Coffee | Korean cafe, PWD-staffed | 116 Timog Ave, Diliman, QC | You wrote "kitchen": same place? | TheSmartLocal, Inquirer |
+| Cooper's Coffee Haus | Coffee, matcha latte, dirty matcha | Chain: Estancia, One Ayala, Megamall, BHS, Ortigas, Westgate (Alabang) | Chain of ~8: same check as other chains at 4 PM (ratings per branch) | Lifestyle Asia, Primer Nov 2025 |
+| Mellow Matcha | Matcha | Makati (address not found) | Only one listing found; needs Google to confirm | matchaplaces.com |
+
+### Pop-up and online brands (12)
+
+No shop of their own in Metro Manila that I could find. They fit Bevvy's **pop-up vendor** pages (with events), not map pins.
+
+| Brand | Seen at | Note |
+|---|---|---|
+| Take Five Slow Bar | Podium pop-up, Matcha Fest 2025 and 2026 | Hojicha oatchata, banana pudding matcha |
+| Day Off Space | Matcha Fest 2025 and 2026 | Tea room in Pampanga (outside Metro Manila) |
+| One Cup Matcha | Shopee pop-ups, Matcha Fest 2026 | |
+| The Matcha Co | Matcha Fest 2025 and 2026 | |
+| Kokorobi | Matcha Fest 2026 | |
+| Nagomi | Matcha Fest 2026 | |
+| Spare Key | Matcha Fest 2026 | |
+| Soft Brews Club | Pop-up, Matcha Fest 2026 | |
+| Kyoto House | Podium pop-up | Sells Uji matcha powder (Tatler) |
+| Sip and Cha | Taft pop-up | Nothing online |
+| Momo Matcha | Pop-up | Nothing online |
+| Matcha Mood | Pop-up | Nothing online ("matcha mood" was a Glorietta fest photo theme) |
+
+### Not a cafe
+
+| Spot | Why |
+|---|---|
+| Bombvinos Bodega | Natural wine bar and Filipino bistro on Malugay St, Makati (Tatler Best 2025). Serves coffee, but it's a wine place: add only if you want it |
+
+### Couldn't find (2)
+
+| Spot | What would help |
+|---|---|
+| Living Room Cafe (Binondo) | Street or Instagram handle |
+| More Coffee (Podium) | Floor, or whether it's a kiosk or pop-up |
+
+## 2026 pop-ups, festivals and markets (Metro Manila)
+
+From news and event pages (Manila Bulletin, The Beat, Daily Tribune, SM Supermalls, ArtPlus, When In Manila). Drink vendors only; food and retail stalls left out. **Bold** = already in Bevvy or on this review. Lists marked *partial* said "among others" at the source.
+
+| Event | When | Where | Drink vendors |
+|---|---|---|---|
+| SM Matcha Fest (Matcha Madness) | Feb 5–8 | SM Podium, 2/F Atrium | Betcha! by Gaby Brews, **Day Off Space**, Hakone Matcha, **Kokorobi**, **Kyoto House**, Maison Midori, Matcha Folk, **Shizu Matcha Bar**, **Take Five**, Whisk & Sip |
+| WOFEX Drinks + Bakes | Feb 25–27 | World Trade Center, Pasay | Trade show; **Yardstick Coffee**, UCC Ueshima, Monin (suppliers). Next: Jan 28–30, 2027 at SMX |
+| The Solana Market Valentine's run | Feb | Homebase Katipunan, QC; SM Podium, Ortigas | Not named (spot.ph blocked) |
+| Coffee & Matcha Collective (The Modern Market) | Mar 13–15 | Rizal Row, Estancia, Pasig | Not named online |
+| Souk Pop-up Matcha Festival | Mar 13–15 | Glorietta Activity Center, Makati | Hojichan, **The Matcha Co**, Currently Whisking, Too Much Matcha, **Matchanese**, Genki Matcha by Lubay, Matcha House of Lipa, Kura Matcha, Sari Matcha Bar, Waypoint Sip, Acay, Matcha Besties Club, Patcha Matcha & Co |
+| GIRLWORLD (The Solana Market 2nd anniversary) | Mar 21–22 | The Victor Podium, Bridgetowne, Pasig | 50+ brands with a matcha corner, not named |
+| Souk Matcha Festival (TriNoma) | Apr 16–19 | TriNoma Activity Center, QC | **Matchanese**, Matcha House, Too Much Matcha, Matcha with Pat, The Sweet Whisk, Rai Matcha, Match Better Cafe, Le Bon Matcha, **Soft Brews Club** (*partial*) |
+| Souk Matcha Festival (Eastwood) | Apr 23–26 | Eastwood Central Plaza, QC | Matcha Bar by The Coffee Series, Whisk a Sip, Sip Happens, Whisked Matcha Bar, Match More, Sari Matcha, Matcha with Pat, More Matcha, Genki Matcha by Lubay, Treaty Whisk, Zenji Matcha |
+| Matcha Fest (The Modern Market) | ~late Apr–May | Uptown Bonifacio, BGC | Not named online (article from May 1) |
+| The Brew & Whisk Club | May 11–17 | One Ayala L2, Makati | Rotating coffee + matcha brands, not named. Tour: Forbes Town BGC (Jun 26–28, Jul 24–26), Fairview Terraces QC (Jul 9–12), SM Southmall Las Piñas (Aug 19–23) |
+| Souk Pop-up (Glorietta, round 2) | May 29–31 | Glorietta, Makati | Not named; *one source only* |
+| Cabana Club Matcha Social | May 30–31 | The Corner House, San Juan | 18 brands, none named online |
+| Philippine Coffee Expo | Jun 5–7 | Space at One Ayala, Makati | Trade expo (PCQC awards, roaster forum); no exhibitor list online |
+| Matcha & Hojicha Collective (The Modern Market) | Jun 19–21 | Eastwood Central Plaza, QC | Block 6 Cafe, Cali Matcha, **Days Off Space**, Do Güd Cafe, Jamie's Matcha, Klub Kame, No Doze, Nuki Nuki |
+| The Solana Market at SM Aura Premier | Jun 18–21 | SM Aura Premier, BGC | Not named; Solana also runs a recurring "COME AROUND" matcha pop-up at SM Aura |
+| Manila Coffee Festival + Coffee Expo Manila | Jul 17–19 | Megatrade Halls, SM Megamall | ~150 exhibitors; no list online |
+| MOA Brewtopia (The Solana Market x SM Coffee N' Chill) | Jul 17–26 | SM Mall of Asia, Main Atrium | Coffee Daily, No Bad Days Coffee, Fresh Grinds Cafe, COSH, Beanstro, Slide Coffee, This is Coffee, Eggspresso, JWU Coffee, Butterdays, Paul & Nigel, Coffee Friends, Cafe 10/23, Sol Café, Layman's Café, Il Mio (22 merchants; Meru is a pastry cafe) |
+| SM Coffee Fest + Biyaya (SM for MSMEs) | Jul 20–Aug 2; Biyaya Jul 24–26 | 75 SM malls; Biyaya at Megamall, Aura, Marikina | Mall cafe deals (Candid Coffee, Dot Coffee, Cong Caphe at MOA); local farm coffee booths at Biyaya |
+| Mega Coffee Fest (The Modern Market) | Jul 21–27 | Mega Fashion Hall, SM Megamall | Ahon Coffee, Allo Coffee Roasters, Alongside Coffee, A.M. Coffee & Roastery, **Baristart Coffee**, Book Club Coffee, Draft Coffee, Prism Coffee Roasters, Sipp, This is Coffee |
+| Manila Matcha Fest (by Matchanese) | Aug 7–16 | SM Mall of Asia, Main Atrium | Acay, **Day Off Space**, Go To Matcha, **Hoshi House**, **Kaori**, **Kokorobi**, Kumatcha, Maison Midori, Matcha Besties Club, Matcha by Kamo, Matcha Folk, Matcha House, **Matchanese**, **Nagomi**, **One Cup Matcha**, Sari Matcha Bar, **Shizu Matcha Bar**, Slō Matcha, **Soft Brews Club**, **Spare Key**, **Take Five**, The Haku Cafe, **The Matcha Co**, Too Much Matcha |
+| Matcha & Ube Fest | Aug (dates not given) | Ayala Malls Fairview Terraces, QC | Kira Matcha (*partial*) |
+| Souk Mega Pop-Up | Aug 14–16 | Glorietta Palm Drive, Makati | 60+ brands, not named; *one source only* |
+| Coffee & Matcha Collective (The Modern Market) | Aug 21–23 | Rizal Row, Estancia, Pasig | 40+ brands, not named |
+| The Matcha Market (Merkado) | Aug 22–23 | Frabelle Corporate Plaza, Salcedo Village | Matcha Move, Currently Whisking, Daily Origin |
+| Coffee Plz 2026 | Sept 4–6 | Ayala Malls Circuit, Makati | Bodega Coffee Roasters, **Escolta Coffee Company**, Good Cup Coffee, **Yardstick Coffee**; matcha: 16 Matcha, Jacque and Matcha, **The Matcha Tokyo**, **The Matcha Co**, Yōka Matcha (plus international roasters, unnamed) |
+| Cabana Club Matcha Social tour | Sept 18–20, Oct 17–18, Nov 7–8, Nov 28–29, Dec 4–6, Dec 7–13 | Forbes Town BGC; Corner House San Juan; Bigger Pictures Mandaluyong; Robinsons Galleria | Matcha makers, none named online |
+| The Modern Market 2nd anniversary | Oct 9–11 | Rizal Row, Estancia, Pasig | 50+ brands incl. Matcha Collective regulars, not named |
+| KapeCon 2026 (Coffee Home Brewers) | Oct 10–11 | Paseo de Roxas, Makati | No vendors named |
+| Matcha World (likely The Solana Market) | Oct 22–25 | Ayala Malls Circuit Activity Center, Makati | Specialty matcha brands from around the country; named in social posts only: Maru Matcha, JWU Coffee Bar (*partial*) |
+| Coffee & Matcha Collective (The Modern Market) | Nov 6–8 | Rizal Row, Estancia, Pasig | 10 coffee + matcha shops, not named |
+| Brewed & Baked (Cabana Club) | Dec 5–6 | The Corner House, San Juan | Specialty coffee, not named |
+
+Outside Metro Manila (skipped): SM Matcha Fest at SM J Mall Cebu, SM City Davao and SM CDO Downtown (Feb); Souk at Nuvali (Jul 3–5); Brew & Whisk Club at Maple Grove, Cavite (Jun 19–21) and Capitol Town, Pampanga (Jul 17–19).
+
+Checked, nothing drink-specific: Noel Bazaar (WTC Nov 25–30, Filinvest Alabang Dec 17–20), Legazpi Sunday and Salcedo Saturday markets (no named coffee/matcha stalls), campus and cafe-crawl events (none found for 2026). Merkado Valentine's pop-up turned out to be 2025.
+
+**Total: 31 Metro Manila listings** (up from 13; the Cabana tour is one row for 6 stops). Busiest organizers: The Modern Market (7), The Solana Market (5 incl. Brewtopia and likely Matcha World; it's an organizer, not a drink brand), Souk (5), Cabana Club (8 incl. Brewed & Baked), Brew & Whisk Club (4 Metro stops). Most of the newer ones never post vendor lists online; their Instagram is the only source.
+
+### Pop-up brands seen at 3+ events (the regulars)
+
+Good first candidates for Bevvy's pop-up vendor pages, since they keep showing up:
+
+| Brand | Events |
+|---|---|
+| Matchanese | Souk Glorietta, Souk TriNoma, Manila Matcha Fest (also has shops: Podium, SM North) |
+| The Matcha Co | Souk Glorietta, Manila Matcha Fest, Coffee Plz (also 2025 fest) |
+| Day Off Space | SM Podium, Matcha & Hojicha Collective, Manila Matcha Fest |
+| Too Much Matcha | Souk Glorietta, Souk TriNoma, Manila Matcha Fest |
+| Sari Matcha (Bar) | Souk Glorietta, Souk Eastwood, Manila Matcha Fest |
+| Matcha House (of Lipa?) | Souk Glorietta, Souk TriNoma, Manila Matcha Fest; probably one brand |
+
+At 2 events: This is Coffee (Mega Coffee Fest, MOA Brewtopia), JWU Coffee (MOA Brewtopia, Matcha World), Shizu, Take Five, Kokorobi, Maison Midori, Matcha Folk, Acay, Matcha Besties Club, Soft Brews Club, Currently Whisking, Genki Matcha by Lubay, Matcha with Pat, Whisk & Sip / Whisk a Sip (likely the same).
+
+## Next: Instagram/TikTok sweep for missing vendor names (planned 2026-12-05)
+
+Use Claude in Chrome (your own logged-in Chrome), not a scraper MCP: no account-ban risk, and it can read lineup images.
+
+1. **You:** open Chrome, check the Claude extension is connected, log in to Instagram (and TikTok if wanted).
+2. **Claude:** for each organizer, open the profile directly, read the page as text first, screenshot only posts that look like a vendor lineup:
+   - The Solana Market (@solanamarket): Valentine's, GIRLWORLD, SM Aura, Matcha World
+   - Cabana Club (@cabanaclubph): Matcha Social (May + 6 tour stops), Brewed & Baked
+   - The Brew & Whisk Club: One Ayala + tour stops
+   - The Modern Market: Estancia Mar/Aug/Oct/Nov, Uptown BGC
+   - Souk: Glorietta May 29–31, Mega Pop-Up Aug 14–16 (also confirm these two dates)
+3. **Claude:** add the names to the table above, bold the ones already in Bevvy, update the regulars list.
+4. **You:** review, then commit.
+
+Also still waiting: the Google pin lookup for the skipped branches and the 13 new cafes (after 4 PM Manila, say "try it again").
