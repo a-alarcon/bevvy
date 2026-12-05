@@ -193,6 +193,27 @@ export function menuFrom(reviews: Review[]) {
     .map((i) => ({ name: i.name, sips: i.sips, rating: avg(i.tastes) ?? 0, price: avg(i.prices) }));
 }
 
+export type MenuItem = { name: string; price: number | null; checked_on: string };
+
+/**
+ * The cafe's own menu (listed prices) in its order with Bevvy ratings attached by exact name, then drinks people
+ * logged that the menu doesn't list. `paid` is what people paid on average; `listed` is the menu price.
+ */
+export function mergeMenu(official: MenuItem[], logged: ReturnType<typeof menuFrom>) {
+  const key = (s: string) => s.trim().toLowerCase();
+  const byName = new Map(logged.map((m) => [key(m.name), m]));
+  const listed = new Set(official.map((o) => key(o.name)));
+  return [
+    ...official.map((o) => {
+      const l = byName.get(key(o.name));
+      return { name: o.name, listed: o.price == null ? null : Number(o.price), paid: null, sips: l?.sips ?? 0, rating: l?.rating ?? null };
+    }),
+    ...logged
+      .filter((m) => !listed.has(key(m.name)))
+      .map((m) => ({ name: m.name, listed: null, paid: m.price, sips: m.sips, rating: m.rating })),
+  ];
+}
+
 /** Average taste, value and ambiance, and how many reviews gave each star (5 down to 1). */
 export function summaryOf(reviews: Review[]) {
   const stars = [5, 4, 3, 2, 1].map((n) => reviews.filter((r) => Math.round(Number(r.taste)) === n).length);

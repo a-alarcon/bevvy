@@ -27,7 +27,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { photoUrl } from '@/lib/photos';
 import { BEVVY_TRUSTED_AT, blendedRating } from '@/lib/explore';
 import { GOOGLE_SEARCH, googleContact, googleDetails, googleRatings, type GoogleContact, type GoogleRating } from '@/lib/places';
-import { byRelevance, loadMine, loadReviews, menuFrom, summaryOf, tagsFrom, type Review } from '@/lib/reviews';
+import { byRelevance, loadMine, loadReviews, menuFrom, mergeMenu, summaryOf, tagsFrom, type MenuItem, type Review } from '@/lib/reviews';
 import { daysUntil, EVENT_COLUMNS, isPast, openDirections, whenText, whereText, type BevvyEvent } from '@/lib/events';
 import { haptic } from '@/lib/preferences';
 import { supabase } from '@/lib/supabase';
@@ -46,9 +46,11 @@ type Cafe = {
   facebook_handle: string | null;
   website: string | null;
   kind: 'venue' | 'vendor';
+  brand: string | null;
 };
 
-// shortcut: no hours, phone or branches yet: the schema has none of them. Menu "Add" just logs a sip here.
+// shortcut: hours and phone come live from Google only; no branch list yet.
+// shortcut: official menus are drinks only, no sections shown; add section headers if food menus get seeded.
 export default function CafeScreen() {
   // gname/garea/glat/glng: a Google spot's live details, passed from Explore (Bevvy may store only its ID).
   const { id, gname, garea, glat, glng } = useLocalSearchParams<{
@@ -77,6 +79,7 @@ export default function CafeScreen() {
   // Hours and phone, live from Google for Google spots (never stored). today: index into Google's Monday-first week.
   const [contact, setContact] = useState<(GoogleContact & { today: number }) | null>(null);
   const [showWeek, setShowWeek] = useState(false);
+  const [official, setOfficial] = useState<MenuItem[]>([]);
   const [allAppearances, setAllAppearances] = useState(false);
   const [sheet, setSheet] = useState<'save' | 'socials' | null>(null);
 
@@ -86,7 +89,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, tiktok_handle, facebook_handle, website, kind').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, tiktok_handle, facebook_handle, website, kind, brand').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -109,6 +112,10 @@ export default function CafeScreen() {
             .maybeSingle(),
         ]);
         const mine = await loadMine(userId, id);
+        // Branches share one menu through their brand.
+        const m = c.data?.brand
+          ? await supabase.from('menu_items').select('name, price, checked_on').eq('brand', c.data.brand).order('sort')
+          : null;
         // A Google spot has no stored name or location: use what Explore passed, and look up the rest live.
         let cafeRow = c.data;
         if (cafeRow && !cafeRow.name && cafeRow.google_place_id) {
@@ -131,6 +138,7 @@ export default function CafeScreen() {
         setError(c.error?.message ?? r.error ?? null);
         setCafe(cafeRow);
         setReviews(r.reviews);
+        setOfficial(m?.data ?? []);
         setLiked(mine.liked);
         setLoads((n) => n + 1);
         setPhotos(p.data ?? []);
@@ -224,7 +232,11 @@ export default function CafeScreen() {
           : `${friendName(friends[0])}, ${friendName(friends[1])} and ${friends.length - 2} more logged sips here`;
   const nextEvent = vendor ? null : (shownEvents[0] ?? null);
   const otherEvents = vendor ? shownEvents : shownEvents.slice(1);
-  const menu = menuFrom(reviews).slice(0, 8);
+  const fullMenu = mergeMenu(official, menuFrom(reviews));
+  // Newest check across the menu, e.g. "Dec 2026".
+  const menuAsOf = official.length
+    ? new Date(official.map((o) => o.checked_on).sort().at(-1)! + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+    : null;
   const myVisits = reviews.filter((r) => r.user_id === userId).length;
   // The carousel: the most relevant review first, then the newest others.
   const top = [...reviews].sort(byRelevance)[0];
@@ -646,56 +658,36 @@ export default function CafeScreen() {
                 </ScrollView>
               )}
 
-              {menu.length > 0 && (
+              {fullMenu.length > 0 && (
                 <>
-                  <View style={styles.headingRow}>
-                    <ThemedText style={styles.heading}>Menu</ThemedText>
-                    <Pressable
-                      onPress={() =>
-                        router.navigate({
-                          pathname: '/log',
-                          params: { placeId: id },
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel="Add a drink by logging a sip"
-                      style={[styles.add, { backgroundColor: theme.primary }]}>
-                      <ThemedText
-                        type="small"
-                        style={{
-                          color: theme.onPrimary,
-                          opacity: 1,
-                          fontWeight: '600',
-                        }}>
-                        + Add
-                      </ThemedText>
-                    </Pressable>
-                  </View>
-                  <View style={[styles.menu, { backgroundColor: theme.card }]}>
-                    {menu.map((m, i) => (
+                  <ThemedText style={styles.heading}>Menu</ThemedText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+                    {fullMenu.map((m) => (
                       <Pressable
                         onPress={() => router.push({ pathname: '/drink/[name]', params: { name: m.name } })}
                         accessibilityRole="button"
                         key={m.name}
-                        style={[
-                          styles.menuRow,
-                          i > 0 && {
-                            borderTopWidth: StyleSheet.hairlineWidth,
-                            borderColor: theme.text + '22',
-                          },
-                        ]}
-                        accessibilityLabel={`${m.name}, rated ${m.rating.toFixed(1)}, ${m.sips} sips`}>
-                        <View style={styles.flex}>
-                          <ThemedText style={{ fontWeight: '600' }}>{m.name}</ThemedText>
+                        style={[styles.menuCard, { backgroundColor: theme.card }]}
+                        accessibilityLabel={[m.name, m.listed != null && `${Math.round(m.listed)} pesos`, m.rating != null && `rated ${m.rating.toFixed(1)}`, `${m.sips} sips`].filter(Boolean).join(', ')}>
+                        <ThemedText style={{ fontWeight: '600' }} numberOfLines={2}>
+                          {m.name}
+                        </ThemedText>
+                        <View style={styles.menuCardFoot}>
                           <ThemedText type="small">
-                            {m.price != null ? `₱${Math.round(m.price)} · ` : ''}
-                            {m.sips} {m.sips === 1 ? 'sip' : 'sips'}
+                            {m.listed != null ? `₱${Math.round(m.listed)}` : m.paid != null ? `paid ~₱${Math.round(m.paid)}` : ''}
+                          </ThemedText>
+                          <ThemedText type="small" style={{ fontWeight: '600', opacity: m.rating != null ? 1 : 0.6 }}>
+                            {m.rating != null ? `★ ${m.rating.toFixed(1)} · ${m.sips}` : 'No sips yet'}
                           </ThemedText>
                         </View>
-                        <ThemedText style={{ fontWeight: '600' }}>★ {m.rating.toFixed(1)}</ThemedText>
                       </Pressable>
                     ))}
-                  </View>
+                  </ScrollView>
+                  {menuAsOf && (
+                    <ThemedText type="small" style={styles.attribution}>
+                      Menu prices as of {menuAsOf}; may have changed
+                    </ThemedText>
+                  )}
                 </>
               )}
 
@@ -897,8 +889,9 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
   bleed: { marginHorizontal: -20 },
   carousel: { gap: 12, paddingHorizontal: 20 },
-  add: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16 },
   menu: { borderRadius: 20, paddingHorizontal: 16 },
+  menuCard: { width: 150, minHeight: 104, borderRadius: 18, padding: 14, justifyContent: 'space-between', gap: 8 },
+  menuCardFoot: { gap: 2 },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
