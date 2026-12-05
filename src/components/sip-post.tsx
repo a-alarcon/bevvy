@@ -66,64 +66,65 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
 
       <View style={[styles.tile, tileFill(drinkColor(theme, sip.drink_type))]}>
         {photo && <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
-        {!photo && sip.notes && (
-          <ThemedText style={[styles.quote, { color: theme.onDrink }]} numberOfLines={3}>
-            “{sip.notes}”
-          </ThemedText>
-        )}
-        <ThemedText type="small" style={[styles.tileLabel, { color: theme.onDrink }]} numberOfLines={1}>
-          {drinksText(sip)}
-        </ThemedText>
       </View>
 
-      {sip.per_drink ? (
-        // A section per drink, each with its own stars and words.
-        drinks.map((d, i) => (
-          <View key={i} style={[styles.section, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '1A' }]}>
-            <View style={styles.titleRow}>
-              <ThemedText style={styles.drink} numberOfLines={1}>
-                {d.drink_name}
-              </ThemedText>
-              {stars(d.taste)}
+      <View style={styles.body}>
+        {sip.per_drink ? (
+          // A section per drink, each with its own stars and words.
+          drinks.map((d, i) => (
+            <View key={i} style={[styles.text, i > 0 && [styles.divided, { borderColor: theme.text + '1A' }]]}>
+              <View style={styles.titleRow}>
+                <ThemedText style={styles.drink} numberOfLines={1}>
+                  {d.drink_name}
+                </ThemedText>
+                {stars(d.taste)}
+              </View>
+              {!!d.notes && (
+                <ThemedText type="small" style={styles.notes} numberOfLines={3}>
+                  {d.notes}
+                </ThemedText>
+              )}
             </View>
-            {i > 0 && d.notes && (
-              <ThemedText type="small" numberOfLines={2}>
-                {d.notes}
+          ))
+        ) : (
+          <View style={styles.text}>
+            <View style={styles.titleRow}>
+              <ThemedText style={styles.drink} numberOfLines={2}>
+                {drinksText(sip)}
+              </ThemedText>
+              {stars(Number(sip.taste))}
+            </View>
+            {!!sip.notes && (
+              <ThemedText type="small" style={styles.notes} numberOfLines={3}>
+                {sip.notes}
               </ThemedText>
             )}
           </View>
-        ))
-      ) : (
-        <View style={styles.titleRow}>
-          <ThemedText style={styles.drink} numberOfLines={2}>
-            {drinksText(sip)}
-          </ThemedText>
-          {stars(Number(sip.taste))}
-        </View>
-      )}
+        )}
 
-      {!!sip.flavors?.length && (
-        <View style={styles.chips}>
-          {sip.flavors.slice(0, 4).map((f) => (
-            <View key={f} style={[styles.chip, { backgroundColor: theme.text + '10' }]}>
-              <ThemedText type="small" style={{ opacity: 0.85 }}>
-                {f}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      )}
+        {!!sip.flavors?.length && (
+          <View style={styles.chips}>
+            {sip.flavors.slice(0, 4).map((f) => (
+              <View key={f} style={[styles.chip, { backgroundColor: theme.text + '10' }]}>
+                <ThemedText type="small" style={{ opacity: 0.85 }}>
+                  {f}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        )}
 
-      <View style={styles.footer}>
-        <LikeButton key={`${liked}-${countOf(sip.likes)}`} sipId={sip.id} liked={liked} count={countOf(sip.likes)} />
-        <Pressable
-          onPress={() => router.push({ pathname: '/sip/comments/[id]', params: { id: sip.id } })}
-          accessibilityRole="button"
-          hitSlop={8}>
-          <ThemedText type="small">
-            {comments} {comments === 1 ? 'comment' : 'comments'}
-          </ThemedText>
-        </Pressable>
+        <View style={styles.footer}>
+          <LikeButton key={`${liked}-${countOf(sip.likes)}`} sipId={sip.id} liked={liked} count={countOf(sip.likes)} />
+          <Pressable
+            onPress={() => router.push({ pathname: '/sip/comments/[id]', params: { id: sip.id } })}
+            accessibilityRole="button"
+            hitSlop={8}>
+            <ThemedText type="small">
+              {comments} {comments === 1 ? 'comment' : 'comments'}
+            </ThemedText>
+          </Pressable>
+        </View>
       </View>
     </Pressable>
   );
@@ -131,15 +132,17 @@ export function SipPost({ sip, liked }: { sip: FeedSip; liked: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { borderRadius: 24, padding: 12, gap: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tile: { height: 190, borderRadius: 12, overflow: 'hidden', padding: 12, justifyContent: 'flex-end' }, // card radius 24 minus its 12 padding, so the corners run parallel
-  quote: { fontSize: 17, lineHeight: 23, marginBottom: 'auto' },
-  tileLabel: { opacity: 0.9, fontWeight: '600' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2 },
+  // One spacing scale: 12 between blocks, 4 between a title and its words, 4 side inset for everything but the photo.
+  card: { borderRadius: 24, padding: 12, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  tile: { height: 190, borderRadius: 12, overflow: 'hidden' }, // card radius 24 minus its 12 padding, so the corners run parallel
+  body: { gap: 12, paddingHorizontal: 4 },
+  text: { gap: 4 },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   drink: { flex: 1, fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  section: { gap: 4, paddingTop: 8 },
+  notes: { opacity: 0.85 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 2 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 16 },
 });

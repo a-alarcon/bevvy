@@ -37,7 +37,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Sweetness as a real slider.
 
 **Home (p.11–14)** ✅
-- ✅ Following posts, Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
+- ✅ Following posts (photo or drink-color tile, then drink name + stars, then the description below), Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
 - ✅ Empty Following: Invite friends, Suggested for you, Browse Featured instead.
 - ✅ "Near you" chip on the Feed (asks for location when tapped; sips at spots within 3 km).
 
