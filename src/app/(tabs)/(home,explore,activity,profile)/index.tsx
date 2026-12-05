@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
 import 'expo-sqlite/localStorage/install';
 
 import { Avatar } from '@/components/avatar';
@@ -12,7 +12,7 @@ import { Segmented } from '@/components/segmented';
 import { drinkColor, FEED_SIP_COLUMNS, SipCard, tileFill, type FeedSip } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { SipPost } from '@/components/sip-post';
-import { TabHeader } from '@/components/tab-header';
+import { PinnedTop, TabHeader, useHidingTop } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { SkeletonCards } from '@/components/skeleton';
@@ -41,8 +41,8 @@ function savedFeed(tab: Tab, userId: string): Saved | null {
 // shortcut: only the latest 30 sips (add paging when feeds get long).
 export default function HomeScreen() {
   const theme = useTheme();
+  const top = useHidingTop();
   const raised = useRaised();
-  const insets = useSafeAreaInsets();
   const { userId, profile } = useProfile();
   const [tab, setTab] = useState<Tab>('following');
   const [drink, setDrink] = useState<string | null>(null); // Feed filter
@@ -153,6 +153,7 @@ export default function HomeScreen() {
 
   function switchTab(v: Tab | null) {
     if (!v || v === tab) return;
+    top.show(); // a new tab starts with its title and tabs in view
     setSips(null);
     setTab(v);
   }
@@ -349,9 +350,7 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} />}>
+      <PinnedTop top={top}>
         <TabHeader
           title="bevvy"
           brand
@@ -419,7 +418,13 @@ export default function HomeScreen() {
             })}
           </ScrollView>
         )}
-
+      </PinnedTop>
+      <Animated.ScrollView
+        {...top.scroll}
+        contentContainerStyle={[styles.container, { paddingTop: top.height + 12 }]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} progressViewOffset={top.height} />
+        }>
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
             {error}
@@ -441,7 +446,7 @@ export default function HomeScreen() {
 
         {tab === 'following' && sips?.map((s) => <SipPost key={s.id} sip={s} liked={liked.has(s.id)} />)}
         {tab === 'feed' && sips?.map((s) => <SipCard key={s.id} sip={s} liked={liked.has(s.id)} />)}
-      </ScrollView>
+      </Animated.ScrollView>
     </ThemedView>
   );
 }

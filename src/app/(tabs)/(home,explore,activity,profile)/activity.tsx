@@ -1,14 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Pressable } from '@/components/pressable';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { drinkColor, tileFill } from '@/components/sip-card';
-import { TabHeader } from '@/components/tab-header';
+import { PinnedTop, TabHeader, useHidingTop } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { SkeletonRows } from '@/components/skeleton';
@@ -36,7 +36,7 @@ const SIP = 'sip:sips!inner(id, drink_name, drink_type, user_id, places(name))';
 // shortcut: invites and tags are dated by the sip, so being added in a later edit doesn't count as new; add a table if that matters.
 export default function ActivityScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const top = useHidingTop();
   const { userId, profile } = useProfile();
   const [items, setItems] = useState<Item[] | null>(null);
   const [mine, setMine] = useState<Set<string>>(new Set()); // who I follow, for "Follow back"
@@ -235,9 +235,7 @@ export default function ActivityScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + 8 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} />}>
+      <PinnedTop top={top}>
         <TabHeader
           title="Activity"
           right={
@@ -250,7 +248,11 @@ export default function ActivityScreen() {
             )
           }
         />
-
+      </PinnedTop>
+      <Animated.ScrollView
+        {...top.scroll}
+        contentContainerStyle={[styles.container, { paddingTop: top.height + 12 }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.text} progressViewOffset={top.height} />}>
         {error && (
           <ThemedText type="small" style={{ color: theme.error, opacity: 1 }} accessibilityRole="alert">
             {error}
@@ -260,7 +262,7 @@ export default function ActivityScreen() {
         {items?.length === 0 && <ThemedText type="small">Nothing yet. Likes, comments and new followers show up here.</ThemedText>}
         {section('New', fresh, theme.pink + '26')}
         {section('Earlier', earlier, theme.card)}
-      </ScrollView>
+      </Animated.ScrollView>
     </ThemedView>
   );
 }

@@ -37,7 +37,7 @@ notifications, Apple/Google sign-in) are left out unless they change how a scree
 - ✅ Sweetness as a real slider.
 
 **Home (p.11–14)** ✅
-- ✅ Following posts (photo or drink-color tile, then drink name + stars, then the description below), Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
+- ✅ Title, Following/Featured/Feed tabs and drink chips slide away when you scroll down and ease back when you scroll up, Twitter-style, no divider (also Activity's title). Following posts (photo or drink-color tile, then drink name + stars, then the description below), Featured (Happening soon, Suggested for you, Top rated), Feed tiles.
 - ✅ Empty Following: Invite friends, Suggested for you, Browse Featured instead.
 - ✅ "Near you" chip on the Feed (asks for location when tapped; sips at spots within 3 km).
 
