@@ -68,22 +68,31 @@ export function cityOf(s: { area?: string | null; lat?: number | null; lng?: num
   return distanceKm(at, near) <= 8 ? near.name : null;
 }
 
-/** Each city its own color: hues spread around the wheel, with neighbors in the list far apart. Deep in light mode, soft in dark. */
-export function cityColor(name: string, dark: boolean) {
-  const i = MANILA_CITIES.findIndex((c) => c.name === name);
-  const n = MANILA_CITIES.length;
-  const hue = (((i * 7) % n) * 360) / n + 15; // 7 shares no factor with 19, so every city lands on its own hue
-  return hslHex(hue, dark ? 45 : 42, dark ? 66 : 40);
-}
+// Each city its own hand-picked color, [light, dark]. The prettiest (the app's own rose, matcha, ube) go to the cities with the most spots.
+// shortcut: ranked by starting spots on 2026-12-06 (Makati 51, QC 37, BGC 33, Pasig 24, Manila 16...); re-rank if that order shifts a lot.
+const CITY_COLORS: Record<(typeof MANILA_CITIES)[number]['name'], [string, string]> = {
+  Makati: ['#C4677A', '#E8A0AE'], // rose
+  'Quezon City': ['#4E6A37', '#8FAE6B'], // matcha
+  'BGC, Taguig': ['#7E5C86', '#B491BA'], // ube
+  Pasig: ['#B5603F', '#E08A68'], // terracotta
+  Manila: ['#2F6E6A', '#6FB3AC'], // teal
+  'Alabang, Muntinlupa': ['#A8822A', '#D6B25E'], // mustard
+  'San Juan': ['#4A6491', '#8FA6CF'], // slate blue
+  Pasay: ['#8A3F5C', '#C9789A'], // plum
+  Parañaque: ['#6E7234', '#A9AD6A'], // olive
+  Marikina: ['#A8632D', '#D08A4C'], // caramel
+  Mandaluyong: ['#6B8A72', '#A3C2A9'], // sage
+  'Las Piñas': ['#7A2E2E', '#C46E6E'], // burgundy
+  Caloocan: ['#4B4F8A', '#9095CF'], // indigo
+  Valenzuela: ['#5B3A29', '#A67658'], // cocoa
+  Antipolo: ['#2F5A43', '#6FA587'], // forest
+  Cainta: ['#3D7FB0', '#7FB5DD'], // sky
+  Bacoor: ['#8B6A5C', '#BFA093'], // mocha
+  Imus: ['#5F6B73', '#A3AEB5'], // steel
+  'Santa Rosa': ['#A0457E', '#D484B6'], // magenta
+};
 
-function hslHex(h: number, s: number, l: number) {
-  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
-  const f = (k: number) => {
-    const t = (k + h / 30) % 12;
-    const v = l / 100 - a * Math.max(-1, Math.min(t - 3, 9 - t, 1));
-    return Math.round(v * 255)
-      .toString(16)
-      .padStart(2, '0');
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+/** A city's color for Browse by city: deep in light mode, soft in dark. */
+export function cityColor(name: string, dark: boolean) {
+  return CITY_COLORS[name as keyof typeof CITY_COLORS]?.[dark ? 1 : 0] ?? '#8B6A5C';
 }
