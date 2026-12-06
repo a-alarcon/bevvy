@@ -160,7 +160,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 
 ### Open items
 
-- [ ] **4 cafes on rough pins** (added 2026-12-06 on their OpenStreetMap street; A Tea Kiosk is on Marikina's center, very rough). Swap for your Suggest-screen pins (docs/PIN_CHECKLIST.md): Shizu (3 Scout Rallos St, QC), Wadoughs (154 Maginhawa St, QC), Cafe Inggo (Biak na Bato, QC), A Tea Kiosk (MGM Complex, Marikina). Fix: add them on openstreetmap.org, or pin from Bevvy's Suggest screen.
+- [ ] **4 cafes on rough pins** (added 2026-12-06 on their OpenStreetMap street; A Tea Kiosk is on Lilac St, Marikina, from its bio). Swap for your Suggest-screen pins (docs/PIN_CHECKLIST.md): Shizu (3 Scout Rallos St, QC), Wadoughs (154 Maginhawa St, QC), Cafe Inggo (Biak na Bato, QC), A Tea Kiosk (MGM Complex, Marikina). Fix: add them on openstreetmap.org, or pin from Bevvy's Suggest screen.
 - [x] **Missing branches** (see Google re-check below): Toby's Estate (2: Poblacion and Alabang, probably), Wildflour (Quezon City), Single Origin (1), Common Man (BGC), Yardstick (Aguirre St, if separate), The Matcha Tokyo (a few more than Google showed), Cooper's Coffee Haus (Estancia, One Ayala, Megamall, Ortigas: never looked up).
 - [x] Pinned tonight from street addresses: Matcha Later, Satori, Dear Darling, Wabi, HungrySans, Still Cafe, Cafe Roo, Kukido, Hoshi House, Baker on East, and 18 branches.
 - [x] **Google re-check (2026-12-06, after 4 PM):** 13 pins moved to the building at Google's address, 4 confirmed already right; 11 branches added (Toby's: Power Plant Rockwell, Festival Mall, NEX Tower; Wildflour QC; Yardstick Aguirre; Cooper's: Megamall, One Ayala, Filoil San Juan, CW Home Depot Ortigas, Estancia, Gateway Cubao). Matcha Tokyo already had every Metro Manila branch.
@@ -171,7 +171,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [x] Bombvinos Bodega: not added (your call: wine bar).
 - [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
 - [x] Instagram sweep done (2026-12-06). TikTok not swept.
-- [ ] **Cafe Instagram handles:** 56 of 74 brands saved (2026-12-06, by name match in Instagram search; branches share the brand's handle). Not found or unsure: Azukitoyo, Bungalow, Cafe Roo, Carpe Diem, Elsewhere, Exchange Alley, Frank and Dean, Key Coffee, Kukido, Mamonaku Kohi (only branch accounts), Moai, Resonate, Satori, Spotted Pig, Sun Cafe, The Curator (two accounts), The Den, Wabi.
+- [ ] **Cafe Instagram handles:** 70 of 79 brands saved (2026-12-06). Second pass opened each account and kept it only if the bio or posts match the cafe's area (Loon fixed to @loon_coffee; Sweetbread cleared, no proof). Still blank: Carpe Diem, Elsewhere, Key Coffee (only a home-retail account), Moai, Resonate (a Katipunan account, ours is Marikina), Satori, Sun Cafe (no location shown), Sweetbread, The Den.
 - [ ] **Baseline ratings** for curated spots (not from Google).
 - [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
 - [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
