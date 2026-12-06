@@ -373,4 +373,14 @@ Read through Claude in Chrome: The Solana Market (@thesolanamarket), Cabana Club
 
 Still current as of today: Solana Holiday Sale at SM Aura (Dec 1–6), Cabana Matcha Social at Forbes Town (Dec 4–6) and Robinsons Galleria (Dec 7–13), The Modern Market at Grand Central Park BGC (Dec 5–6), Eastwood (Dec 7–13) and SM Aura (Dec 8–14), Souk at Eastwood Mall (Dec 7–13), Forbes Town (Dec 10–13), Glorietta (Dec 14–17) and Estancia (Dec 18–20).
 
+### Loaded into the app (2026-12-06)
+
+- **Organizer pages** (vendor places, host on their events): The Solana Market, Cabana Club, The Modern Market, Souk, Manila Matcha Fest (@matchafestph, run by Matchanese), The Love Club, Salu-Salo Market, Pabili Po. 40 events total; the 4 sample events were deleted.
+- **New from brand bios:** The Love Club at UP Town Center (Dec 11–13), Salu-Salo Market at Jazz Mall (Dec 9–12), Pabili Po at NBS Park (Dec 18–20). Hours not posted yet; times are a 10 AM–9 PM placeholder.
+- **Manila Matcha Fest:** Love & Matcha (Feb 13–15, Nhue Creative Studio) and Manila Matcha Fest 2026 (Aug 7–16, SM Mall of Asia, 24 brands).
+- **47 pop-up brand pages** (no shop in their Instagram bio), linked to each event they appear at, by name in the event write-up or by dates in their bio. Examples: Tora Matcha, Tayō Slowbar, Kura Matcha, Too Much Matcha, Sari Matcha Bar, Kuma, HALO Matcha, From Peace.
+- **Left out, has a shop:** Gaijin Matcha, Go To Matcha, Acay, Block 6, Yura, Maru, Miokins, Nichi Nichi, Cafe Sigilo, Midtown, The Garrison, Cafe Ukiyo, Crumbs, The Matcha Co., Do Güd, Paul & Nigel, Matcha House (Lipa), Banamaccha.
+- **Left out, unsure:** Kandō, Seimei, Ku Shin, Matchaphase, Haus 312, Healthily, Cali Matcha Club, Una Matcha (Iloilo), Sip Plus (electrolyte drink).
+- Bios are read without logging in, so Instagram hides website links and business categories.
+
 Also still waiting: the Google pin lookup for the skipped branches and the 13 new cafes (after 4 PM Manila, say "try it again").
