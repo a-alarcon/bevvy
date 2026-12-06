@@ -53,7 +53,7 @@ To review: strike out any cafe to drop (~~like this~~), add missing ones at the 
 | ✅ Common Folk | Coffee, 24 hours | 2 total: also Katipunan | Google + hand pin | Pin by hand |  | Travel Triangle |
 | ✅ Dear Darling | Coffee | 3 total (maybe): also Fairview | Google + hand pin | Pin by hand |  | Booky |
 | ✅ Mamonaku Kohi | Coffee (viral) | 2 total: also Tomas Morato | OSM + Google | Emilio Jacinto Street |  | Substack, TikTok |
-| ☐ Seimei | Matcha and hojicha slow bar (sibling of Hikaru Den) | Only one | Rough pin | 2F AXN Building, Sitio Seville, Commonwealth Ave, North Fairview | Added 2026-12-06; pin is a rough spot on Commonwealth Ave until the Google re-check | Instagram @seimei__day |
+| ☐ Seimei | Matcha and hojicha slow bar (sibling of Hikaru Den) | Only one | Rough pin | 2F AXN Building, Sitio Seville, Commonwealth Ave, North Fairview | Added 2026-12-06; Google confirms the AXN Building, but it is not on OpenStreetMap, so the pin stays a rough spot on Commonwealth Ave | Instagram @seimei__day |
 | ☐ Shizu | Matcha | 2 total (maybe): also Caloocan | Google + hand pin | Pin by hand |  | Tatler matcha guide |
 | ✅ Sweetbread | Coffee, pastries | Only one | OSM + Google | Rosa Alvero Street |  | Wonder.ph |
 | ✅ The Fat Seed | Coffee roastery, brunch | 5 total: also BGC, Alabang, Makati | Google + hand pin | Pin by hand | Kept: roastery, 4.5 avg, every branch 4.5+ | Blogs |
@@ -119,23 +119,23 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 
 | | Spot | Pin is on | Known address |
 |---|---|---|---|
-| ☐ | AzukiToyo | The Alley at Karrivin | |
-| ☐ | Booze & Brews | Finman Centre | |
-| ☐ | Oolah | Citiland 3 | |
-| ☐ | Moai | Salustiana D. Ty Tower | G/F Mayfair Mansion, 116 Perea St (wrong building) |
+| ☑ | AzukiToyo | Karrivin Plaza (2316 Chino Roces) | |
+| ☑ | Booze & Brews | Aguirre Building | |
+| ☑ | Oolah | Citiland 3 (checked: that is Cityland III) | |
+| ☑ | Moai | Mayfair Mansion | G/F Mayfair Mansion, 116 Perea St (wrong building) |
 | ☐ | Sulok Coffee | Golden Rock Building | 3/F Salcedo One Center, 170 Salcedo St (wrong building) |
-| ☐ | Loon Coffee | Pensionne Virginia | |
-| ☐ | Papakape Legazpi | BSA Tower | |
-| ☐ | The Black Bean, Legazpi | Uncle John's | Cattleya Condominium, Salcedo |
+| ☑ | Loon Coffee | One Corporate Plaza (845 Arnaiz) | |
+| ☑ | Papakape Legazpi | Twin Cities Condominium (110 Legazpi) | |
+| ☑ | The Black Bean, Legazpi | Cattleya Condominium | Cattleya Condominium, Salcedo |
 | ☐ | Frank & Dean | Net Plaza | |
-| ☐ | harlan + holden, 28th & 3rd | Two/Neo | |
-| ☐ | ANGKAN, W City Center | W City Center | |
-| ☐ | ANGKAN, 25 Seven McKinley | Twenty-five Seven McKinley | |
-| ☐ | Cooper's, High Street South | Jordan Manila (a shop) | GF High Street South Corporate Plaza |
-| ☐ | Single Origin, Metro Point | Metro Point Mall | |
+| ☑ | harlan + holden, 28th & 3rd | The Suites at One Bonifacio High Street (3rd Ave) | |
+| ☑ | ANGKAN, W City Center | W City Center (checked) | |
+| ☑ | ANGKAN, 25 Seven McKinley | Twenty-five Seven McKinley (checked) | |
+| ☑ | Cooper's, High Street South | High Street South Corporate Plaza | GF High Street South Corporate Plaza |
+| ☑ | Single Origin, Metro Point | Metro Point Mall (checked) | |
 | ☐ | Nono Park | Chinatown Lai Lai Hotel | |
 | ☐ | blocleaf | Hop Inn | |
-| ☐ | Cộng Cà Phê, Maginhawa | Cutting Zone (a shop) | |
+| ☑ | Cộng Cà Phê, Maginhawa | Dali, same address (92 Maginhawa) | |
 | ☐ | Mamonaku Kohi, Hole-in-the-Wall | Tower Restaurant | 52A Scout Rallos St |
 | ☐ | Kukido | Masikap Street | 43 Masikap St |
 | ☐ | HungrySans | Uncle Moe's | 98 Aguirre Ave |
@@ -145,10 +145,10 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 
 | | Spot | Pin is on | Off by |
 |---|---|---|---|
-| ☐ | Kaori, BGC | BGC Corporate Center | ~225 m |
-| ☐ | Escolta Coffee | Commercial Bank and Trust Co. Building | ~295 m |
+| ☑ | Kaori, BGC | Park Triangle | ~225 m |
+| ☑ | Escolta Coffee | Burke Building | ~295 m |
 | ☐ | Couch Club | Kapitolyo Art Space | ~230 m |
-| ☐ | Ujisan | NEDA sa Makati Building | ~180 m (real: King's Court, 2129 Chino Roces) |
+| ☑ | Ujisan | Kings Court 2 | ~180 m (real: King's Court, 2129 Chino Roces) |
 | ☐ | Mellow Matcha | Poblacion Wet & Dry Market | ~210 m (real: Gen. Luna St) |
 | ☐ | Chotto Matcha, Park Triangle | Park Triangle Corporate Center | ~115 m (real: Park Triangle North) |
 | ☐ | Matcha Later | Don Pedro Street (the street) | unknown (real: 5385 Don Pedro St) |
@@ -161,9 +161,10 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 ### Open items
 
 - [ ] **Pin these 4 cafes** (not on OpenStreetMap, address not found there either): Shizu (3 Scout Rallos St, QC), Wadoughs (154 Maginhawa St, QC), Cafe Inggo (Biak na Bato, QC), A Tea Kiosk (MGM Complex, Marikina). Fix: add them on openstreetmap.org, or pin from Bevvy's Suggest screen.
-- [ ] **Missing branches:** Toby's Estate (2: Poblacion and Alabang, probably), Wildflour (Quezon City), Single Origin (1), Common Man (BGC), Yardstick (Aguirre St, if separate), The Matcha Tokyo (a few more than Google showed), Cooper's Coffee Haus (Estancia, One Ayala, Megamall, Ortigas: never looked up).
+- [x] **Missing branches** (see Google re-check below): Toby's Estate (2: Poblacion and Alabang, probably), Wildflour (Quezon City), Single Origin (1), Common Man (BGC), Yardstick (Aguirre St, if separate), The Matcha Tokyo (a few more than Google showed), Cooper's Coffee Haus (Estancia, One Ayala, Megamall, Ortigas: never looked up).
 - [x] Pinned tonight from street addresses: Matcha Later, Satori, Dear Darling, Wabi, HungrySans, Still Cafe, Cafe Roo, Kukido, Hoshi House, Baker on East, and 18 branches.
-- [ ] **Tomorrow after 4 PM (Google re-check):** the missing branches above, Seimei (rough pin, AXN Building, North Fairview), plus every ☐ in **Pins to fix** above: match each to its real building by address.
+- [x] **Google re-check (2026-12-06, after 4 PM):** 13 pins moved to the building at Google's address, 4 confirmed already right; 11 branches added (Toby's: Power Plant Rockwell, Festival Mall, NEX Tower; Wildflour QC; Yardstick Aguirre; Cooper's: Megamall, One Ayala, Filoil San Juan, CW Home Depot Ortigas, Estancia, Gateway Cubao). Matcha Tokyo already had every Metro Manila branch.
+- [ ] **Still unpinned by address** (OpenStreetMap doesn't have the building or number): every ☐ left in **Pins to fix**, plus Seimei (AXN Building isn't on OSM; rough pin stays) and these branches not added: Toby's BPI Buendia, Common Man BGC (28th St), Single Origin Salcedo (Frabelle Bldg), Cooper's EDSA Mandaluyong and C3 29th St BGC. Fix: add them on openstreetmap.org, then re-run.
 - [ ] **Matchanese SM North:** temporarily closed; add when it reopens (check on each Google re-check).
 - [ ] **Living Room Cafe (Binondo) and More Coffee (Podium):** find a street or Instagram handle, then add.
 - [x] Bombvinos Bodega: not added (your call: wine bar).
