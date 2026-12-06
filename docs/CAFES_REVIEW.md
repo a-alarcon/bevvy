@@ -166,7 +166,8 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [x] **Google re-check (2026-12-06, after 4 PM):** 13 pins moved to the building at Google's address, 4 confirmed already right; 11 branches added (Toby's: Power Plant Rockwell, Festival Mall, NEX Tower; Wildflour QC; Yardstick Aguirre; Cooper's: Megamall, One Ayala, Filoil San Juan, CW Home Depot Ortigas, Estancia, Gateway Cubao). Matcha Tokyo already had every Metro Manila branch.
 - [ ] **Still unpinned by address** (OpenStreetMap doesn't have the building or number): every ☐ left in **Pins to fix**, plus Seimei (AXN Building isn't on OSM; rough pin stays) and these branches not added: Toby's BPI Buendia, Common Man BGC (28th St), Single Origin Salcedo (Frabelle Bldg), Cooper's EDSA Mandaluyong and C3 29th St BGC. Fix: add them on openstreetmap.org, then re-run.
 - [ ] **Matchanese SM North:** temporarily closed; add when it reopens (check on each Google re-check).
-- [ ] **Living Room Cafe (Binondo) and More Coffee (Podium):** find a street or Instagram handle, then add.
+- [x] **More Coffee** (@morecoffeeph) added 2026-12-06: 3 spots from its bio (2F Corner Market, SM Podium; 4F Food Hall, The Block, SM North EDSA; 2F Cyberzone, SM Makati), pinned on each mall.
+- [ ] **Living Room Cafe (Binondo):** Instagram @living.room_cafe (Coffee shop, 10 AM–9 PM daily), but its Instagram and Facebook only say "Binondo, Manila". Add once a street turns up (next Google re-check).
 - [x] Bombvinos Bodega: not added (your call: wine bar).
 - [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
 - [x] Instagram sweep done (2026-12-06). TikTok not swept.
