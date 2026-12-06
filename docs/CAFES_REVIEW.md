@@ -169,6 +169,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [x] Bombvinos Bodega: not added (your call: wine bar).
 - [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
 - [x] Instagram sweep done (2026-12-06). TikTok not swept.
+- [ ] **Cafe Instagram handles:** 56 of 74 brands saved (2026-12-06, by name match in Instagram search; branches share the brand's handle). Not found or unsure: Azukitoyo, Bungalow, Cafe Roo, Carpe Diem, Elsewhere, Exchange Alley, Frank and Dean, Key Coffee, Kukido, Mamonaku Kohi (only branch accounts), Moai, Resonate, Satori, Spotted Pig, Sun Cafe, The Curator (two accounts), The Den, Wabi.
 - [ ] **Baseline ratings** for curated spots (not from Google).
 - [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
 - [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
