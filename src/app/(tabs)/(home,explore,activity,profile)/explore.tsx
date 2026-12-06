@@ -38,7 +38,7 @@ import {
   type DrinkStat,
 } from '@/lib/explore';
 import { EVENT_COLUMNS, loadUpcoming, type BevvyEvent } from '@/lib/events';
-import { cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
+import { cityColor, cityOf, cityRegion, findMe, MANILA_CITIES } from '@/lib/location';
 import { LIST_COLUMNS, spotsOf, spotsText, type List } from '@/lib/lists';
 import {
   GOOGLE_SEARCH,
@@ -55,7 +55,7 @@ import {
 import { photoUrl } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { loadTaste } from '@/lib/taste';
-import { FLOAT_INSET, fonts, useTheme } from '@/theme';
+import { dark, FLOAT_INSET, fonts, useTheme } from '@/theme';
 
 type Spot = {
   id: string;
@@ -96,6 +96,7 @@ export default function ExploreScreen() {
   const [gRatings, setGRatings] = useState<Map<string, GoogleRating>>(new Map()); // Google stars for spots with few sips
   const [region, setRegion] = useState(MANILA);
   const [drink, setDrink] = useState<string | null>(null);
+  const [cityPick, setCityPick] = useState<string | null>(null); // a Browse by city tile: the map shows only that city's spots
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('all');
   const [cafes, setCafes] = useState<Spot[]>([]);
@@ -206,7 +207,9 @@ export default function ExploreScreen() {
   /** Fly the map back to you; asks for location the first time. */
   async function flyToMe() {
     const here = await findMe();
-    if (here) map.current?.animateToRegion(aroundMe(here, here.latitudeDelta), 500);
+    if (!here) return;
+    setCityPick(null);
+    map.current?.animateToRegion(aroundMe(here, here.latitudeDelta), 500);
   }
   const [soon, setSoon] = useState<BevvyEvent[]>([]);
   const [events, setEvents] = useState<BevvyEvent[]>([]);
@@ -429,7 +432,10 @@ export default function ExploreScreen() {
   };
 
   // A spot matches a pill if someone logged that drink there, or Bevvy listed it on the curated menu (places.serves).
-  const shown = drink ? pins.filter((p) => stats.get(p.id)?.types.has(drink) || p.serves?.includes(drink)) : pins;
+  // A city from Browse by city keeps only its spots, until you clear its pill.
+  const shown = pins.filter(
+    (p) => (!drink || stats.get(p.id)?.types.has(drink) || p.serves?.includes(drink)) && (!cityPick || cityOf(p) === cityPick),
+  );
   // "Nearby": spots inside the visible map, nearest to its middle first.
   const nearby = shown
     .filter(
@@ -463,8 +469,8 @@ export default function ExploreScreen() {
         Math.abs(region.longitude - anchor.longitude) > anchor.longitudeDelta / 4 ||
         region.latitudeDelta / anchor.latitudeDelta > 1.5 ||
         anchor.latitudeDelta / region.latitudeDelta > 1.5);
-    // Google doesn't say which drinks a spot serves, so its "Search here" pins hide while a drink pill is on.
-    const googleShown = drink ? [] : googlePins;
+    // Google doesn't say which drinks a spot serves or which city it's filed under, so its pins hide while a pill is on.
+    const googleShown = drink || cityPick ? [] : googlePins;
     const googleNearby = googleShown.filter(
       (p) => Math.abs(p.lat - region.latitude) < region.latitudeDelta / 2 && Math.abs(p.lng - region.longitude) < region.longitudeDelta / 2,
     );
@@ -570,6 +576,7 @@ export default function ExploreScreen() {
             // The controls end at the chips. "Search here" comes and goes below them, so it must not count,
             // or your dot and the compass would shift every time it shows.
             onLayout={(e) => setControlsBottom(insets.top + 8 + e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+            {cityPick && chip('city', `${cityPick}  ✕`, true, () => setCityPick(null))}
             {chip('all', 'All', !drink, () => setDrink(null))}
             {drinkChips.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
           </ScrollView>
@@ -672,13 +679,26 @@ export default function ExploreScreen() {
   const cities = [...MANILA_CITIES].sort((a, b) => distanceKm(from, a) - distanceKm(from, b));
   const spotCount = new Map<string, number>();
   for (const p of pins) {
-    const where = at(p);
-    if (!where) continue;
-    const near = MANILA_CITIES.reduce((best, c) => (distanceKm(where, c) < distanceKm(where, best) ? c : best));
-    if (distanceKm(where, near) <= 8) spotCount.set(near.name, (spotCount.get(near.name) ?? 0) + 1);
+    const name = cityOf(p);
+    if (name) spotCount.set(name, (spotCount.get(name) ?? 0) + 1);
   }
+  // Shows only that city's spots, framed to fit them all (or its center when it has none yet).
   const openCity = (c: (typeof MANILA_CITIES)[number]) => {
-    setRegion({ latitude: c.latitude, longitude: c.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 });
+    const mine = pins.filter((p) => cityOf(p) === c.name);
+    const lats = mine.map((p) => p.lat as number);
+    const lngs = mine.map((p) => p.lng as number);
+    setRegion(
+      mine.length
+        ? {
+            latitude: (Math.min(...lats) + Math.max(...lats)) / 2,
+            longitude: (Math.min(...lngs) + Math.max(...lngs)) / 2,
+            latitudeDelta: Math.max(0.02, (Math.max(...lats) - Math.min(...lats)) * 1.4),
+            longitudeDelta: Math.max(0.02, (Math.max(...lngs) - Math.min(...lngs)) * 1.4),
+          }
+        : { latitude: c.latitude, longitude: c.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 },
+    );
+    setCityPick(c.name);
+    setPicked(null);
     setMode('map');
   };
 
@@ -802,8 +822,7 @@ export default function ExploreScreen() {
                     accessibilityLabel={`${c.name}, ${spotsText(n)}`}
                     style={[
                       styles.cityTile,
-                      // Color follows the list order, so each city keeps its color however you're sorted.
-                      tileFill(drinkColor(theme, DRINK_ORDER[(MANILA_CITIES.indexOf(c) + 1) % DRINK_ORDER.length])),
+                      tileFill(cityColor(c.name, theme === dark)), // its own color, the same however the list is sorted
                     ]}>
                     <ThemedText style={[styles.cityName, { color: theme.onDrink }]} numberOfLines={1}>
                       {c.name}
