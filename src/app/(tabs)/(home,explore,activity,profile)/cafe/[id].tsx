@@ -519,7 +519,7 @@ export default function CafeScreen() {
             pitchEnabled={false}
             toolbarEnabled={false}>
             <Marker coordinate={at} {...pinAnchor(44)}>
-              <MapPin color={theme.drink.ube} size={44} />
+              <MapPin color={theme.drink.ube} size={44} plain />
             </Marker>
           </MapView>
         </Animated.View>

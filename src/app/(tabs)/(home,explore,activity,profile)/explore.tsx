@@ -15,7 +15,7 @@ import { EventRow } from '@/components/event-row';
 import { FollowButton } from '@/components/follow-button';
 import { GoogleAttribution } from '@/components/google-attribution';
 import { ListMosaic } from '@/components/list-mosaic';
-import { MapPin, pinAnchor } from '@/components/map-pin';
+import { initials, MapPin, pinAnchor } from '@/components/map-pin';
 import { drinkColor, tileFill } from '@/components/sip-card';
 import { DRINK_TYPES } from '@/components/sip-form';
 import { escapeLike } from '@/components/spot-picker';
@@ -463,7 +463,9 @@ export default function ExploreScreen() {
         Math.abs(region.longitude - anchor.longitude) > anchor.longitudeDelta / 4 ||
         region.latitudeDelta / anchor.latitudeDelta > 1.5 ||
         anchor.latitudeDelta / region.latitudeDelta > 1.5);
-    const googleNearby = googlePins.filter(
+    // Google doesn't say which drinks a spot serves, so its "Search here" pins hide while a drink pill is on.
+    const googleShown = drink ? [] : googlePins;
+    const googleNearby = googleShown.filter(
       (p) => Math.abs(p.lat - region.latitude) < region.latitudeDelta / 2 && Math.abs(p.lng - region.longitude) < region.longitudeDelta / 2,
     );
     const googleRow = (p: GooglePin, i: number) => (
@@ -517,19 +519,20 @@ export default function ExploreScreen() {
           }}
           // Keeps the map's own compass (the rotate-back button) just under the pills; the map already adds the status bar.
           mapPadding={{ top: Math.max(0, controlsBottom - insets.top), right: 0, bottom: 0, left: 0 }}>
-          {googlePins.map((p) => (
+          {googleShown.map((p) => (
             <Marker
               key={`g-${p.placeId}-${p.rating}`}
               coordinate={{ latitude: p.lat, longitude: p.lng }}
               {...pinAnchor()}
               accessibilityLabel={p.name}
               onPress={() => setPicked({ google: p })}>
-              <MapPin color={theme.star} label={p.rating?.toFixed(1)} />
+              <MapPin color={theme.star} label={initials(p.name)} badge={p.rating != null ? `★${p.rating.toFixed(1)}` : undefined} />
             </Marker>
           ))}
           {pinned.map((p) => {
             const st = stats.get(p.id);
-            // The rating sits in the pin (Google's stars blended in for spots with few sips, like the rows).
+            // Initials in the pin tell spots apart; the rating rides on its corner (Google's stars blended in for
+            // spots with few sips, like the rows).
             const rating = blendedRating(st, gRatings.get(p.id))?.avg.toFixed(1);
             // A drink pill paints every pin that drink's color; All paints them one brand color.
             return (
@@ -539,7 +542,7 @@ export default function ExploreScreen() {
                 {...pinAnchor()}
                 accessibilityLabel={p.name ?? undefined}
                 onPress={() => setPicked({ spot: p })}>
-                <MapPin color={drink ? drinkColor(theme, drink) : theme.pink} label={rating} />
+                <MapPin color={drink ? drinkColor(theme, drink) : theme.pink} label={initials(p.name)} badge={rating && `★${rating}`} />
               </Marker>
             );
           })}

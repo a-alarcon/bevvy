@@ -6,11 +6,27 @@ import { useTheme } from '@/theme';
 
 /**
  * A teardrop pin with a thin ring, for Marker children. label shows in the middle instead of the cup
- * (Explore puts the rating there); count adds a small badge (e.g. your visits).
+ * (Explore puts the spot's initials there); plain leaves the middle empty. badge or count adds a small
+ * badge at the top right (Explore's rating, your visits).
  */
-export function MapPin({ color, size = 34, count, label }: { color: string; size?: number; count?: number; label?: string }) {
+export function MapPin({
+  color,
+  size = 34,
+  count,
+  label,
+  badge,
+  plain,
+}: {
+  color: string;
+  size?: number;
+  count?: number;
+  label?: string;
+  badge?: string;
+  plain?: boolean;
+}) {
   const theme = useTheme();
   const ink = theme.onDrink; // reads on every drink color, light and dark
+  const corner = badge ?? (count !== undefined && count > 1 ? String(count) : undefined);
   return (
     <View style={[styles.pin, { paddingBottom: tipBelow(size) }]}>
       <View style={{ width: size, height: size }}>
@@ -25,14 +41,17 @@ export function MapPin({ color, size = 34, count, label }: { color: string; size
         <View style={[StyleSheet.absoluteFill, styles.center]}>
           {label ? (
             <ThemedText style={[styles.label, { color: ink, fontSize: size * 0.36, lineHeight: size * 0.44 }]}>{label}</ThemedText>
-          ) : (
+          ) : plain ? null : (
             <SymbolView name={{ ios: 'cup.and.saucer.fill', android: 'local_cafe' }} size={size * 0.4} tintColor={ink} />
           )}
         </View>
       </View>
-      {count !== undefined && count > 1 && (
+      {corner && (
         <View style={[styles.badge, { backgroundColor: theme.bg, borderColor: color }]}>
-          <ThemedText style={[styles.count, { color: theme.text }]}>{count}</ThemedText>
+          {/* Explicit width: in a map marker iOS measured "★4.5" a little narrow and cut off the last digit. */}
+          <ThemedText style={[styles.count, { color: theme.text }, badge && { width: badge.length * 7, textAlign: 'center' }]}>
+            {corner}
+          </ThemedText>
         </View>
       )}
     </View>
@@ -52,6 +71,13 @@ const tipBelow = (size: number) => size * (Math.SQRT1_2 - 0.5);
 export function pinAnchor(size = 34) {
   const height = size + tipBelow(size); // the point is the view's bottom edge
   return { anchor: { x: 0.5, y: 1 }, centerOffset: { x: 0, y: -height / 2 } };
+}
+
+/** Up to two letters for a pin: "Sulok Coffee" → "SC", "Moai" → "Mo", "Cộng Cà Phê" → "CC". */
+export function initials(name: string | null | undefined) {
+  const [first = '', second = ''] = (name ?? '').replace(/['’]/g, '').match(/[\p{L}\p{N}]+/gu) ?? []; // "Cooper's" is one word
+  if (!first) return undefined;
+  return second ? (first[0] + second[0]).toUpperCase() : first[0].toUpperCase() + first.slice(1, 2).toLowerCase();
 }
 
 const styles = StyleSheet.create({
