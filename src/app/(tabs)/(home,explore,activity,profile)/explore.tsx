@@ -745,7 +745,7 @@ export default function ExploreScreen() {
             </View>
             <Surface style={styles.card}>
               {soon.map((e) => (
-                <EventRow key={e.id} event={e} dateOnly />
+                <EventRow key={e.id} event={e} />
               ))}
             </Surface>
           </View>
