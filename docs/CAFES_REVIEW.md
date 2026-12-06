@@ -171,7 +171,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [x] Bombvinos Bodega: not added (your call: wine bar).
 - [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
 - [x] Instagram sweep done (2026-12-06). TikTok not swept.
-- [ ] **Cafe Instagram handles:** 78 of 79 brands saved (2026-12-06). Second pass checked each account's bio or posts; you supplied Key Coffee (@keycoffeekissaten), Sun Cafe, Carpe Diem (@carpediembf), Elsewhere (@elsewhere.space), Moai (@moai.concepts), Satori (@satori.mnl), Sweetbread and Resonate (@resonate2020coffee, plus its Katipunan branch: 2F 318 Katipunan Ave, per Spot.ph). Still blank: The Den.
+- [x] **Cafe Instagram handles:** all 79 brands saved (2026-12-06). Second pass checked each account's bio or posts; you supplied Key Coffee (@keycoffeekissaten), Sun Cafe, Carpe Diem (@carpediembf), Elsewhere (@elsewhere.space), Moai (@moai.concepts), Satori (@satori.mnl), Sweetbread and Resonate (@resonate2020coffee, plus its Katipunan branch: 2F 318 Katipunan Ave, per Spot.ph). The Den: @thedenmanila (from you).
 - [ ] **Baseline ratings** for curated spots (not from Google).
 - [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
 - [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
