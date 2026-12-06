@@ -69,6 +69,7 @@ export default function EventScreen() {
   const [error, setError] = useState<string | null>(null);
   const [organizer, setOrganizer] = useState<{ hosted: number; rating: number | null } | null>(null);
   const [allVendors, setAllVendors] = useState(false);
+  const [barH, setBarH] = useState(56); // the floating Interested / I'm going bar, measured
 
   useEffect(() => {
     let cancelled = false;
@@ -228,7 +229,8 @@ export default function EventScreen() {
   return (
     <ThemedView style={styles.flex}>
       <BackHeader title="" />
-      <ScrollView contentContainerStyle={styles.container}>
+      {/* Room to scroll the last card clear of the floating bar, which sits above the tab bar (inside insets.bottom). */}
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + (past ? 24 : 12 + barH + 24) }]}>
         {/* Where it is, on a quiet map like the spot page (design p.113). */}
         {at && (
           <View style={styles.map} pointerEvents="none" accessible accessibilityLabel={`Map showing ${venueName}`}>
@@ -462,7 +464,7 @@ export default function EventScreen() {
         )}
       </ScrollView>
       {!past && (
-        <Surface style={[styles.bar, { bottom: insets.bottom + 12 }]}>
+        <Surface style={[styles.bar, { bottom: insets.bottom + 12 }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
           {(['interested', 'going'] as const).map((s) => {
             const on = mine === s;
             return (
@@ -488,7 +490,7 @@ export default function EventScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { padding: 20 },
-  container: { gap: 12, padding: 20, paddingTop: 4, paddingBottom: 130 },
+  container: { gap: 12, padding: 20, paddingTop: 4 },
   map: { height: 200, borderRadius: 24, overflow: 'hidden' },
   poster: { width: '100%', aspectRatio: 1, borderRadius: 24 },
   official: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
