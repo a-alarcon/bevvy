@@ -53,6 +53,7 @@ To review: strike out any cafe to drop (~~like this~~), add missing ones at the 
 | ✅ Common Folk | Coffee, 24 hours | 2 total: also Katipunan | Google + hand pin | Pin by hand |  | Travel Triangle |
 | ✅ Dear Darling | Coffee | 3 total (maybe): also Fairview | Google + hand pin | Pin by hand |  | Booky |
 | ✅ Mamonaku Kohi | Coffee (viral) | 2 total: also Tomas Morato | OSM + Google | Emilio Jacinto Street |  | Substack, TikTok |
+| ☐ Seimei | Matcha and hojicha slow bar (sibling of Hikaru Den) | Only one | Rough pin | 2F AXN Building, Sitio Seville, Commonwealth Ave, North Fairview | Added 2026-12-06; pin is a rough spot on Commonwealth Ave until the Google re-check | Instagram @seimei__day |
 | ☐ Shizu | Matcha | 2 total (maybe): also Caloocan | Google + hand pin | Pin by hand |  | Tatler matcha guide |
 | ✅ Sweetbread | Coffee, pastries | Only one | OSM + Google | Rosa Alvero Street |  | Wonder.ph |
 | ✅ The Fat Seed | Coffee roastery, brunch | 5 total: also BGC, Alabang, Makati | Google + hand pin | Pin by hand | Kept: roastery, 4.5 avg, every branch 4.5+ | Blogs |
@@ -162,7 +163,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [ ] **Pin these 4 cafes** (not on OpenStreetMap, address not found there either): Shizu (3 Scout Rallos St, QC), Wadoughs (154 Maginhawa St, QC), Cafe Inggo (Biak na Bato, QC), A Tea Kiosk (MGM Complex, Marikina). Fix: add them on openstreetmap.org, or pin from Bevvy's Suggest screen.
 - [ ] **Missing branches:** Toby's Estate (2: Poblacion and Alabang, probably), Wildflour (Quezon City), Single Origin (1), Common Man (BGC), Yardstick (Aguirre St, if separate), The Matcha Tokyo (a few more than Google showed), Cooper's Coffee Haus (Estancia, One Ayala, Megamall, Ortigas: never looked up).
 - [x] Pinned tonight from street addresses: Matcha Later, Satori, Dear Darling, Wabi, HungrySans, Still Cafe, Cafe Roo, Kukido, Hoshi House, Baker on East, and 18 branches.
-- [ ] **Tomorrow after 4 PM (Google re-check):** the missing branches above, plus every ☐ in **Pins to fix** above: match each to its real building by address.
+- [ ] **Tomorrow after 4 PM (Google re-check):** the missing branches above, Seimei (rough pin, AXN Building, North Fairview), plus every ☐ in **Pins to fix** above: match each to its real building by address.
 - [ ] **Matchanese SM North:** temporarily closed; add when it reopens (check on each Google re-check).
 - [ ] **Living Room Cafe (Binondo) and More Coffee (Podium):** find a street or Instagram handle, then add.
 - [x] Bombvinos Bodega: not added (your call: wine bar).
