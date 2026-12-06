@@ -166,8 +166,8 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [ ] **Matchanese SM North:** temporarily closed; add when it reopens (check on each Google re-check).
 - [ ] **Living Room Cafe (Binondo) and More Coffee (Podium):** find a street or Instagram handle, then add.
 - [x] Bombvinos Bodega: not added (your call: wine bar).
-- [ ] **Pop-up brands** (12 above): need Bevvy vendor pages with events.
-- [ ] **Instagram/TikTok sweep** for event vendor names (plan at the bottom; needs Chrome connected).
+- [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
+- [x] Instagram sweep done (2026-12-06). TikTok not swept.
 - [ ] **Baseline ratings** for curated spots (not from Google).
 - [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
 - [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
