@@ -1,6 +1,6 @@
-# Starting scores (draft)
+# Starting scores
 
-A **Bevvy pick** score for each curated brand, shown until real sips take over (about 10 sips). Every branch shares its brand's score. Edit any number (1.0–5.0), then tell me and I'll load them.
+A **Bevvy pick** score for each curated brand, shown until real sips take over (about 10 sips). Every branch shares its brand's score. Loaded into `places.bevvy_score` (2026-12-06). To change one, edit it here and tell me.
 
 How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's stars):
 
@@ -54,17 +54,17 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 | La Cathedral Cafe | 4.1 | Blogs |
 | Loon Coffee | 4.1 | TikTok |
 | Mamonaku Kohi | 4.2 | Substack, TikTok |
-| Matcha Bar | 4.3 | GMA |
+| Matcha Bar | 4.5 | GMA (you: 4.5) |
 | Matcha Later | 4.4 | Inquirer, Tatler |
 | Matchanese | 4.4 | Lifestyle Asia, Remy Eats 8.2 |
 | Mellow Matcha | 4.1 | matchaplaces.com |
 | Moai | 4.3 | Primer Mar 2026 |
 | More Coffee | 4.0 | Not in the guide list |
-| Niseko Coffee | 4.1 | Reddit picks 2026 |
+| Niseko Coffee | 4.3 | Reddit picks 2026 (you: 4.3) |
 | Nono Park | 4.3 | GMA |
 | Odd Cafe | 4.0 | Not in the guide list |
 | Oh Hey There | 4.1 | SM Supermalls |
-| Oolah | 4.3 | Tatler matcha guide |
+| Oolah | 4.4 | Tatler matcha guide (you: 4.4) |
 | Panco Cafe | 4.1 | GoForLokal 2026 |
 | Papakape | 4.2 | Holidify, Tripzilla |
 | Resonate Coffee | 4.3 | Inquirer |

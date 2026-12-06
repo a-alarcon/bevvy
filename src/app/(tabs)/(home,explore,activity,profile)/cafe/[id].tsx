@@ -48,6 +48,7 @@ type Cafe = {
   website: string | null;
   kind: 'venue' | 'vendor';
   brand: string | null;
+  bevvy_score: number | null;
 };
 
 // shortcut: hours and phone come live from Google only; no branch list yet.
@@ -90,7 +91,7 @@ export default function CafeScreen() {
       let cancelled = false;
       (async () => {
         const [c, r, p, f, b] = await Promise.all([
-          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, tiktok_handle, facebook_handle, website, kind, brand').eq('id', id).single(),
+          supabase.from('places').select('id, name, area, lat, lng, osm_id, google_place_id, ig_handle, tiktok_handle, facebook_handle, website, kind, brand, bevvy_score').eq('id', id).single(),
           loadReviews(id),
           // Latest photos from sips here that you're allowed to see.
           supabase
@@ -199,9 +200,9 @@ export default function CafeScreen() {
   const vendor = cafe?.kind === 'vendor';
   const shownEvents = vendor ? events : events.filter((e) => !isPast(e));
   const count = reviews.length;
-  // Like Explore: below BEVVY_TRUSTED_AT sips the header's ★ leans on Google's rating (testing only).
+  // Like Explore: below BEVVY_TRUSTED_AT sips the header's ★ leans on the starting score, or Google's rating (testing only).
   const [gRating, setGRating] = useState<GoogleRating | null>(null);
-  const lookup = GOOGLE_SEARCH && cafe && count < BEVVY_TRUSTED_AT ? cafe : null;
+  const lookup = GOOGLE_SEARCH && cafe && cafe.bevvy_score == null && count < BEVVY_TRUSTED_AT ? cafe : null;
   const loadRating = useEffectEvent(() => {
     if (lookup) googleRatings([lookup]).then((m) => setGRating(m.get(lookup.id) ?? null), () => {});
   });
@@ -210,7 +211,7 @@ export default function CafeScreen() {
     if (lookupKey) loadRating();
   }, [lookupKey]);
   const own = summaryOf(reviews).taste;
-  const blended = blendedRating(own !== null ? { sips: count, avg: own } : undefined, gRating ?? undefined);
+  const blended = blendedRating(own !== null ? { sips: count, avg: own } : undefined, gRating ?? undefined, cafe?.bevvy_score);
   const rating = blended?.avg ?? null;
   const tags = tagsFrom(reviews).slice(0, 5);
   // Top details (design p.96): neighborhood pill, most-logged drink as the kind of spot, full address.
@@ -464,6 +465,7 @@ export default function CafeScreen() {
           )}
           {count} {count === 1 ? 'sip' : 'sips'}
           {blended?.google ? ' · with Google rating' : ''}
+          {blended?.pick ? ' · Bevvy pick' : ''}
         </ThemedText>
       </View>
       {fullAddress && <ThemedText type="small">{fullAddress}</ThemedText>}

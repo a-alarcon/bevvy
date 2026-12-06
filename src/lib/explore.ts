@@ -45,17 +45,20 @@ export async function loadCafeStats() {
   return { stats: byPlace as Map<string, CafeStats>, error: error?.message ?? null };
 }
 
-/** Bevvy's own average counts fully from this many sips; below it, Google's rating fills the rest. */
+/** Bevvy's own average counts fully from this many sips; below it, the spot's starting score fills the rest. */
 export const BEVVY_TRUSTED_AT = 10;
 
 /**
- * The star rating Explore shows: Bevvy's average weighted by how many sips back it (n of BEVVY_TRUSTED_AT),
- * topped up with Google's rating. 0 sips = all Google; 10+ sips = all Bevvy. google = whether Google was used.
+ * The star rating spots show: Bevvy's average weighted by how many sips back it (n of BEVVY_TRUSTED_AT), topped up
+ * with the curated starting score (places.bevvy_score), or Google's rating for spots without one (testing only).
+ * 0 sips = all starting score; 10+ sips = all Bevvy. google = Google was used; pick = the starting score still
+ * outweighs the sips, so it's labelled "Bevvy pick".
  */
-export function blendedRating(st: { sips: number; avg: number } | undefined, g: { rating: number } | undefined) {
+export function blendedRating(st: { sips: number; avg: number } | undefined, g: { rating: number } | undefined, score?: number | null) {
   const w = st ? Math.min(st.sips, BEVVY_TRUSTED_AT) / BEVVY_TRUSTED_AT : 0;
-  if (!g || w === 1) return st ? { avg: st.avg, google: false } : null;
-  return { avg: w * (st?.avg ?? 0) + (1 - w) * g.rating, google: true };
+  const fill = score != null ? Number(score) : g?.rating; // Postgres numeric can arrive as text
+  if (fill == null || w === 1) return st ? { avg: st.avg, google: false, pick: false } : null;
+  return { avg: w * (st?.avg ?? 0) + (1 - w) * fill, google: score == null, pick: score != null && w < 0.5 };
 }
 
 /** Drink names containing the query, grouped case-insensitively, most logged first. */

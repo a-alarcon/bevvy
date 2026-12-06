@@ -70,8 +70,8 @@ export default function ListScreen() {
 
   const spots = list ? spotsOf(list) : [];
 
-  // Like Explore: spots with fewer than BEVVY_TRUSTED_AT sips borrow Google's stars (testing only).
-  const thin = spots.filter((s) => (stats.get(s.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
+  // Like Explore: spots with fewer than BEVVY_TRUSTED_AT sips and no starting score borrow Google's stars (testing only).
+  const thin = spots.filter((s) => s.bevvy_score == null && (stats.get(s.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
   const loadRatings = useEffectEvent(() => {
     googleRatings(thin).then(setGRatings, () => {});
   });
@@ -236,7 +236,7 @@ export default function ListScreen() {
               spots.length > 0 && (
                 <View style={[styles.card, { backgroundColor: theme.card }]}>
                   {spots.map((s, i) => {
-                    const rating = blendedRating(stats.get(s.id), gRatings.get(s.id));
+                    const rating = blendedRating(stats.get(s.id), gRatings.get(s.id), s.bevvy_score);
                     const been = visited.has(s.id);
                     const saved = bookmarked.has(s.id);
                     return (
@@ -252,7 +252,9 @@ export default function ListScreen() {
                             {s.name}
                           </ThemedText>
                           <ThemedText type="small" numberOfLines={1}>
-                            {[s.area?.split(',')[0], rating && `★ ${rating.avg.toFixed(1)}`].filter(Boolean).join(' · ')}
+                            {[s.area?.split(',')[0], rating && `★ ${rating.avg.toFixed(1)}`, rating?.pick && 'Bevvy pick']
+                              .filter(Boolean)
+                              .join(' · ')}
                           </ThemedText>
                         </View>
                         {been ? (

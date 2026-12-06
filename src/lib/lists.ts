@@ -8,6 +8,7 @@ export type ListSpot = { place_id: string; position: number; places: {
     lat: number | null;
     lng: number | null;
     google_place_id: string | null;
+    bevvy_score: number | null;
   } | null;
 };
 export type List = {
@@ -24,7 +25,7 @@ export type List = {
 
 export const LIST_COLUMNS =
   'id, user_id, name, description, visibility, ranked, created_at, profiles!lists_user_id_fkey(username, display_name), ' +
-  'list_spots(place_id, position, places(id, name, area, lat, lng, google_place_id))';
+  'list_spots(place_id, position, places(id, name, area, lat, lng, google_place_id, bevvy_score))';
 
 export const VISIBILITY_LABEL = { public: 'Public', mutuals: 'Mutuals', private: 'Private' } as const;
 

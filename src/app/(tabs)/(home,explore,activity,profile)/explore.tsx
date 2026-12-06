@@ -65,6 +65,7 @@ type Spot = {
   lng: number | null;
   google_place_id: string | null;
   serves?: string[] | null;
+  bevvy_score?: number | null;
 };
 type Person = { id: string; username: string | null; display_name: string | null };
 type Tab = 'all' | 'cafes' | 'drinks' | 'people' | 'lists' | 'events';
@@ -234,7 +235,7 @@ export default function ExploreScreen() {
     // shortcut: loads up to 500 spots at once; switch to loading by visible map area when Bevvy has more.
     supabase
       .from('places')
-      .select('id, name, area, lat, lng, google_place_id, serves')
+      .select('id, name, area, lat, lng, google_place_id, serves, bevvy_score')
       .not('lat', 'is', null)
       .limit(500)
       .then(({ data }) => setPins(data ?? []));
@@ -266,7 +267,12 @@ export default function ExploreScreen() {
       const person = (column: string) =>
         supabase.from('profiles').select('id, username, display_name').not('username', 'is', null).ilike(column, like).limit(20);
       const [byName, d, byUsername, byDisplay, ls, ev, g] = await Promise.all([
-        supabase.from('places').select('id, name, area, lat, lng, google_place_id').ilike('name', like).order('name').limit(30),
+        supabase
+          .from('places')
+          .select('id, name, area, lat, lng, google_place_id, bevvy_score')
+          .ilike('name', like)
+          .order('name')
+          .limit(30),
         searchDrinks(like),
         person('username'),
         person('display_name'),
@@ -280,7 +286,7 @@ export default function ExploreScreen() {
       const named = new Set((byName.data ?? []).map((c) => c.id));
       const extraIds = d.cafeIds.filter((id) => !named.has(id)).slice(0, 30);
       const extra = extraIds.length
-        ? await supabase.from('places').select('id, name, area, lat, lng, google_place_id').in('id', extraIds)
+        ? await supabase.from('places').select('id, name, area, lat, lng, google_place_id, bevvy_score').in('id', extraIds)
         : null;
       if (cancelled) return;
       setCafes([...(byName.data ?? []), ...(extra?.data ?? [])]);
@@ -388,13 +394,14 @@ export default function ExploreScreen() {
     const st = stats.get(s.id);
     const where = at(s);
     const match = q ? [...(st?.drinks.keys() ?? [])].find((d) => d.toLowerCase().includes(q.toLowerCase())) : null;
-    const rating = blendedRating(st, gRatings.get(s.id));
+    const rating = blendedRating(st, gRatings.get(s.id), s.bevvy_score);
     const line = [
       s.area?.split(',')[0],
       where && kmText(distanceKm(center, where)),
       match?.toLowerCase(),
       st && `${st.sips} sips`,
       rating?.google && 'with Google rating',
+      rating?.pick && 'Bevvy pick',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -447,7 +454,9 @@ export default function ExploreScreen() {
 
   // Spots on screen with fewer than BEVVY_TRUSTED_AT sips borrow Google's stars (testing only, see googleRatings).
   // On the map every Nearby row is asked, for "Open" too.
-  const thin = mode === 'map' ? nearby.slice(0, 20) : cafes.filter((c) => (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
+  // In Search, spots with a starting score don't need Google's stars, so they aren't asked.
+  const thin =
+    mode === 'map' ? nearby.slice(0, 20) : cafes.filter((c) => c.bevvy_score == null && (stats.get(c.id)?.sips ?? 0) < BEVVY_TRUSTED_AT);
   const loadRatings = useEffectEvent(() => {
     // Merged, so an answer that lands after a newer one doesn't wipe its stars.
     googleRatings(thin).then(
@@ -459,7 +468,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     if (thinKey) loadRatings();
   }, [thinKey]);
-  const usedGoogle = thin.some((c) => blendedRating(stats.get(c.id), gRatings.get(c.id))?.google);
+  const usedGoogle = thin.some((c) => blendedRating(stats.get(c.id), gRatings.get(c.id), c.bevvy_score)?.google);
 
   if (mode === 'map') {
     // Moved: the middle shifted by over a quarter of the view, or the zoom changed by half or more.
@@ -539,7 +548,7 @@ export default function ExploreScreen() {
             const st = stats.get(p.id);
             // Initials in the pin tell spots apart; the rating rides on its corner (Google's stars blended in for
             // spots with few sips, like the rows).
-            const rating = blendedRating(st, gRatings.get(p.id))?.avg.toFixed(1);
+            const rating = blendedRating(st, gRatings.get(p.id), p.bevvy_score)?.avg.toFixed(1);
             // A drink pill paints every pin that drink's color; All paints them one brand color.
             return (
               <Marker

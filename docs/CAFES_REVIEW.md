@@ -172,7 +172,7 @@ These were pinned on whatever OpenStreetMap building or shop sat closest to Goog
 - [x] Pop-up brands: 56 vendor pages, linked to their events (2026-12-06).
 - [x] Instagram sweep done (2026-12-06). TikTok not swept.
 - [x] **Cafe Instagram handles:** all 79 brands saved (2026-12-06). Second pass checked each account's bio or posts; you supplied Key Coffee (@keycoffeekissaten), Sun Cafe, Carpe Diem (@carpediembf), Elsewhere (@elsewhere.space), Moai (@moai.concepts), Satori (@satori.mnl), Sweetbread and Resonate (@resonate2020coffee, plus its Katipunan branch: 2F 318 Katipunan Ave, per Spot.ph). The Den: @thedenmanila (from you).
-- [ ] **Baseline ratings** for curated spots (not from Google).
+- [x] **Baseline ratings:** starting scores per brand in `places.bevvy_score` (docs/STARTING_SCORES.md), blended out by 10 sips, labelled "Bevvy pick" (2026-12-06).
 - [ ] **Before launch:** turn off `EXPO_PUBLIC_GOOGLE_SEARCH`; delete the retired `seed-lookup` function in the Supabase dashboard.
 - [x] Google re-check of skipped branches and new cafes (done 2026-12-05).
 - [x] Aichi Cafe: permanently closed, not added. Love Monday: temporarily closed, not added.
