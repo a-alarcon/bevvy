@@ -381,6 +381,8 @@ Still current as of today: Solana Holiday Sale at SM Aura (Dec 1–6), Cabana Ma
 - **56 pop-up brand pages** (no shop in their Instagram bio), linked to each event they appear at, by name in the event write-up or by dates in their bio. Examples: Tora Matcha, Tayō Slowbar, Kura Matcha, Too Much Matcha, Sari Matcha Bar, Kuma, HALO Matcha, From Peace.
 - **Left out, has a shop:** Gaijin Matcha, Go To Matcha, Acay, Block 6, Yura, Maru, Miokins, Nichi Nichi, Cafe Sigilo, Midtown, The Garrison, Cafe Ukiyo, Crumbs, The Matcha Co., Do Güd, Paul & Nigel, Matcha House (Lipa), Banamaccha.
 - **Left out, unsure:** Kandō, Seimei, Ku Shin, Matchaphase, Haus 312, Healthily, Cali Matcha Club, Una Matcha (Iloilo), Sip Plus (electrolyte drink), Genchana, Jentle Sip (smoothies). Has a shop: Nagomi, Colab, Il Mio.
+- **From the organizer pulls (same day):** The Love Club's Dec 11–13 event is their Matcha & Ube Fest (10 AM–9 PM, with The Manila Market Club); added their Nov 27–29 UPTC and Nov 11–13 College Point (Taft) runs, and **Matcha & Ube Fest at Fairview Terraces, Jan 15–17, 2027**, the first 2027 date. Salu-Salo's Dec 9–12 event is "Matcha Your Way to Christmas"; Bigger Pictures was 12–8 PM with 21 matcha brands. Pabili Po's Dec 18–20 is a Holiday Pop-up with a Mini Matcha Fest (Whisk & Sip, One Cup, Sari). Souk Forbes Town is at Burgos Park, 11 AM–10 PM. Love Club's Baguio run (Nov 5–7) left out: outside Metro Manila.
+- Events now carry an OpenStreetMap location for the map header; all but Bigger Pictures (not on OSM) have one.
 - Bios are read without logging in, so Instagram hides website links and business categories.
 
 Also still waiting: the Google pin lookup for the skipped branches and the 13 new cafes (after 4 PM Manila, say "try it again").
