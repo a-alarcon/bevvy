@@ -315,19 +315,27 @@ export default function CafeScreen() {
   const vendorTop = cafe && (
     <>
       <View style={[styles.vendorCard, tileFill(theme.pink)]}>
-        <View style={styles.row}>
+        <View style={[styles.row, styles.vendorTop]}>
           <View style={[styles.vendorAvatar, { backgroundColor: theme.paper }]}>
             <ThemedText style={[styles.vendorInitial, { color: theme.pink }]}>{(cafe.name ?? '?').trim()[0]?.toUpperCase()}</ThemedText>
           </View>
           <View style={[styles.flex, { gap: 6 }]}>
             <View style={[styles.vendorPill, { backgroundColor: theme.paper + 'CC' }]}>
               <ThemedText type="small" style={[styles.caps, { color: theme.pink }]} numberOfLines={1}>
-                Pop-up · No fixed location
+                Pop-up
               </ThemedText>
             </View>
             <ThemedText style={[styles.vendorName, { color: theme.onDrink }]} numberOfLines={2}>
               {cafe.name}
             </ThemedText>
+            {/* The full handle lives here: the quarter-width tile below cut long ones off. */}
+            {socials.length > 0 && (
+              <Pressable onPress={openSocials} accessibilityRole="button" accessibilityLabel={`${cafe.name ?? 'This pop-up'} on ${socials[0].label}`}>
+                <ThemedText type="small" style={{ color: theme.onDrink, opacity: 1, fontWeight: '600' }} numberOfLines={1}>
+                  {socials[0].handle}
+                </ThemedText>
+              </Pressable>
+            )}
           </View>
         </View>
         <ThemedText type="small" style={{ color: theme.onDrink, opacity: 1 }}>
@@ -337,7 +345,8 @@ export default function CafeScreen() {
       </View>
 
       <View style={styles.tiles}>
-        {socials.length > 0 && tile('socials', socials[0].icon as { ios: string; android: string }, socials[0].handle, openSocials, true)}
+        {socials.length > 1 && tile('socials', { ios: 'at', android: 'alternate_email' }, 'Socials', openSocials, true)}
+        {socials.length === 1 && tile('socials', socials[0].icon as { ios: string; android: string }, socials[0].label, openSocials, true)}
         {tile('save', { ios: bookmark ? 'bookmark.fill' : 'bookmark', android: 'bookmark' }, bookmark ? 'Saved' : 'Save', openSaveTo, false, bookmark)}
         {tile('fav', { ios: favorite ? 'heart.fill' : 'heart', android: 'favorite' }, favorite ? 'Favorited' : 'Favorite', toggleFavorite, false, favorite)}
         {tile('share', { ios: 'square.and.arrow.up', android: 'share' }, 'Share', share)}
@@ -905,8 +914,10 @@ const styles = StyleSheet.create({
   attribution: { textAlign: 'right', fontSize: 12 },
   // Pop-up page (design p.105).
   vendorCard: { borderRadius: 24, padding: 16, gap: 12 },
-  vendorAvatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  vendorInitial: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  // The circle stretches to the pill + name + handle block beside it, so it's always as tall as that text.
+  vendorTop: { alignItems: 'stretch' },
+  vendorAvatar: { aspectRatio: 1, minHeight: 64, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  vendorInitial: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, fontWeight: '700' },
   vendorPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   vendorName: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },

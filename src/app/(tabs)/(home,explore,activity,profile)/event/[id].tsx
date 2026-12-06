@@ -68,6 +68,7 @@ export default function EventScreen() {
   const [mine, setMine] = useState<Status>(null);
   const [error, setError] = useState<string | null>(null);
   const [organizer, setOrganizer] = useState<{ hosted: number; rating: number | null } | null>(null);
+  const [allVendors, setAllVendors] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,8 +161,23 @@ export default function EventScreen() {
   const socials = host ? socialsOf(host) : [];
   const tint = event.drink_type ? drinkColor(theme, event.drink_type) : theme.pink;
   const venueName = event.venue?.name ?? 'Google Maps spot';
-  const at =
-    event.venue && event.venue.lat !== null && event.venue.lng !== null ? { latitude: event.venue.lat, longitude: event.venue.lng } : null;
+  const spot = event.venue ?? event; // venue-less events (a mall pop-up) carry their own location
+  const at = spot.lat !== null && spot.lng !== null ? { latitude: spot.lat, longitude: spot.lng } : null;
+  const brands = vendors.filter((v) => !v.host);
+  const shownVendors = allVendors ? vendors : vendors.slice(0, 5);
+  // Which brand poured it, so the sip lands on that pop-up's page; the host or venue when it's not listed.
+  const logSip = (placeId: string | undefined) =>
+    router.navigate({ pathname: '/log', params: { eventId: event.id, ...(placeId ? { placeId } : {}) } });
+  const pickVendor = () =>
+    brands.length === 0
+      ? logSip(logAt)
+      : showSheet(
+          [
+            ...brands.map((v) => ({ label: v.place.name ?? 'Google Maps spot', onPress: () => logSip(v.place.id) })),
+            { label: 'Not listed here', onPress: () => logSip(undefined) },
+          ],
+          'Who made your drink?',
+        );
   const drinkLabel = DRINK_TYPES.find((d) => d.value === event.drink_type)?.label;
   // "Arlson, Jed and 40 others going": friends first, then anyone.
   const goingPeople = [...friends, ...rest].filter((p) => p.status === 'going');
@@ -213,7 +229,7 @@ export default function EventScreen() {
     <ThemedView style={styles.flex}>
       <BackHeader title="" />
       <ScrollView contentContainerStyle={styles.container}>
-        {/* Where it is, on a quiet map like the spot page (design p.113). Venue-less events have only an address, so no map. */}
+        {/* Where it is, on a quiet map like the spot page (design p.113). */}
         {at && (
           <View style={styles.map} pointerEvents="none" accessible accessibilityLabel={`Map showing ${venueName}`}>
             <MapView
@@ -229,7 +245,7 @@ export default function EventScreen() {
               pitchEnabled={false}
               toolbarEnabled={false}>
               <Marker coordinate={at} {...pinAnchor(44)}>
-                <MapPin color={tint} size={44} />
+                <MapPin color={tint} size={44} plain />
               </Marker>
             </MapView>
           </View>
@@ -295,10 +311,7 @@ export default function EventScreen() {
         </View>
 
         {started && (
-          <Pressable
-            onPress={() => router.navigate({ pathname: '/log', params: { eventId: event.id, ...(logAt ? { placeId: logAt } : {}) } })}
-            accessibilityRole="button"
-            style={[styles.button, { backgroundColor: theme.primary }]}>
+          <Pressable onPress={pickVendor} accessibilityRole="button" style={[styles.button, { backgroundColor: theme.primary }]}>
             <ThemedText style={{ fontWeight: '600', color: theme.onPrimary }}>＋ Log a sip here</ThemedText>
           </Pressable>
         )}
@@ -346,7 +359,7 @@ export default function EventScreen() {
           <>
             <ThemedText style={styles.heading}>Cafes and pop-ups joining</ThemedText>
             <View style={[styles.card, { backgroundColor: theme.card }]}>
-              {vendors.map((v) => (
+              {shownVendors.map((v) => (
                 <Pressable
                   key={v.place.id}
                   onPress={() => router.push({ pathname: '/cafe/[id]', params: { id: v.place.id } })}
@@ -371,6 +384,13 @@ export default function EventScreen() {
                 </Pressable>
               ))}
             </View>
+            {vendors.length > 5 && (
+              <Pressable onPress={() => setAllVendors((a) => !a)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+                <ThemedText type="small" style={{ color: theme.star, opacity: 1, fontWeight: '600' }}>
+                  {allVendors ? 'Show fewer' : `See all ${vendors.length}`}
+                </ThemedText>
+              </Pressable>
+            )}
           </>
         )}
 

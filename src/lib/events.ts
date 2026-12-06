@@ -17,13 +17,15 @@ export type BevvyEvent = {
   free: boolean;
   drink_type: string | null;
   poster_url: string | null;
+  lat: number | null; // venue-less events only (a mall pop-up); from OpenStreetMap
+  lng: number | null;
   venue: { id: string; name: string | null; area: string | null; lat: number | null; lng: number | null } | null;
   event_attendees: Attendee[];
 };
 
 // shortcut: pulls every attendee row to count them; switch to a counts view when events get big.
 export const EVENT_COLUMNS =
-  'id, name, kind, address, starts_at, ends_at, about, free, drink_type, poster_url, venue:places!events_venue_id_fkey(id, name, area, lat, lng), event_attendees(user_id, status)';
+  'id, name, kind, address, starts_at, ends_at, about, free, drink_type, poster_url, lat, lng, venue:places!events_venue_id_fkey(id, name, area, lat, lng), event_attendees(user_id, status)';
 
 export const KIND_LABEL: Record<EventKind, string> = { popup: 'Pop-up', event: 'Event', market: 'Market' };
 
