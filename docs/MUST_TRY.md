@@ -8,9 +8,11 @@ One pick per drink type at each spot, from reviews and guides (checked 2026-12-0
 
 **Matcha Bar** (Legazpi Village) ✓
 - Matcha: **Matcha Signature**, ₱310. A latte with house-made nama chocolate on the side (Primer). Klikit's tip: iced latte at Level 3 strength with Japanese cream milk.
+- Hojicha: **Maple Hojicha**, ₱270. Google reviewers call it "so good", and Corner calls it a standout. For plain hojicha, get the **Hanabi** (medium roast) with oat milk. The other roasts are Asami (light), Tsukiyo (dark) and Kuroyami (ultra dark). Menu from Google Maps, June 2026.
 
 **Hoshi House** (Dian St, Palanan) ✓
-- Matcha: **Dango Dream**, ₱280. The one everyone posts about. Also liked: Caramel Miso, and Kinako if you want nutty. Reviewers say skip the Salted Cream. Oat milk is free; Emi matcha is about ₱40 more.
+- Matcha: **Dango Dream**, ₱280. The one everyone posts about. Also liked: Caramel Miso, and Kinako if you want nutty. One reviewer says skip the Salted Cream *matcha*. Oat milk is free; Emi matcha is about ₱40 more.
+- Hojicha: **Salted Cream Hojicha**, ₱230. It's the most-mentioned hojicha in Google reviews. Backups are the **Banana Pudding Hojicha** (₱280, "stole my heart" on TikTok) and the Tres Leches Hojicha (₱240, comes with dango). Nine hojicha drinks in all, per the Google Maps menu.
 
 **Matcha Later** (Poblacion) ✓
 - Hojicha: **Kumo in dark (kogashi) roast**, ₱240. Your pick, and Spot.ph calls the Kumo a go-to. Ask for the dark roast; the menu doesn't say which one it uses.
@@ -85,6 +87,9 @@ One pick per drink type at each spot, from reviews and guides (checked 2026-12-0
 - [Primer: Matcha Bar](https://primer.com.ph/food/location/philippines/makati/legazpi/matcha-bar/)
 - [Klikit: Makati matcha](https://klikit.io/?p=69304)
 - [Threads: Hoshi House](https://www.threads.com/@thepatkidinside/post/DbVE2M2GZoN/finally-visited-one-of-makatis-most-talked-about-matcha-cafe-hoshihouse-cafe/)
+- [Google Maps: Matcha Bar menu and reviews](https://www.google.com/maps/search/Matcha+Bar+Legaspi+Village)
+- [Google Maps: Hoshi House menu and reviews](https://www.google.com/maps/search/Hoshi+House+Makati)
+- [Corner: Matcha Bar](https://www.corner.inc/place/1033056)
 - [Corner: Hoshi House](https://www.corner.inc/place/p27cScJ9t1CN)
 - [Booky: Matcha Later menu](https://booky.ph/biz/matcha-later-poblacion/menu/)
 - [Spot.ph: hojicha in Manila](https://www.spot.ph/eatdrink/the-latest-eat-drink/where-to-try-hojicha-drinks-desserts-in-metro-manila-a3412-20250916-dyn)
