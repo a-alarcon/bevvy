@@ -53,6 +53,8 @@ type Cafe = {
 
 // shortcut: hours and phone come live from Google only; no branch list yet.
 // shortcut: official menus are drinks only, no sections shown; add section headers if food menus get seeded.
+// shortcut: official menus are off (only 4 of 85 cafes had one, 2026-12-08), so the Menu row shows only drinks people logged. Set true once menus are filled.
+const OFFICIAL_MENUS: boolean = false;
 export default function CafeScreen() {
   // gname/garea/glat/glng: a Google spot's live details, passed from Explore (Bevvy may store only its ID).
   const { id, gname, garea, glat, glng } = useLocalSearchParams<{
@@ -115,7 +117,7 @@ export default function CafeScreen() {
         ]);
         const mine = await loadMine(userId, id);
         // Branches share one menu through their brand.
-        const m = c.data?.brand
+        const m = OFFICIAL_MENUS && c.data?.brand
           ? await supabase.from('menu_items').select('name, price, checked_on').eq('brand', c.data.brand).order('sort')
           : null;
         // A Google spot has no stored name or location: use what Explore passed, and look up the rest live.
