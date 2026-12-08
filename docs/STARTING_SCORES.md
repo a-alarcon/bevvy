@@ -13,12 +13,12 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 
 | Brand | Score | Why |
 |---|---|---|
+| % Arabica | 4.1 | Known brand; no 2026 guide checked |
 | A Tea Kiosk | 4.3 | Tatler (Apr 2026) |
 | Afters Espresso | 4.1 | Booky |
 | Alch3mist Coffee | 4.1 | Booky BF Homes |
 | Angkan Coffee | 4.4 | Rappler, user pick |
 | Apologue Coffee & Pastry | 4.4 | Vogue PH, Top Gear PH |
-| % Arabica | 4.1 | Known brand; no 2026 guide checked |
 | Azukitoyo | 4.3 | Tatler matcha guide |
 | Bad Cafe | 4.0 | Not in the guide list |
 | Baker on East | 4.0 | Not in the guide list |
@@ -42,6 +42,8 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 | Escolta Coffee | 4.1 | Blogs |
 | Exchange Alley | 4.1 | Foursquare |
 | Frank & Dean | 4.1 | Blogs |
+| Franken Coffee Bar + Roastery | 4.4 | Spot.ph, Booky |
+| Go To Matcha | 4.2 | The POST 2026, Village Pipol |
 | Habagat | 4.3 | Bluprint |
 | Habitual Coffee | 4.4 | Tatler, Hypebae |
 | Harlan + Holden Coffee | 4.4 | Monocle best coffee shops 2026, Hypebae (borderline) |
@@ -50,9 +52,11 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 | HungrySans | 4.1 | Booky BF Homes |
 | Kaori | 4.3 | Primer (Apr 2026) |
 | Key Coffee | 4.3 | Primer |
+| Kokorobi Matcha | 4.4 | GMA, Cosmo |
 | Kukido | 4.3 | Tatler Aug 2026 |
 | La Cathedral Cafe | 4.1 | Blogs |
 | Loon Coffee | 4.1 | TikTok |
+| Loop Café | 4.2 | WhatsOnMNL, Corner |
 | Mamonaku Kohi | 4.2 | Substack, TikTok |
 | Matcha Bar | 4.5 | GMA (you: 4.5) |
 | Matcha Later | 4.4 | Inquirer, Tatler |
@@ -61,6 +65,7 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 | Moai | 4.3 | Primer Mar 2026 |
 | More Coffee | 4.0 | Not in the guide list |
 | Niseko Coffee | 4.3 | Reddit picks 2026 (you: 4.3) |
+| NoDoze Coffee Lounge | 4.4 | Rappler, Booky |
 | Nono Park | 4.3 | GMA |
 | Odd Cafe | 4.0 | Not in the guide list |
 | Oh Hey There | 4.1 | SM Supermalls |
@@ -80,6 +85,7 @@ How I drafted them (from the guides in docs/CAFES_REVIEW.md, never Google's star
 | Sun Cafe | 4.3 | Vogue PH |
 | Super Matcha | 4.1 | GoForLokal 2026 |
 | Sweetbread | 4.1 | Wonder.ph |
+| Take Five Slow Bar | 4.4 | Billboard PH, Over Here Manila |
 | The Black Bean | 4.5 | Tatler Best 2025 |
 | The Curator | 4.6 | Tatler Best 2025, Asia's 50 Best Bars (bio) |
 | The Den | 4.3 | GMA |
