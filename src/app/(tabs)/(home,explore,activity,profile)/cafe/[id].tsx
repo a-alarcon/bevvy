@@ -81,7 +81,6 @@ export default function CafeScreen() {
   const [contact, setContact] = useState<(GoogleContact & { today: number }) | null>(null);
   const [showWeek, setShowWeek] = useState(false);
   const [official, setOfficial] = useState<MenuItem[]>([]);
-  const [menuTab, setMenuTab] = useState<string | null>(null);
   const [allAppearances, setAllAppearances] = useState(false);
   const [sheet, setSheet] = useState<'save' | 'socials' | null>(null);
 
@@ -238,7 +237,6 @@ export default function CafeScreen() {
   // Grouped like the cafe's own menu; drinks people logged that it doesn't list go last.
   const sectionOf = (m: { section: string | null }) => m.section ?? 'Logged on Bevvy';
   const menuSections = [...new Set(fullMenu.map(sectionOf))];
-  const shownSection = menuTab && menuSections.includes(menuTab) ? menuTab : menuSections[0];
   // Newest check across the menu, e.g. "Dec 2026". Menus taken from delivery apps carry names only, so no price note.
   const menuAsOf = official.some((o) => o.price != null)
     ? new Date(official.map((o) => o.checked_on).sort().at(-1)! + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
@@ -678,57 +676,40 @@ export default function CafeScreen() {
               {fullMenu.length > 0 && (
                 <>
                   <ThemedText style={styles.heading}>Menu</ThemedText>
-                  {menuSections.length > 1 && (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      style={styles.bleed}
-                      contentContainerStyle={styles.menuTabs}
-                      accessibilityRole="tablist">
-                      {menuSections.map((s) => {
-                        const on = s === shownSection;
-                        return (
-                          <Pressable
-                            key={s}
-                            onPress={() => setMenuTab(s)}
-                            accessibilityRole="tab"
-                            accessibilityState={{ selected: on }}
-                            style={[styles.menuTab, { backgroundColor: on ? theme.primary : theme.text + '12' }]}>
-                            <ThemedText type="small" style={{ opacity: 1, color: on ? theme.onPrimary : theme.text }}>
-                              {s} · {fullMenu.filter((m) => sectionOf(m) === s).length}
-                            </ThemedText>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  )}
-                  <View style={[styles.menu, { backgroundColor: theme.card }]}>
-                    {fullMenu
-                      .filter((m) => sectionOf(m) === shownSection)
-                      .map((m, i) => (
-                        <Pressable
-                          onPress={() => router.push({ pathname: '/drink/[name]', params: { name: m.name } })}
-                          accessibilityRole="button"
-                          key={m.name}
-                          style={[styles.menuRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.text + '22' }]}
-                          accessibilityLabel={[m.name, m.listed != null && `${Math.round(m.listed)} pesos`, m.rating != null && `rated ${m.rating.toFixed(1)}`, `${m.sips} sips`].filter(Boolean).join(', ')}>
-                          <View style={styles.flex}>
-                            <ThemedText style={{ fontWeight: '600' }} numberOfLines={2}>
-                              {m.name}
-                            </ThemedText>
-                            {m.rating != null && (
-                              <ThemedText type="small">
-                                ★ {m.rating.toFixed(1)} · {m.sips} {m.sips === 1 ? 'sip' : 'sips'}
+                  {/* One carousel per section of the cafe's own menu, in its order. */}
+                  {menuSections.map((sec) => (
+                    <View key={sec} style={styles.menuSection}>
+                      {menuSections.length > 1 && (
+                        <ThemedText style={styles.menuSectionTitle}>
+                          {sec} <ThemedText type="small">· {fullMenu.filter((m) => sectionOf(m) === sec).length}</ThemedText>
+                        </ThemedText>
+                      )}
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.carousel}>
+                        {fullMenu
+                          .filter((m) => sectionOf(m) === sec)
+                          .map((m) => (
+                            <Pressable
+                              onPress={() => router.push({ pathname: '/drink/[name]', params: { name: m.name } })}
+                              accessibilityRole="button"
+                              key={m.name}
+                              style={[styles.menuCard, { backgroundColor: theme.card }]}
+                              accessibilityLabel={[m.name, m.listed != null && `${Math.round(m.listed)} pesos`, m.rating != null && `rated ${m.rating.toFixed(1)}`, `${m.sips} sips`].filter(Boolean).join(', ')}>
+                              <ThemedText style={{ fontWeight: '600' }} numberOfLines={2}>
+                                {m.name}
                               </ThemedText>
-                            )}
-                          </View>
-                          <ThemedText type="small" style={{ opacity: 1 }}>
-                            {m.listed != null ? `₱${Math.round(m.listed)}` : m.paid != null ? `~₱${Math.round(m.paid)}` : ''}
-                          </ThemedText>
-                          <Chevron />
-                        </Pressable>
-                      ))}
-                  </View>
+                              <View style={styles.menuCardFoot}>
+                                <ThemedText type="small">
+                                  {m.listed != null ? `₱${Math.round(m.listed)}` : m.paid != null ? `paid ~₱${Math.round(m.paid)}` : ''}
+                                </ThemedText>
+                                <ThemedText type="small" style={{ fontWeight: '600', opacity: m.rating != null ? 1 : 0.6 }}>
+                                  {m.rating != null ? `★ ${m.rating.toFixed(1)} · ${m.sips}` : 'No sips yet'}
+                                </ThemedText>
+                              </View>
+                            </Pressable>
+                          ))}
+                      </ScrollView>
+                    </View>
+                  ))}
                   {menuAsOf && (
                     <ThemedText type="small" style={styles.attribution}>
                       Menu prices as of {menuAsOf}; may have changed
@@ -936,8 +917,10 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   carousel: { gap: 12, paddingHorizontal: 20 },
   menu: { borderRadius: 20, paddingHorizontal: 16 },
-  menuTabs: { gap: 8, paddingHorizontal: 20 },
-  menuTab: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  menuSection: { gap: 8 },
+  menuSectionTitle: { fontWeight: '600' },
+  menuCard: { width: 150, minHeight: 104, borderRadius: 18, padding: 14, justifyContent: 'space-between', gap: 8 },
+  menuCardFoot: { gap: 2 },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
