@@ -183,13 +183,19 @@ export default function ExploreScreen() {
     return () => sub.remove();
   }, [homeCity]);
 
-  const centerOnMe = useEffectEvent((me: { latitude: number; longitude: number }) => {
+  // Opening zoom: tight enough to show your nearest START_SPOTS spots, never wider than START_DELTA.
+  // Runs once, when both your location and the spots are in; the first of the two to arrive uses START_DELTA.
+  const fitted = useRef(false);
+  const centerOnMe = useEffectEvent((me: { latitude: number; longitude: number }, spots: Spot[] = pins) => {
     setHere(me);
-    const r = aroundMe(me, 0.02);
-    map.current?.animateToRegion(r, 0);
+    if (fitted.current) return;
+    const r = aroundMe(me, startDelta(me, spots));
+    map.current?.animateToRegion(r, spots.length ? 300 : 0);
     setRegion(r);
     setAnchor(r);
+    if (spots.length) fitted.current = true;
   });
+  const fitToSpots = useEffectEvent((spots: Spot[]) => here && spots.length && centerOnMe(here, spots));
 
   // Opens the map on where you are, like tapping locate. Asks only the first time; if location is off,
   // the "Location is off" card takes over. Also orders Browse by city.
@@ -256,7 +262,10 @@ export default function ExploreScreen() {
       .select('id, name, area, lat, lng, google_place_id, serves, bevvy_score')
       .not('lat', 'is', null)
       .limit(500)
-      .then(({ data }) => setPins(data ?? []));
+      .then(({ data }) => {
+        setPins(data ?? []);
+        fitToSpots(data ?? []); // location came first: now zoom to fit the spots
+      });
   }, []);
 
   // Ratings, drink types and who you follow change as people log, so refresh on focus.
@@ -1023,6 +1032,21 @@ export default function ExploreScreen() {
 }
 
 // The Nearby card at its tallest: padding, title, gap, the 200pt list, padding.
+const START_SPOTS = 10;
+const START_DELTA = 0.02; // the widest opening zoom, about 2 km across
+const MIN_DELTA = 0.005; // closer than this, streets fill the screen
+
+/** The zoom that fits your START_SPOTS nearest spots, with room around them; START_DELTA if they're farther. */
+function startDelta(me: { latitude: number; longitude: number }, spots: { lat: number | null; lng: number | null }[]) {
+  // How far each spot sits from you along the screen's longer side of the box, nearest first.
+  const reach = spots
+    .filter((p) => p.lat != null && p.lng != null)
+    .map((p) => Math.max(Math.abs(p.lat! - me.latitude), Math.abs(p.lng! - me.longitude)))
+    .sort((a, b) => a - b);
+  if (reach.length < START_SPOTS) return START_DELTA;
+  return Math.min(START_DELTA, Math.max(MIN_DELTA, reach[START_SPOTS - 1] * 2.4)); // 2.4: both sides, plus a margin
+}
+
 const NEARBY_FULL_HEIGHT = 16 + 26 + 6 + 200 + 16;
 
 const styles = StyleSheet.create({
