@@ -1,6 +1,16 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { ChipRow } from '@/components/chip-row';
@@ -161,6 +171,7 @@ export function SipForm({
   onSubmit,
   header,
   children,
+  menu = [],
 }: {
   initial?: SipFields;
   initialPhotos?: PhotoDraft[];
@@ -172,6 +183,8 @@ export function SipForm({
   header?: (post: { submit: () => void; ready: boolean; busy: boolean }) => ReactNode;
   /** Drawn after the header, before the fields (Log a sip's spot and event). */
   children?: ReactNode;
+  /** Drink names at this spot (its menu, then what people logged), offered under each Drink field. */
+  menu?: string[];
 }) {
   const theme = useTheme();
   const [drinkName, setDrinkName] = useState(initial?.drink_name ?? prefill?.drink_name ?? '');
@@ -352,6 +365,7 @@ export function SipForm({
                 title={`Drink ${i + 1} of ${all.length}`}
                 drink={d}
                 onChange={i === 0 ? setFirst : (p) => updateExtra(d.key, p)}
+                menu={menu}
                 onRemove={i === 0 ? undefined : () => setExtras((xs) => xs.filter((y) => y.key !== d.key))}
                 width={cardWidth}
               />
@@ -370,14 +384,14 @@ export function SipForm({
         <>
           <View style={styles.field}>
             <FieldLabel>Drink</FieldLabel>
-            <TextInput
+            <DrinkNameField
               style={input}
               value={drinkName}
-              onChangeText={setDrinkName}
+              onChange={setDrinkName}
+              onPick={(n) => setFirst({ name: n, type: drinkType ?? guessType(n) })}
+              menu={menu}
               placeholder="e.g. Iced strawberry matcha"
-              placeholderTextColor={theme.text + '66'}
-              maxLength={80}
-              accessibilityLabel="Drink name"
+              label="Drink name"
             />
           </View>
 
@@ -396,14 +410,14 @@ export function SipForm({
                   <ThemedText style={{ color: theme.error }}>Remove</ThemedText>
                 </Pressable>
               </View>
-              <TextInput
+              <DrinkNameField
                 style={[styles.input, { backgroundColor: theme.text + '0D', color: theme.text }]}
                 value={x.name}
-                onChangeText={(t) => updateExtra(x.key, { name: t })}
+                onChange={(t) => updateExtra(x.key, { name: t })}
+                onPick={(n) => updateExtra(x.key, { name: n, type: x.type ?? guessType(n) })}
+                menu={menu}
                 placeholder="e.g. Ube latte"
-                placeholderTextColor={theme.text + '66'}
-                maxLength={80}
-                accessibilityLabel={`Drink ${i + 2} name`}
+                label={`Drink ${i + 2} name`}
               />
               <ChipRow label="Type" options={DRINK_TYPES} value={x.type} onChange={(t) => updateExtra(x.key, { type: t })} />
             </View>
@@ -615,18 +629,106 @@ export function SipForm({
 }
 
 /** One drink in the Review each carousel: what it was, how it was, and how it was ordered. */
+/** Best-guess type from a menu name, so picking "Hojicha Latte" also picks Hojicha. */
+export function guessType(name: string): DrinkType | null {
+  const n = name.toLowerCase();
+  if (/hojicha|houjicha/.test(n)) return 'hojicha';
+  if (/matcha/.test(n)) return 'matcha';
+  if (/\bube\b/.test(n)) return 'ube';
+  if (/milk ?tea|thai tea/.test(n)) return 'milk_tea';
+  if (/\btea\b/.test(n) && /strawberr|mango|peach|lychee|berr|lemon|yuzu|orange|apple|grape|passion|guava|pineapple/.test(n))
+    return 'fruit_tea';
+  if (/\btea\b|chai|earl grey|oolong|sencha|genmai/.test(n)) return 'tea';
+  if (/espresso|americano|cappuccino|cortado|flat white|mocha|macchiato|latte|brew|coffee|piccolo|long black|affogato|kape/.test(n))
+    return 'coffee';
+  return null;
+}
+
+/**
+ * A drink name you can type or pick: while focused, the spot's drinks show underneath,
+ * narrowed by every word typed. Anything not on the list is kept as typed.
+ */
+function DrinkNameField({
+  value,
+  onChange,
+  onPick,
+  menu,
+  placeholder,
+  label,
+  style,
+}: {
+  value: string;
+  onChange: (name: string) => void;
+  onPick: (name: string) => void;
+  menu: string[];
+  placeholder: string;
+  label: string;
+  style: StyleProp<TextStyle>;
+}) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const words = value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = menu.filter((m) => {
+    const n = m.toLowerCase();
+    return n !== value.trim().toLowerCase() && words.every((w) => n.includes(w));
+  });
+  const show = open && matches.length > 0;
+
+  return (
+    <View>
+      <TextInput
+        style={[style, show && styles.inputOpen]}
+        value={value}
+        onChangeText={onChange}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        placeholder={menu.length ? 'Pick from the menu or type a drink' : placeholder}
+        placeholderTextColor={theme.text + '66'}
+        maxLength={80}
+        returnKeyType="done"
+        accessibilityLabel={label}
+        accessibilityHint={menu.length ? 'Shows drinks on this spot’s menu as you type' : undefined}
+      />
+      {show && (
+        <View style={[styles.suggest, { backgroundColor: theme.paper, borderColor: theme.text + '1F' }]}>
+          <ThemedText type="small" style={styles.suggestHead}>
+            {words.length ? 'On the menu' : `On the menu · ${matches.length}`}
+          </ThemedText>
+          <ScrollView style={styles.suggestList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {matches.map((m) => (
+              <Pressable
+                key={m}
+                onPress={() => {
+                  onPick(m);
+                  Keyboard.dismiss();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Pick ${m}`}
+                style={styles.suggestRow}>
+                <ThemedText numberOfLines={1}>{m}</ThemedText>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function DrinkCard({
   title,
   drink,
   onChange,
   onRemove,
   width,
+  menu,
 }: {
   title: string;
   drink: DrinkFields;
   onChange: (patch: Partial<DrinkFields>) => void;
   onRemove?: () => void;
   width: number;
+  menu: string[];
 }) {
   const theme = useTheme();
   const fill = { backgroundColor: theme.text + '0D' };
@@ -643,14 +745,14 @@ function DrinkCard({
           </Pressable>
         )}
       </View>
-      <TextInput
+      <DrinkNameField
         style={[styles.input, fill, { color: theme.text }]}
         value={drink.name}
-        onChangeText={(t) => onChange({ name: t })}
+        onChange={(t) => onChange({ name: t })}
+        onPick={(n) => onChange({ name: n, type: drink.type ?? guessType(n) })}
+        menu={menu}
         placeholder="e.g. Iced strawberry matcha"
-        placeholderTextColor={theme.text + '66'}
-        maxLength={80}
-        accessibilityLabel={`${title} name`}
+        label={`${title} name`}
       />
       <ChipRow label="Type" options={DRINK_TYPES} value={drink.type} onChange={(t) => onChange({ type: t })} />
       <View style={line} />
@@ -722,6 +824,17 @@ const styles = StyleSheet.create({
   field: { gap: 8 },
   heading: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 26, fontWeight: '700' },
   input: { fontFamily: fonts.sans, fontSize: 17, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 },
+  inputOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  suggest: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    overflow: 'hidden',
+  },
+  suggestHead: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
+  suggestList: { maxHeight: 240 },
+  suggestRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
   card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
   row: { paddingVertical: 10 },
   review: { paddingVertical: 12 },

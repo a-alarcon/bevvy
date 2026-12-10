@@ -84,6 +84,27 @@ export default function LogScreen() {
     };
   }, [spotId, eventId]);
 
+  // Drinks to pick from under the Drink field: the spot's menu, then names people logged there.
+  const [menuOf, setMenuOf] = useState<{ spot: string; names: string[] } | null>(null);
+  const menu = menuOf && menuOf.spot === spotId ? menuOf.names : []; // another spot's list never shows
+  useEffect(() => {
+    if (!spotId) return;
+    let cancelled = false;
+    (async () => {
+      const { data: spot } = await supabase.from('places').select('brand').eq('id', spotId).single();
+      const [official, logged] = await Promise.all([
+        spot?.brand ? supabase.from('menu_items').select('name').eq('brand', spot.brand).order('sort') : null,
+        supabase.from('sips').select('drink_name').eq('place_id', spotId).limit(200),
+      ]);
+      const names = [...(official?.data ?? []).map((m) => m.name), ...(logged.data ?? []).map((s) => s.drink_name)];
+      const seen = new Set<string>();
+      if (!cancelled) setMenuOf({ spot: spotId, names: names.filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())) });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [spotId]);
+
   // "Log a sip" on a cafe page opens this tab with that spot already picked.
   useEffect(() => {
     if (!placeId) return;
@@ -296,6 +317,7 @@ export default function LogScreen() {
               initialPhotos={opened?.photos}
               prefill={drinkName ? { drink_name: drinkName, drink_type: drinkType ?? null } : undefined}
               submitLabel="Post sip"
+              menu={menu}
               header={header}
               onSubmit={(fields, photos) => {
                 if (!place || !userId) return Promise.resolve('Pick a spot first.'); // a real check, not `place!`: the React Compiler can run that during render
