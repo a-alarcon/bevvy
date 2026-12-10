@@ -193,7 +193,7 @@ export function menuFrom(reviews: Review[]) {
     .map((i) => ({ name: i.name, sips: i.sips, rating: avg(i.tastes) ?? 0, price: avg(i.prices) }));
 }
 
-export type MenuItem = { name: string; price: number | null; checked_on: string };
+export type MenuItem = { name: string; section: string | null; price: number | null; checked_on: string };
 
 /**
  * The cafe's own menu (listed prices) in its order with Bevvy ratings attached by exact name, then drinks people
@@ -206,11 +206,18 @@ export function mergeMenu(official: MenuItem[], logged: ReturnType<typeof menuFr
   return [
     ...official.map((o) => {
       const l = byName.get(key(o.name));
-      return { name: o.name, listed: o.price == null ? null : Number(o.price), paid: null, sips: l?.sips ?? 0, rating: l?.rating ?? null };
+      return {
+        name: o.name,
+        section: o.section,
+        listed: o.price == null ? null : Number(o.price),
+        paid: null,
+        sips: l?.sips ?? 0,
+        rating: l?.rating ?? null,
+      };
     }),
     ...logged
       .filter((m) => !listed.has(key(m.name)))
-      .map((m) => ({ name: m.name, listed: null, paid: m.price, sips: m.sips, rating: m.rating })),
+      .map((m) => ({ name: m.name, section: null, listed: null, paid: m.price, sips: m.sips, rating: m.rating })),
   ];
 }
 
