@@ -28,6 +28,7 @@ export const light = {
     coldBrew: '#3F4E63',
     horchata: '#B8976B',
     frappe: '#5B8DB8',
+    soda: '#3E9C8F',
   },
 };
 
@@ -57,6 +58,7 @@ export const dark: Theme = {
     coldBrew: '#8394AD',
     horchata: '#DCC29E',
     frappe: '#8DB6DA',
+    soda: '#6FCBBE',
   },
 };
 

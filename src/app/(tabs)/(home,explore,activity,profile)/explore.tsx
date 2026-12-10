@@ -82,15 +82,24 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 
 // Drink chips: what you log most comes first, then this default order.
-const DRINK_ORDER = ['coffee', 'matcha', 'hojicha', 'milk_tea', 'tea', 'fruit_tea', 'ube'];
-// Filter-only pills after the drink types: not something you log, matched from curated menus (places.serves).
+const DRINK_ORDER = [
+  'coffee',
+  'matcha',
+  'hojicha',
+  'milk_tea',
+  'tea',
+  'fruit_tea',
+  'ube',
+  'chocolate',
+  'cold_brew',
+  'horchata',
+  'frappe',
+  'soda',
+];
+// Filter-only pills after the drink types: flavors, not something you log, matched from curated menus (places.serves).
 const FLAVOR_PILLS = [
-  { value: 'chocolate', label: 'Chocolate' },
   { value: 'strawberry', label: 'Strawberry' },
   { value: 'sea_salt', label: 'Sea Salt' },
-  { value: 'cold_brew', label: 'Cold Brew' },
-  { value: 'horchata', label: 'Horchata' },
-  { value: 'frappe', label: 'Frappe' },
 ];
 const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(v) : order.length);
 

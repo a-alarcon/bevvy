@@ -36,6 +36,11 @@ export const DRINK_TYPES = [
   { value: 'milk_tea', label: 'Milk Tea' },
   { value: 'fruit_tea', label: 'Fruit Tea' },
   { value: 'tea', label: 'Tea' },
+  { value: 'chocolate', label: 'Chocolate' },
+  { value: 'horchata', label: 'Horchata' },
+  { value: 'cold_brew', label: 'Cold Brew' },
+  { value: 'frappe', label: 'Frappe' },
+  { value: 'soda', label: 'Soda' },
 ] as const;
 export const VISIBILITY = [
   { value: 'public', label: 'Public', hint: 'Anyone can see this on Feed', icon: { ios: 'globe', android: 'public' } },
@@ -388,7 +393,7 @@ export function SipForm({
               style={input}
               value={drinkName}
               onChange={setDrinkName}
-              onPick={(n) => setFirst({ name: n, type: drinkType ?? guessType(n) })}
+              onPick={(n) => setFirst({ name: n, type: guessType(n) ?? drinkType })}
               menu={menu}
               placeholder="e.g. Iced strawberry matcha"
               label="Drink name"
@@ -414,7 +419,7 @@ export function SipForm({
                 style={[styles.input, { backgroundColor: theme.text + '0D', color: theme.text }]}
                 value={x.name}
                 onChange={(t) => updateExtra(x.key, { name: t })}
-                onPick={(n) => updateExtra(x.key, { name: n, type: x.type ?? guessType(n) })}
+                onPick={(n) => updateExtra(x.key, { name: n, type: guessType(n) ?? x.type })}
                 menu={menu}
                 placeholder="e.g. Ube latte"
                 label={`Drink ${i + 2} name`}
@@ -632,15 +637,21 @@ export function SipForm({
 /** Best-guess type from a menu name, so picking "Hojicha Latte" also picks Hojicha. */
 export function guessType(name: string): DrinkType | null {
   const n = name.toLowerCase();
+  // Most specific first: "Hojicha Frappe" is a frappe, "Matcha Horchata" a horchata, "Dirty Matcha" still matcha.
+  if (/horchata|oatchata/.test(n)) return 'horchata';
+  if (/frapp|ice blended|frozen|slush/.test(n)) return 'frappe';
   if (/hojicha|houjicha/.test(n)) return 'hojicha';
   if (/matcha/.test(n)) return 'matcha';
   if (/\bube\b/.test(n)) return 'ube';
   if (/milk ?tea|thai tea/.test(n)) return 'milk_tea';
+  if (/cold ?brew|nitro/.test(n)) return 'cold_brew';
   if (/\btea\b/.test(n) && /strawberr|mango|peach|lychee|berr|lemon|yuzu|orange|apple|grape|passion|guava|pineapple/.test(n))
     return 'fruit_tea';
   if (/\btea\b|chai|earl grey|oolong|sencha|genmai/.test(n)) return 'tea';
+  if (/choco|cocoa|tablea|cacao|sikwate|milo/.test(n)) return 'chocolate';
   if (/espresso|americano|cappuccino|cortado|flat white|mocha|macchiato|latte|brew|coffee|piccolo|long black|affogato|kape/.test(n))
     return 'coffee';
+  if (/soda|spritz|sparkl|fizz|tonic|\bade\b|lemonade/.test(n)) return 'soda';
   return null;
 }
 
@@ -749,7 +760,7 @@ function DrinkCard({
         style={[styles.input, fill, { color: theme.text }]}
         value={drink.name}
         onChange={(t) => onChange({ name: t })}
-        onPick={(n) => onChange({ name: n, type: drink.type ?? guessType(n) })}
+        onPick={(n) => onChange({ name: n, type: guessType(n) ?? drink.type })}
         menu={menu}
         placeholder="e.g. Iced strawberry matcha"
         label={`${title} name`}
