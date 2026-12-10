@@ -52,6 +52,8 @@ type Cafe = {
 };
 
 // shortcut: hours and phone come live from Google only; no branch list yet.
+const MENU_PAGE_ROWS = 5;
+
 export default function CafeScreen() {
   // gname/garea/glat/glng: a Google spot's live details, passed from Explore (Bevvy may store only its ID).
   const { id, gname, garea, glat, glng } = useLocalSearchParams<{
@@ -237,9 +239,16 @@ export default function CafeScreen() {
   // Grouped like the cafe's own menu; drinks people logged that it doesn't list go last.
   const sectionOf = (m: { section: string | null }) => m.section ?? 'Logged on Bevvy';
   const menuSections = [...new Set(fullMenu.map(sectionOf))];
+  // Pages of at most MENU_PAGE_ROWS drinks, so a long section doesn't leave a tall empty gap under the short ones.
+  const menuPages = menuSections.flatMap((sec) => {
+    const items = fullMenu.filter((m) => sectionOf(m) === sec);
+    const n = Math.ceil(items.length / MENU_PAGE_ROWS);
+    const size = Math.ceil(items.length / n); // even split: 6 drinks make 3 + 3, not 5 + 1
+    return Array.from({ length: n }, (_, i) => ({ sec, part: n > 1 ? `${i + 1}/${n}` : null, items: items.slice(i * size, (i + 1) * size) }));
+  });
   const { width: screenWidth } = useWindowDimensions();
   // Full width for one section; otherwise leave a peek of the next page so it reads as swipeable.
-  const menuPageWidth = screenWidth - 40 - (menuSections.length > 1 ? 36 : 0);
+  const menuPageWidth = screenWidth - 40 - (menuPages.length > 1 ? 36 : 0);
   // Newest check across the menu, e.g. "Dec 2026". Menus taken from delivery apps carry names only, so no price note.
   const menuAsOf = official.some((o) => o.price != null)
     ? new Date(official.map((o) => o.checked_on).sort().at(-1)! + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
@@ -687,17 +696,17 @@ export default function CafeScreen() {
                     decelerationRate="fast"
                     style={styles.bleed}
                     contentContainerStyle={styles.menuPages}>
-                    {menuSections.map((sec, si) => {
-                      const items = fullMenu.filter((m) => sectionOf(m) === sec);
+                    {menuPages.map(({ sec, part, items }, pi) => {
                       return (
-                        <View key={sec} style={[styles.menuPage, { width: menuPageWidth, backgroundColor: theme.card }]}>
+                        <View key={`${sec}-${part}`} style={[styles.menuPage, { width: menuPageWidth, backgroundColor: theme.card }]}>
                           <View style={styles.menuPageHead}>
                             <ThemedText style={styles.menuPageTitle} numberOfLines={1}>
                               {sec}
+                              {part && <ThemedText type="small"> · {part}</ThemedText>}
                             </ThemedText>
-                            {menuSections.length > 1 && (
+                            {menuPages.length > 1 && (
                               <ThemedText type="small">
-                                {si + 1} of {menuSections.length}
+                                {pi + 1} of {menuPages.length}
                               </ThemedText>
                             )}
                           </View>
@@ -932,7 +941,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -20 },
   carousel: { gap: 12, paddingHorizontal: 20 },
   menu: { borderRadius: 20, paddingHorizontal: 16 },
-  menuPages: { gap: 12, paddingHorizontal: 20, alignItems: 'flex-start' },
+  menuPages: { gap: 12, paddingHorizontal: 20 }, // pages stretch to one height, so the gap sits inside short cards
   menuPage: { borderRadius: 20, paddingHorizontal: 16, paddingBottom: 4 },
   menuPageHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, paddingTop: 16, paddingBottom: 10 },
   menuPageTitle: { fontWeight: '700', fontSize: 17, flexShrink: 1 },
