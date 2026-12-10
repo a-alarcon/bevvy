@@ -22,6 +22,12 @@ export const light = {
     coffee: '#A8632D',
     milkTea: '#B98E6A',
     fruitTea: '#D9785F',
+    chocolate: '#6B4532',
+    strawberry: '#C9566E',
+    seaSalt: '#4F8C8A',
+    coldBrew: '#3F4E63',
+    horchata: '#B8976B',
+    frappe: '#5B8DB8',
   },
 };
 
@@ -45,6 +51,12 @@ export const dark: Theme = {
     coffee: '#D08A4C',
     milkTea: '#CDA583',
     fruitTea: '#EA8B72',
+    chocolate: '#A87B62',
+    strawberry: '#E8869A',
+    seaSalt: '#7FBDBA',
+    coldBrew: '#8394AD',
+    horchata: '#DCC29E',
+    frappe: '#8DB6DA',
   },
 };
 

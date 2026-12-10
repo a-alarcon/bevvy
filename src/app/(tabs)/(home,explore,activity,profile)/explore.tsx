@@ -83,6 +83,15 @@ const TABS: { value: Tab; label: string }[] = [
 
 // Drink chips: what you log most comes first, then this default order.
 const DRINK_ORDER = ['coffee', 'matcha', 'hojicha', 'milk_tea', 'tea', 'fruit_tea', 'ube'];
+// Filter-only pills after the drink types: not something you log, matched from curated menus (places.serves).
+const FLAVOR_PILLS = [
+  { value: 'chocolate', label: 'Chocolate' },
+  { value: 'strawberry', label: 'Strawberry' },
+  { value: 'sea_salt', label: 'Sea Salt' },
+  { value: 'cold_brew', label: 'Cold Brew' },
+  { value: 'horchata', label: 'Horchata' },
+  { value: 'frappe', label: 'Frappe' },
+];
 const rank = (order: string[], v: string) => (order.includes(v) ? order.indexOf(v) : order.length);
 
 // shortcut: no opening hours (the schema has no hours).
@@ -587,7 +596,9 @@ export default function ExploreScreen() {
             onLayout={(e) => setControlsBottom(insets.top + 8 + e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
             {cityPick && chip('city', `${cityPick}  ✕`, true, () => setCityPick(null))}
             {chip('all', 'All', !drink, () => setDrink(null))}
-            {drinkChips.map((d) => chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)))}
+            {[...drinkChips, ...FLAVOR_PILLS].map((d) =>
+              chip(d.value, d.label, drink === d.value, () => setDrink(drink === d.value ? null : d.value)),
+            )}
           </ScrollView>
           {GOOGLE_SEARCH && moved && (
             <Pressable onPress={searchHere} disabled={googleBusy} accessibilityRole="button" style={styles.searchHere}>

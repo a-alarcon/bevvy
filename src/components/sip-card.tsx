@@ -47,6 +47,12 @@ export const drinkColor = (t: Theme, type: string) =>
     coffee: t.drink.coffee,
     milk_tea: t.drink.milkTea,
     fruit_tea: t.drink.fruitTea,
+    chocolate: t.drink.chocolate,
+    strawberry: t.drink.strawberry,
+    sea_salt: t.drink.seaSalt,
+    cold_brew: t.drink.coldBrew,
+    horchata: t.drink.horchata,
+    frappe: t.drink.frappe,
   })[type] ?? t.pink;
 
 /** Mixes a #RRGGBB color toward another by amount (0–1). */
