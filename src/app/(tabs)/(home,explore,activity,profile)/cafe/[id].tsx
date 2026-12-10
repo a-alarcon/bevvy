@@ -53,8 +53,6 @@ type Cafe = {
 
 // shortcut: hours and phone come live from Google only; no branch list yet.
 // shortcut: official menus are drinks only, no sections shown; add section headers if food menus get seeded.
-// shortcut: official menus are off (only 4 of 85 cafes had one, 2026-12-08), so the Menu row shows only drinks people logged. Set true once menus are filled.
-const OFFICIAL_MENUS: boolean = false;
 export default function CafeScreen() {
   // gname/garea/glat/glng: a Google spot's live details, passed from Explore (Bevvy may store only its ID).
   const { id, gname, garea, glat, glng } = useLocalSearchParams<{
@@ -117,7 +115,7 @@ export default function CafeScreen() {
         ]);
         const mine = await loadMine(userId, id);
         // Branches share one menu through their brand.
-        const m = OFFICIAL_MENUS && c.data?.brand
+        const m = c.data?.brand
           ? await supabase.from('menu_items').select('name, price, checked_on').eq('brand', c.data.brand).order('sort')
           : null;
         // A Google spot has no stored name or location: use what Explore passed, and look up the rest live.
@@ -237,8 +235,8 @@ export default function CafeScreen() {
   const nextEvent = vendor ? null : (shownEvents[0] ?? null);
   const otherEvents = vendor ? shownEvents : shownEvents.slice(1);
   const fullMenu = mergeMenu(official, menuFrom(reviews));
-  // Newest check across the menu, e.g. "Dec 2026".
-  const menuAsOf = official.length
+  // Newest check across the menu, e.g. "Dec 2026". Menus taken from delivery apps carry names only, so no price note.
+  const menuAsOf = official.some((o) => o.price != null)
     ? new Date(official.map((o) => o.checked_on).sort().at(-1)! + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
     : null;
   const myVisits = reviews.filter((r) => r.user_id === userId).length;
