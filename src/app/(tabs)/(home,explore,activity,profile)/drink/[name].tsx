@@ -270,12 +270,12 @@ export default function DrinkScreen() {
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]}>
         {error && <ThemedText style={{ color: theme.error }}>{error}</ThemedText>}
         <View style={styles.header}>
-          {/* Soft color blobs behind the title (design p.107). */}
+          {/* Soft color blobs behind the title (design p.107); kept inside the scroll view's top edge, which clips. */}
           <View
             pointerEvents="none"
-            style={[styles.blob, { backgroundColor: drinkColor(theme, type ?? 'other') + '33', top: -40, right: -30 }]}
+            style={[styles.blob, { backgroundColor: drinkColor(theme, type ?? 'other') + '33', top: 0, right: -30 }]}
           />
-          <View pointerEvents="none" style={[styles.blob, styles.blobSmall, { backgroundColor: theme.pink + '26', top: 30, right: 70 }]} />
+          <View pointerEvents="none" style={[styles.blob, styles.blobSmall, { backgroundColor: theme.pink + '26', top: 70, right: 70 }]} />
           {typeLabel && type && (
             <View style={[styles.pill, { backgroundColor: drinkColor(theme, type) }]}>
               <ThemedText type="small" style={[styles.caps, { color: theme.paper }]}>
@@ -412,16 +412,16 @@ export default function DrinkScreen() {
             <SymbolView name={{ ios: 'storefront', android: 'storefront' }} size={22} tintColor={theme.text} />
           </View>
           <View style={styles.flex}>
-            <ThemedText style={{ fontWeight: '700' }}>Your cafe serves it?</ThemedText>
-            <ThemedText type="small">Log it there and it shows up on that cafe&apos;s menu.</ThemedText>
+            <ThemedText style={{ fontWeight: '700' }}>Ordered this at another spot?</ThemedText>
+            <ThemedText type="small">Log it there and it shows up on that spot&apos;s menu.</ThemedText>
           </View>
           <Pressable
             onPress={() => router.navigate({ pathname: '/log', params: { drinkName: name, drinkType: type ?? undefined } })}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${name} to a cafe's menu`}
+            accessibilityLabel={`Log ${name} at another spot`}
             style={[styles.addButton, { backgroundColor: theme.primary }]}>
             <ThemedText type="small" style={{ opacity: 1, fontWeight: '600', color: theme.onPrimary }}>
-              Add it
+              Log it
             </ThemedText>
           </Pressable>
         </View>
