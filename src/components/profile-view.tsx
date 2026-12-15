@@ -136,7 +136,8 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
         });
 
         // Google spots store only their ID, so names are fetched live (one billed lookup per distinct spot).
-        const ids = [...new Set(rows.map((r) => r.places?.google_place_id).filter((id): id is string => !!id))];
+        // Spots with our own saved name skip Google; a failed lookup used to leave the name blank.
+        const ids = [...new Set(rows.flatMap((r) => (r.places?.google_place_id && !r.places.name ? [r.places.google_place_id] : [])))];
         try {
           const found = await googleDetails(ids);
           if (!cancelled) setGoogle(new Map(found.map((p) => [p.placeId, p])));
@@ -152,11 +153,11 @@ export function ProfileView({ profile, isMe, topBar, action }: { profile: Profil
 
   const spotOf = (s: SipRow) => {
     const gid = s.places?.google_place_id;
-    if (!gid) return [s.places?.name, s.places?.area];
+    if (!gid || s.places?.name) return [s.places?.name, s.places?.area];
     const g = google.get(gid);
     return g ? [g.name, g.area] : ['…'];
   };
-  const anyGoogle = sips?.some((s) => s.places?.google_place_id);
+  const anyGoogle = sips?.some((s) => s.places?.google_place_id && !s.places.name);
   const name = profile.display_name || profile.username || '';
   const shows = (section: string) => !profile.hidden_sections?.includes(section); // chosen in Settings
   const openVisits = () => router.push({ pathname: '/visits/[id]', params: { id: userId } });
